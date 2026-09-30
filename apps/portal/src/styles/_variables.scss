@@ -1,0 +1,28 @@
+// 设计变量统一出口 —— 见 docs/development.md 5.6
+// SCSS 变量用于编译期计算；运行时可变值用 :root CSS vars（globals.scss 引用）
+
+// 品牌色（与 portal theme token 保持一致）
+$color-primary: #1677ff;
+$color-success: #52c41a;
+$color-warning: #faad14;
+$color-danger: #ff4d4f;
+
+// 文本
+$color-text: #1f2329;
+$color-text-secondary: #646a73;
+
+// 背景
+$color-bg: #f5f6f8;
+$color-bg-container: #ffffff;
+
+// 间距（4px 基线）
+$spacing-1: 4px;
+$spacing-2: 8px;
+$spacing-3: 12px;
+$spacing-4: 16px;
+$spacing-5: 24px;
+
+// 圆角
+$radius-sm: 4px;
+$radius-md: 6px;
+$radius-lg: 8px;

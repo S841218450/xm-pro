@@ -1,0 +1,27 @@
+{
+  "name": "xm-pro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "个人自用工具平台（portal + server + extractor，monorepo）",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:portal": "pnpm -C apps/portal dev",
+    "build:portal": "pnpm -C apps/portal build",
+    "lint:portal": "pnpm -C apps/portal lint",
+    "dev:server": "uv run --directory apps/server uvicorn app.main:app --reload --port 8000",
+    "test:server": "uv run --directory apps/server pytest",
+    "lint:server": "uv run --directory apps/server ruff check .",
+    "typecheck:server": "uv run --directory apps/server mypy app",
+    "format": "prettier --write --ignore-unknown .",
+    "format:check": "prettier --check --ignore-unknown .",
+    "postinstall": "lefthook install || true"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.2",
+    "@commitlint/config-conventional": "^21.2.2",
+    "lefthook": "^2.1.14",
+    "prettier": "^3.9.8"
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.venv/
+.pnpm-store/
+.mimosa/
+pnpm-lock.yaml
+uv.lock
+next-env.d.ts
+**/next-env.d.ts
+apps/portal/src/lib/api/
+*.min.*
