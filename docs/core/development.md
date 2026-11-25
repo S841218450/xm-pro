@@ -1,7 +1,8 @@
-# xm-pro 开发规范 v1.0
+# xm-pro 开发规范 v1.1
 
-> 决策依据：`docs/dev-spec-options.md`（40 项已确认：38 项按推荐 + 2 项由使用者指定：4.1 统一信封、5.4 ahooks useRequest）。
+> 决策依据：`docs/decides/dev-spec-options.md`（40 项已确认：38 项按推荐 + 2 项由使用者指定：4.1 统一信封、5.4 ahooks useRequest）。
 > 本文件是所有代码实现的前置约束；修改规范需更新版本号并同步 `AGENTS.md`。
+> v1.1（2026-11-20）：docs 重组为 `core/`（规范）+ `decides/`（决策）分管；CI 基线由 Jenkins 切换为 GitHub Actions；数据库基线切换为 PG 为主；部署细节移交 `docs/deploy.md`。
 
 ---
 
@@ -12,7 +13,7 @@
 ```
 xm-pro/
 ├── apps/
-│   ├── portal/            # Next.js 门户与工具前端
+│   ├── web/              # Next.js 门户与工具前端
 │   └── server/            # FastAPI 主服务
 ├── packages/
 │   └── extractor/         # 无依赖页面抽取函数（插件与 browser-worker 共用，只写一份）
@@ -24,7 +25,7 @@ xm-pro/
 ### 1.2 前端目录（features 模式）
 
 ```
-apps/portal/src/
+apps/web/src/
 ├── app/                   # 路由壳：page/layout 尽量薄，只做组装
 ├── components/            # 跨工具通用组件
 ├── features/              # 工具模块，一个工具一个目录
@@ -78,7 +79,7 @@ type Platform = (typeof Platform)[keyof typeof Platform];
 
 - **提交信息**：Conventional Commits，`type(scope): 中文描述`
   - type：`feat fix docs style refactor perf test build ci chore revert`
-  - scope 取值：`portal server extractor extension infra`
+  - scope 取值：`web server extractor extension infra`
   - 示例：`feat(price): 商品价格列表接口`
 - **分支**：短命功能分支 `feat/<主题>`（如 `feat/price-list`），PR 自合并；main 随时可部署
 - **合并**：squash merge，main 保持线性
@@ -220,18 +221,20 @@ export function usePriceList(params: PriceListParams) {
 
 ## 8. CI/CD 与运维
 
-- **Jenkins 门禁**：lint（ruff + eslint）→ test（pytest + vitest）→ build portal → 镜像构建 → compose 部署；任一步失败终止
-- **镜像构建**：服务器本机构建，`NODE_OPTIONS=--max-old-space-size=1024` 限内存，与 Playwright 跑批错峰
-- **迁移**：部署前自动 `alembic upgrade head`；迁移文件 autogenerate 后必须人工审查再提交
-- **备份**：每日 mysqldump（utf8mb4）→ 本地 14 天 + 异机；恢复流程写入 docs 并演练
+> 细节正本：`docs/deploy.md`（compose/Caddy/Actions/部署脚本/备份恢复）。本节只保留原则。
+
+- **门禁**：GitHub Actions lint（ruff + eslint）→ test（pytest，testcontainers 真 PG）→ build web；任一步失败终止，禁止合入 main
+- **部署**：服务器本机构建镜像（`NODE_OPTIONS=--max-old-space-size=1024` 限内存），compose 编排 + Caddy 反代，部署脚本固定顺序执行
+- **迁移**：新容器启动前执行 `alembic upgrade head`；迁移文件 autogenerate 后必须人工审查再提交
+- **备份**：每日自动备份（PG pg_dump 为主）→ 本地 14 天 + 异机；每季度恢复演练
 - **依赖更新**：关闭自动更新，手动月度批量升级 + 全量测试
 
 ---
 
 ## 9. 文档与协作
 
-- 规范：本文档（`docs/development.md`）+ 根 `AGENTS.md`（AI 协作约束入口）
-- 决策记录：`docs/adr.md` 单文件，重要决策一段（背景/决定/理由）
+- 规范：本文档（`docs/core/development.md`）+ 根 `AGENTS.md`（AI 协作约束入口）；部署相关见 `docs/deploy.md`
+- 决策记录：`docs/decides/` 目录，每条决策一个编号文件（背景/决定/理由/影响），与选项清单（`dev-spec-options.md`）同处一室
 - IDE：提交 `.vscode/settings.json`（保存即格式化）+ `extensions.json`
 - CHANGELOG：随版本 tag 手写更新
 
