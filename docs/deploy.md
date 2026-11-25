@@ -1,6 +1,6 @@
 # 部署规范 deploy v1.0
 
-> 部署相关的唯一正本；`docs/core/development.md` §8 只保留原则性条目，细节以本文为准。
+> 部署相关的唯一正本；`docs/core/shared.md` §5 只保留原则性条目，细节以本文为准。
 > 基线：**PostgreSQL 为主**、**GitHub Actions 门禁**、**服务器本机构建 + Docker Compose 部署**、**Caddy 反代**。MySQL 项目按变体章节替换。
 
 ---

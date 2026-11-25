@@ -34,6 +34,6 @@ pnpm lint:web / lint:server        # 两端 lint
 
 ## 规范
 
-- 开发规范：[docs/development.md](docs/development.md)（所有代码实现的前置约束）
-- 决策清单：[docs/dev-spec-options.md](docs/dev-spec-options.md)
+- 开发规范：[docs/core/](docs/core/)（[shared](docs/core/shared.md) / [frontend](docs/core/frontend.md) / [backend](docs/core/backend.md)，所有代码实现的前置约束）
+- 决策记录：[docs/decides/](docs/decides/)
 - AI 协作约束入口：[AGENTS.md](AGENTS.md)

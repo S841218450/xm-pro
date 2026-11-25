@@ -1,6 +1,6 @@
 # AGENTS.md
 
-xm-pro 个人自用工具平台。AI 协作与人工开发共同遵守的规范入口，完整规范见 [docs/core/development.md](docs/core/development.md)，决策记录见 [docs/decides/](docs/decides/)，部署规范见 [docs/deploy.md](docs/deploy.md)。
+xm-pro 个人自用工具平台。AI 协作与人工开发共同遵守的规范入口，完整规范见 [docs/core/](docs/core/)（[shared](docs/core/shared.md) / [frontend](docs/core/frontend.md) / [backend](docs/core/backend.md)），决策记录见 [docs/decides/](docs/decides/)，部署规范见 [docs/deploy.md](docs/deploy.md)。
 
 ## 技术栈
 
@@ -17,7 +17,7 @@ xm-pro 个人自用工具平台。AI 协作与人工开发共同遵守的规范�
 5. **抽取逻辑只写一份**：页面解析只能写在 `packages/extractor/`（无依赖纯 JS），Python 侧经 evaluate 复用，禁止重写。
 6. **命名**：组件 PascalCase.tsx；其余 camelCase；SCSS 用 BEM ≤ 3 层嵌套；DB 表名单数 snake_case；API 资源复数 kebab-case；TS 禁 enum（用 as const）。
 7. **提交**：`type(scope): 中文描述`，scope ∈ web/server/extractor/extension/infra；feature 分支 + squash merge；按变更性质分类提交，禁止一大段混合变更。
-8. **错误码**：新模块先在 development.md 附录 A 申请 100 段位再使用。
+8. **错误码**：新模块先在 [backend.md 附录 A](docs/core/backend.md) 申请 100 段位再使用。
 9. **密钥**：永不进仓库（.env gitignore，example 提交）。
 10. **迁移**：alembic autogenerate 后必须人工审查再提交。
 

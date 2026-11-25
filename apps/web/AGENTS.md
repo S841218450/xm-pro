@@ -26,5 +26,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # 规范入口
 
 - 根规范：[AGENTS.md](../../AGENTS.md)
-- 完整开发规范：[docs/development.md](../../docs/development.md)
+- 完整开发规范：[docs/core/](../../docs/core/)（shared / frontend / backend）
 - 上方 nextjs-agent-rules 块由 `next dev` 自动维护，请勿手动修改或删除
