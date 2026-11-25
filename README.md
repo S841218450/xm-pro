@@ -7,7 +7,7 @@
 ```
 xm-pro/
 ├── apps/
-│   ├── portal/          # Next.js 门户与工具前端（React 19 + antd + SCSS Modules）
+│   ├── web/             # Next.js 门户与工具前端（React 19 + antd + SCSS Modules）
 │   └── server/          # FastAPI 主服务（SQLAlchemy 2 async + Alembic + APScheduler）
 ├── packages/
 │   └── extractor/       # 无依赖页面抽取函数（插件与 browser-worker 共用，只写一份）
@@ -21,12 +21,12 @@ xm-pro/
 ```bash
 pnpm install                       # 根目录安装 JS 依赖
 
-pnpm dev:portal                    # 前端 http://localhost:3000
+pnpm dev:web                       # 前端 http://localhost:3000
 pnpm dev:server                    # 后端 http://localhost:8000（文档 /api/docs）
 
-pnpm build:portal                  # 前端生产构建
+pnpm build:web                     # 前端生产构建
 pnpm test:server                   # 后端 pytest
-pnpm lint:portal / lint:server     # 两端 lint
+pnpm lint:web / lint:server        # 两端 lint
 ```
 
 后端首次使用：`cp apps/server/.env.example apps/server/.env`。

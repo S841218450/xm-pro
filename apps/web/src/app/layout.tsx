@@ -1,7 +1,8 @@
 import "./globals.scss";
+import "./layout.scss";
 
 import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { ConfigProvider } from "antd";
+import { App as AntdApp, ConfigProvider } from "antd";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -19,10 +20,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               token: {
                 colorPrimary: "#1677ff",
                 borderRadius: 6,
+                borderRadiusLG: 12,
               },
             }}
           >
-            {children}
+            <AntdApp className="layout-container">{children}</AntdApp>
           </ConfigProvider>
         </AntdRegistry>
       </body>

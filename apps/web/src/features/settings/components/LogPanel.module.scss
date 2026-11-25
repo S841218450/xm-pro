@@ -1,0 +1,23 @@
+@use "../../../styles/variables" as *;
+
+.log {
+  max-height: 360px;
+  overflow: auto;
+  padding: $spacing-3 $spacing-4;
+  background: $color-bg;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 2;
+
+  &__line {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  &__time {
+    margin-right: $spacing-2;
+    color: $color-text-secondary;
+  }
+}

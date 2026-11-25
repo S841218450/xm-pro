@@ -1,0 +1,53 @@
+@use "../styles/variables" as *;
+
+.shell {
+  height: 100vh;
+}
+
+.shell__sider {
+  border-right: 1px solid $color-border;
+}
+
+.shell__logo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: $color-primary;
+}
+
+.shell__header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  padding: 0 $spacing-4;
+  background: $color-bg-container;
+  border-bottom: 1px solid $color-border;
+}
+
+.shell__spacer {
+  flex: 1;
+}
+
+.shell__bell {
+  color: $color-text-secondary;
+  cursor: pointer;
+}
+
+.shell__content {
+  overflow-y: auto;
+}
+
+.shell__page {
+  min-height: calc(100% - 48px);
+  max-width: 1200px;
+  margin: $spacing-5 auto;
+  padding: $spacing-5;
+  background: $color-bg-container;
+  border-radius: $radius-xl;
+}
