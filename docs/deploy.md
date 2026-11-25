@@ -49,7 +49,7 @@ services:
   server:
     build: ../apps/server
     restart: unless-stopped
-    env_file: ../apps/server/.env          # 密钥只在此处，永不进仓库
+    env_file: ../apps/server/.env # 密钥只在此处，永不进仓库
     environment:
       - DATABASE_URL=postgresql+asyncpg://app:${POSTGRES_PASSWORD}@postgres:5432/app
     depends_on:
@@ -139,11 +139,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:web
       - uses: astral-sh/setup-uv@v5
-      - run: uv run ruff check . && uv run mypy app   # 后端目录内
+      - run: uv run ruff check . && uv run mypy app # 后端目录内
       - run: pnpm test:web
 
   test-server:
-    runs-on: ubuntu-latest       # ubuntu-latest 自带 Docker，testcontainers 可直接跑真 PG
+    runs-on: ubuntu-latest # ubuntu-latest 自带 Docker，testcontainers 可直接跑真 PG
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -231,6 +231,6 @@ docker image prune -f
 
 ## 变更记录
 
-| 版本 | 日期 | 说明 |
-| ---- | ---- | ---- |
+| 版本 | 日期       | 说明                                                                    |
+| ---- | ---------- | ----------------------------------------------------------------------- |
 | v1.0 | 2026-11-20 | 初版：PG 基线、Actions 门禁、服务器本机构建、Caddy 反代、备份与回滚约定 |
