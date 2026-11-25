@@ -82,10 +82,10 @@ type Platform = (typeof Platform)[keyof typeof Platform];
 
 ## 6. 通用工具链
 
-| 工具       | 配置要点                                                            |
-| ---------- | ------------------------------------------------------------------- |
+| 工具       | 配置要点                                                               |
+| ---------- | ---------------------------------------------------------------------- |
 | lefthook   | pre-commit：staged 文件跑 eslint/prettier/ruff；commit-msg：commitlint |
-| commitlint | `@commitlint/config-conventional`，非法提交信息直接拒绝               |
+| commitlint | `@commitlint/config-conventional`，非法提交信息直接拒绝                |
 
 ---
 

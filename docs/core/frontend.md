@@ -75,9 +75,9 @@ export function usePriceList(params: PriceListParams) {
 
 ## 3. 前端工具链
 
-| 工具     | 配置要点                                                                                       |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| Prettier | printWidth 100、double quotes、semi                                                            |
-| ESLint   | next/core-web-vitals + `simple-import-sort`（第三方 → @别名 → 相对路径）+ 禁 `any`             |
-| TS       | strict + `noUncheckedIndexedAccess`；`as` 断言必须注释原因                                     |
-| 测试     | Vitest 只测纯逻辑（option 工厂函数/工具函数）；UI 组件不测；覆盖率不设硬指标                   |
+| 工具     | 配置要点                                                                           |
+| -------- | ---------------------------------------------------------------------------------- |
+| Prettier | printWidth 100、double quotes、semi                                                |
+| ESLint   | next/core-web-vitals + `simple-import-sort`（第三方 → @别名 → 相对路径）+ 禁 `any` |
+| TS       | strict + `noUncheckedIndexedAccess`；`as` 断言必须注释原因                         |
+| 测试     | Vitest 只测纯逻辑（option 工厂函数/工具函数）；UI 组件不测；覆盖率不设硬指标       |
