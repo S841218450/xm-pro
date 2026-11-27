@@ -13,7 +13,7 @@
   "[scss]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "scss.lint.propertyIgnoredDueToDisplay": "off",
+  "scss.lint.propertyIgnoredDueToDisplay": "ignore",
   "css.validate": false,
   "scss.validate": false,
   "eslint.validate": ["javascript", "typescript", "typescriptreact"],

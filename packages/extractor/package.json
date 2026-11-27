@@ -1,8 +1,0 @@
-{
-  "name": "@xm-pro/extractor",
-  "version": "0.1.0",
-  "private": true,
-  "description": "无依赖的详情页抽取函数（纯 JS），插件与 browser-worker 共用",
-  "main": "src/index.js",
-  "type": "module"
-}
