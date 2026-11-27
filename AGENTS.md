@@ -1,33 +1,101 @@
 # AGENTS.md
 
-xm-pro 个人自用工具平台。AI 协作与人工开发共同遵守的规范入口，完整规范见 [docs/development.md](docs/development.md)。
+xm-pro 个人自用工具平台（monorepo：portal + server + extractor）。AI 协作与人工开发共同遵守的规范入口。
+
+- 领域规范：[docs/规范/](docs/规范/)（工程规范 / 前端规范 / 接口规范，冲突时以它为准）
+- 项目架构：[docs/架构/项目架构.md](docs/架构/项目架构.md)（运行拓扑 / 模块边界 / 数据模型 / 容量预算）
+- 决策归档：[docs/decisions/](docs/decisions/)（重大决策定稿后先归档再执行）
 
 ## 技术栈
 
-- 前端：React 19 + Next.js(App Router) + TypeScript strict + antd v6 + ahooks + ECharts + SCSS Modules（禁 Tailwind）
+- 前端：React 19 + Next.js 16.4(App Router) + TypeScript strict + Arco Design 2.66 + lucide-react + ahooks + ECharts + SCSS Modules（禁 Tailwind）
 - 后端：FastAPI + uv + SQLAlchemy 2 async + Alembic + APScheduler + loguru
+- 数据与运行时：PostgreSQL（待确认）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、Caddy + Docker Compose；详见项目架构
 - 包管理：pnpm workspaces（JS）/ uv（Python）；Node ≥ 22 / Python 3.12
 
-## 硬性规则（违反即返工）
+## 目录结构与当前进度
 
-1. **统一信封**：所有业务接口返回 `{success, code, data, msg}`；业务错误 HTTP 200 + code 1001+；仅 `/api/health` 豁免。路由必须标 `response_model=Envelope[XxxOut]`。
-2. **use client**：渲染 antd 组件树的页面/组件一律 `"use client"`（antd v6 Typography 等在 RSC 下为 undefined）。
-3. **请求**：只经 `lib/request.ts`（解包信封/抛 BizError/401 跳登录）；hooks 用 ahooks `useRequest`，禁止手写 loading state；TanStack Query 已移除勿引入。
-4. **antd 红线**：message/Modal 经 `App.useApp()`；只改 theme token，禁止 SCSS 覆盖 antd 内部类名。
-5. **抽取逻辑只写一份**：页面解析只能写在 `packages/extractor/`（无依赖纯 JS），Python 侧经 evaluate 复用，禁止重写。
-6. **命名**：组件 PascalCase.tsx；其余 camelCase；SCSS 用 BEM ≤ 3 层嵌套；DB 表名单数 snake_case；API 资源复数 kebab-case；TS 禁 enum（用 as const）。
-7. **提交**：`type(scope): 中文描述`，scope ∈ portal/server/extractor/extension/infra；feature 分支 + squash merge。
-8. **错误码**：新模块先在 development.md 附录 A 申请 100 段位再使用。
-9. **密钥**：永不进仓库（.env gitignore，example 提交）。
-10. **迁移**：alembic autogenerate 后必须人工审查再提交。
+```
+xm-pro/
+├── apps/portal/        # Next.js 前端（features 模式）—— 待初始化
+├── apps/server/        # FastAPI 主服务（modules 模式）—— 待初始化
+├── packages/extractor/ # 无依赖抽取函数 —— 待初始化
+├── docs/               # 规范 + 架构 + 决策记录 —— 已有
+├── extension/          # 浏览器插件 —— 规划中，勿提前创建
+└── infra/              # compose / Caddy / 备份脚本 —— 待创建
+```
+
+> 原 demo 已清空，`apps/`、`packages/`、`infra/` 均不存在，不要按旧 demo 路径引用。
+> 注意：`lib/request.ts`、`core/exceptions.py`、`features/`、`modules/` 等按规范属"首个工具落地时创建"，不存在时不要凭空引用，先按 docs/规范/ 对应规范实现。
+
+## 环境准备
+
+```bash
+pnpm install                      # JS 依赖 + lefthook 钩子
+uv sync --directory apps/server   # Python 依赖
+```
 
 ## 常用命令
 
 ```bash
 pnpm dev:portal        # 前端 :3000
 pnpm dev:server        # 后端 :8000（/api/docs）
-pnpm build:portal      # 前端构建
-pnpm test:server       # pytest
+pnpm build:portal      # 前端构建（验证 RSC/类型问题的最可靠手段）
 pnpm lint:portal       # eslint
 pnpm lint:server       # ruff
+pnpm typecheck:server  # mypy
+pnpm test:server       # pytest
+pnpm test:server -- tests/test_health.py   # 跑单个测试文件
+pnpm format            # prettier 全仓格式化
 ```
+
+## 硬性规则（违反即返工）
+
+1. **统一信封**：所有业务接口返回 `{success, code, data, msg}`；业务错误 HTTP 200 + code 1001+；仅 `/api/health`、`/api/health/ready` 豁免。路由必须标 `response_model=Envelope[XxxOut]`。
+2. **use client**：凡 import Arco 组件或反馈 API 的页面/组件一律 `"use client"`；根 `app/layout.tsx` 保持 Server Component，用 `ArcoProvider` 包 children。Arco 组件无内置 `"use client"`，不得在 RSC 直接引用。
+3. **请求**：只经 `lib/request.ts`（解包信封/抛 BizError/401 跳登录）；hooks 用 ahooks `useRequest`，禁止手写 loading state；TanStack Query 已移除勿引入。
+4. **Arco 红线**：反馈经 `useArcoFeedback()`（message/notification/modal），禁用静态 `Message.xxx`/`Modal.confirm`；`ArcoProvider` 是唯一引入 `arco.css`、`react-19-adapter` 和 holder 的地方；主题只改 ConfigProvider theme/CSS 变量，禁止 SCSS 覆盖 `.arco-*` 内部类名。
+5. **抽取逻辑只写一份**：页面解析只能写在 `packages/extractor/`（无依赖纯 JS），Python 侧经 evaluate 复用，禁止重写。
+6. **命名**：组件 PascalCase.tsx；其余 camelCase；SCSS 用 BEM ≤ 3 层嵌套；DB 表名单数 snake_case；API 资源复数 kebab-case；TS 禁 enum（用 as const）。
+7. **提交**：中文类型提交——`类型(范围): 中文描述`（范围可省略）；类型 ∈ 功能/修复/文档/重构/格式/测试/性能/构建/配置/依赖/清理/维护/合并，禁用 feat/fix/docs 等英文类型。
+8. **错误码**：新模块先在 [docs/规范/接口规范.md](docs/规范/接口规范.md) 附录申请 100 段位再使用。
+9. **密钥**：永不进仓库（.env gitignore，example 提交）。
+10. **迁移**：alembic autogenerate 后必须人工审查再提交。
+11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。
+
+## 其他约束（真实项目常见坑位）
+
+- **依赖纪律**：不随意新增 npm/pip 依赖；确需引入先说明理由并确认与现有栈不冲突（如日期只 dayjs、状态共享先 useState 后 Zustand）。
+- **时间**：DB 存 UTC、API 传 ISO 8601、前端 dayjs 转本地展示。
+- **分层**：router 薄、service 厚；app/ 路由壳只做组装，业务进 features/。
+- **Next.js 16.4 版本较新**：写前端代码前先看 `apps/portal/AGENTS.md` 提示，必要时查阅 `node_modules/next/dist/docs/`；注意 `next lint` 已移除、`params/searchParams/cookies/headers` 异步、Turbopack 默认，勿凭记忆套用旧版 API。
+- **不改无关代码**：只做被要求的改动；不加注释/文档/兼容层除非必要。
+
+## 完成前验证清单
+
+改动后必须逐项通过再收工：
+
+1. `pnpm lint:portal` + `pnpm lint:server`（改了对应端才跑）
+2. `pnpm test:server`（动了后端）
+3. `pnpm build:portal`（动了前端——能暴露 RSC/类型错误）
+4. `pnpm typecheck:server`（动了后端核心逻辑）
+
+## 提交
+
+- 格式：`类型(范围): 中文描述`，范围可省略；类型用中文词汇（功能/修复/文档/重构/格式/测试/性能/构建/配置/依赖/清理/维护/合并），禁用 feat/fix/docs 等英文类型
+- 区分类型分开提交，不把无关修改合并成一次提交
+- main 随时可部署；squash merge 保持线性
+
+## 文档索引
+
+| 文档 | 内容 |
+| ---- | ---- |
+| [docs/规范/工程规范.md](docs/规范/工程规范.md) | 结构/命名/Git/工具链/环境/CI/协作 |
+| [docs/规范/前端规范.md](docs/规范/前端规范.md) | 前端目录/组件/请求层/Arco 红线/Next 16 注意事项 |
+| [docs/规范/接口规范.md](docs/规范/接口规范.md) | 统一信封/错误码/分页/Schema |
+| [docs/架构/项目架构.md](docs/架构/项目架构.md) | 运行拓扑/模块/数据模型/容量预算/实施批次 |
+| [docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md](docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md) | Arco/Next 16 版本、客户端边界、React 19 adapter |
+| [docs/decisions/](docs/decisions/) | 决策归档（技术选型 40 项定版、数据库/队列/Agent 运行时补充） |
+| apps/portal/AGENTS.md | Next.js 版本差异提示（`next dev` 自动生成，初始化后才有） |
+
+> AI生成
