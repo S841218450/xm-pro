@@ -29,14 +29,16 @@ PC/H5 用 Vite 而不是 Next：后台与 H5 首版不需要 SSR/SEO，静态部
 ```text
 orchard/
 ├── apps/
-│   ├── api/            # FastAPI（已建健康检查骨架）
-│   ├── admin/          # PC 管理后台（待初始化）
-│   └── h5/             # H5 消费者前台（待初始化）
-├── packages/shared/    # OpenAPI 类型/请求封装（待建）
-├── infra/              # Compose/Caddy/备份（待建）
+│   ├── api/                 # FastAPI 后端（基础设施已就绪）
+│   ├── orchard-admin-web/   # PC 管理后台（Vite + React 19 + Arco，基础设施已就绪）
+│   └── h5/                 # H5 消费者前台（待初始化）
+├── packages/shared/         # OpenAPI 类型/请求封装（待建）
+├── infra/                   # Compose/Caddy/备份（待建）
 ├── docs/
-│   ├── 架构/果园系统架构.md
-│   └── 需求/功能清单.md
+│   ├── 需求/                # 功能清单
+│   ├── 架构/                # 业务架构 / 系统架构 / 数据模型
+│   ├── 模块/                # 功能模块架构（智能决策辅助子系统）
+│   └── 决策/                # 技术决策记录
 ├── AGENTS.md
 └── README.md
 ```
@@ -52,21 +54,36 @@ uv run uvicorn app.main:app --reload --port 8000
 
 - 健康检查：`GET http://localhost:8000/api/health`
 - OpenAPI：`http://localhost:8000/docs`
-- 测试：`uv run pytest`
+- 建表与初始账号：`uv run alembic upgrade head && uv run python -m app.modules.auth.seed`
+- 检查：`uv run pytest` / `uv run ruff check .` / `uv run mypy app`
 
-当前 API 只有健康检查；数据库、Redis、认证、业务模块按架构文档逐步接入。
+## 快速开始（PC 管理后台）
+
+```bash
+cd orchard/apps/orchard-admin-web
+pnpm install
+pnpm dev       # http://localhost:5173，/api 自动代理到 8000
+pnpm lint      # oxlint
+pnpm build     # tsc -b && vite build
+```
+
+后端 API 基础设施已就绪：统一信封、异常处理、请求 ID 中间件、访问日志（loguru）、CORS、分页工具、数据库引擎/会话/基类。业务模块按架构 M1+ 批次接入。
 
 ## 文档
 
-- [系统架构](docs/架构/果园系统架构.md)
+- [文档索引](docs/README.md)
+- [系统架构](docs/架构/系统架构.md)
+- [业务架构](docs/架构/业务架构.md)
+- [数据模型](docs/架构/数据模型.md)
+- [智能决策辅助子系统](docs/模块/智能决策辅助子系统设计.md)
 - [功能清单](docs/需求/功能清单.md)
 - [AI 协作约束](AGENTS.md)
 
 ## 当前状态
 
-- 已完成：项目目录、架构方案、功能清单、FastAPI 健康检查骨架。
+- 已完成：架构方案、功能清单、后端基础设施（信封/异常/日志/中间件/CORS/分页/db、雪花 id）；**auth 模块（员工 JWT 登录 + RBAC 骨架 + 内置角色/超管 seed）**；**masterdata 模块（果园/地块/品种 CRUD + 软删）**；**Alembic 初始迁移**；PC 后台（登录/路由守卫/登出 + 果园/地块/品种页面，已端到端跑通）。
 - 待确认：业务模式（鲜果/采摘/认养）、H5 定位（消费者/工人）、支付资质、多果园、数据迁移。
-- 待初始化：PC 后台、H5 前台、数据库模型、认证、业务模块、Compose/Caddy。
+- 下一步：后端 `production` 模块（生产计划/农事任务，M1）；H5 初始化待 §12 确认；审计、Redis 会话、Compose/Caddy 待建。
 
 > 先确认业务模式，再按 M0–M3 做首版闭环；不要一开始把生产、商城、认养、预约、IoT 全做齐。
 
