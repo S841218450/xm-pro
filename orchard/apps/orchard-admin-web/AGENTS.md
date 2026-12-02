@@ -1,0 +1,35 @@
+# apps/orchard-admin-web AGENTS（PC 后台约束）
+
+约束范围：本目录。继承 [orchard/AGENTS.md](../../AGENTS.md) 全局红线（图标/数据契约/文档流程）；本文件与其冲突时以本文件为准。
+
+## 技术栈
+
+React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-react + ECharts + SCSS Modules。内部系统不做 SSR/SEO，静态构建由 Caddy 托管。
+
+## 硬性规则
+
+1. **组件**：Arco Design + `react-19-adapter`；主题用 ConfigProvider theme/CSS 变量；不覆盖 `.arco-*` 内部类名；反馈组件只走 `useArcoFeedback()`，非组件模块经 `lib/toast.ts` 桥接。
+2. **工程化**：前端请求只经 `src/lib/request.ts`（信封解包/BizError/401 跳登录）；数据 hooks 用 ahooks `useRequest`，禁止手写 loading state；lint 用 oxlint，构建前 `tsc -b` 必须通过。
+3. **结构**：页面按文件夹归类——`features/<module>/<page>/<Page>.tsx`（页面专属样式同目录）；模块级共享（`types.ts`/`services.ts`/共享 scss）留在模块根；单页模块不再向下嵌套。
+4. **图标**：应用图标只用 `lucide-react`（16/20）；不 import `@arco-design/web-react/icon`。
+5. **日志**：不建前端日志系统（不做日志采集/埋点上报），错误提示统一走 `toast` / `useArcoFeedback`。
+6. **图表**：ECharts 统一薄封装 `<Chart option>`；option 写成纯函数 `buildXxxOption(data)` 放 feature 内，便于单测。
+7. **样式**：SCSS Modules + BEM（`block__element--modifier`，嵌套 ≤ 3 层）；颜色/间距/圆角统一 `_variables.scss`。
+
+## 常用命令
+
+```bash
+cd apps/orchard-admin-web
+pnpm dev       # 5173，/api 代理到 8000
+pnpm lint      # oxlint
+pnpm build     # tsc -b && vite build
+```
+
+## 完成前检查
+
+- `pnpm lint` 与 `pnpm build` 通过；新增请求只走 `lib/request.ts`。
+- 新增接口的调用有类型（OpenAPI 生成类型）；无手写 loading state。
+- 没有覆盖 `.arco-*` 内部类名；没有静态调用 message/Modal。
+- 没有把密钥、OSS 私钥写进前端代码或 `.env`（仅非敏感值）。
+
+> AI生成

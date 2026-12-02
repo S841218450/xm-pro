@@ -1,46 +1,27 @@
-# orchard AGENTS
+# orchard AGENTS（跨端共享约束入口）
 
-果园项目 AI 协作约束。与根目录 xm-pro 的规范冲突时，本项目内以本文件为准；通用工程习惯可参考 xm-pro。
+果园项目共享约束。**各端细则在各自目录的 AGENTS.md**（`apps/api`、`apps/orchard-admin-web`、`apps/h5`），编辑哪端加载哪端；端内文件与本文件冲突时以端内为准。与根目录 xm-pro 通用规范冲突时，以本项目为准。
 
-## 技术栈
+## 结构与技术栈
 
-- 后端：FastAPI + Python 3.12 + SQLAlchemy 2 async + asyncpg + Alembic + Pydantic v2
-- 数据：PostgreSQL 17、Redis 7、ARQ、APScheduler
-- PC：React 19 + Vite + TypeScript + Arco Design 2.66 + lucide-react + ECharts + SCSS Modules
-- H5：React 19 + Vite + TypeScript + antd-mobile 5.43 + lucide-react + SCSS Modules
-- 文件：OSS/R2 签名 URL；不在前端放密钥
+| 目录 | 端 | 技术栈 | 细则约束 |
+| --- | --- | --- | --- |
+| `apps/api` | 后端 | FastAPI + Python 3.12 + SQLAlchemy 2 async + PostgreSQL 17 + Redis 7 + ARQ + APScheduler | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
+| `apps/orchard-admin-web` | PC 后台 | React 19 + Vite + TS + Arco Design 2.66 + ECharts | [apps/orchard-admin-web/AGENTS.md](apps/orchard-admin-web/AGENTS.md) |
+| `apps/h5` | H5 前台 | React 19 + Vite + TS + antd-mobile 5.43 | [apps/h5/AGENTS.md](apps/h5/AGENTS.md) |
+| `packages/shared` | 共享 | OpenAPI 类型/请求封装（待建） | — |
 
-## 硬性规则
+## 全局红线（跨端契约，违反即返工）
 
-1. **模块化单体**：`apps/api/app/modules/<module>/{router,service,schemas,models,repo}.py`；router 薄，service 厚，不直接在 router 写 SQL。
-2. **统一信封**：`/api/admin/*`、`/api/h5/*`、`/api/public/*` 返回 `{success, code, data, msg}`；`/api/health` 豁免；分页 `{list,total,page,page_size}`。
-3. **金额/重量**：`Decimal` + `NUMERIC(12,2)` / `NUMERIC(12,3)`；禁止 float。
-4. **库存流水**：库存余额只能由 `stock_lot` / `stock_txn` / `material_txn` 汇总，禁止直接 UPDATE 余额；盘点差异走调整流水。
-5. **溯源不可变**：`trace_event` 只追加不修改；公开页字段白名单，不暴露成本/员工电话。
-6. **订单/支付幂等**：订单创建、支付回调、库存扣减必须带幂等键；支付回调验签 + 金额核对。
-7. **权限**：员工 RBAC（`module:action`），H5 会员只访问自己的数据；工人只看自己的任务。
-8. **图标**：应用图标只用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon` 或 `antd-mobile-icons`。
-9. **PC 组件**：Arco Design + `react-19-adapter`；主题用 ConfigProvider theme/CSS 变量；不覆盖 `.arco-*` 内部类名。
-10. **H5 组件**：antd-mobile；移动优先、安全区、图片懒加载；不把 Arco 桌面组件塞进 H5。
-11. **文件**：图片/报告走 OSS 预签名；服务器不存大图。
-12. **范围控制**：首版不做 IoT、多租户 SaaS、复杂成本分摊；新增模块先更新 `docs/架构/果园系统架构.md` 和 `docs/需求/功能清单.md`。
+1. **密钥**：密钥/OSS 私钥/支付证书永不进仓库（`.env` gitignore，`.env.example` 提交占位）。
+2. **数据契约**：金额/重量 `Decimal` + `NUMERIC(12,2)`/`NUMERIC(12,3)`，全链路禁 float；时间存 UTC、传 ISO 8601、前端 dayjs 展示。
+3. **主键**：模块前缀雪花 id（`String(32)`，形如 "1003"+18 位核心），不用自增/UUID；新实体先在 `SnowflakeModule` 注册。
+4. **统一信封**：`{success, code, data, msg}`，仅 `/api/health` 豁免；分页 `{list, total, page, page_size}`。
+5. **图标**：PC/H5 应用图标只用 `lucide-react`（16/20）。
+6. **文档**：新增模块先更新 `docs/架构/系统架构.md` 与 `docs/需求/功能清单.md`；重要技术决策落 `docs/决策/`（`YYYY-MM-DD-主题.md`）；文档与代码不一致时以代码为准并回改文档。
+7. **范围**：首版不做 IoT、多租户 SaaS、复杂成本分摊；先 M0–M3 闭环再扩展。
+8. **提交**：`emoji 类型(范围): 中文描述`——类型用中文词表并加 emoji 修饰：功能 ✨ / 修复 🐛 / 文档 📝 / 重构 ♻️ / 格式 🎨 / 测试 ✅ / 性能 ⚡ / 构建 📦 / 配置 🔧 / 依赖 ⬆️ / 清理 🗑️ / 维护 🛠️ / 合并 🔀；禁 feat/fix 等英文类型。范围在 orchard 内细分：`api / admin-web / h5 / shared / infra / docs`（仓库级改动仍用 `(orchard)`）。**分点提交**：一个提交只做一件事，同批改动按类型与模块拆成多个小提交依次提交，禁止大模块一次提交、禁止多类型合并提交。
 
 ## 常用命令
 
-```bash
-cd apps/api
-uv sync
-uv run uvicorn app.main:app --reload --port 8000
-uv run pytest
-uv run ruff check .
-```
-
-## 完成前检查
-
-- `uv run pytest` 通过；`uv run ruff check .` 通过。
-- 新增接口有 schema/权限/错误码；写操作有审计。
-- 金额/重量没有 float；库存没有直接改余额。
-- 文档中的模块/表/接口与实际代码一致。
-- 没有把密钥、OSS 私钥、支付证书写进仓库。
-
-> AI生成
+见各端 AGENTS.md（后端在 `apps/api`，前端在 `apps/orchard-admin-web`）。
