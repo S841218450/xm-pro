@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# 本地配置与数据（模板见 .env.example）
+.env
+*.db
+logs/
+
+# 本地工具
+.idea/
+.DS_Store

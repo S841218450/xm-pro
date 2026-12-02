@@ -1,20 +1,54 @@
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import setup_logging
+from app.core.middleware import RequestContextMiddleware
+from app.db.engine import engine_lifespan
+from app.modules.auth.router import router as auth_router
+from app.modules.masterdata.router import router as masterdata_router
 from app.routers.health import router as health_router
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """应用生命周期：startup 初始化日志与连接池，shutdown 释放连接。"""
+    setup_logging(
+        level=settings.log_level,
+        log_to_file=settings.log_to_file,
+        log_dir=settings.log_dir,
+    )
+    async with AsyncExitStack() as stack:
+        await stack.enter_async_context(engine_lifespan())
+        yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title=settings.app_name, version=settings.app_version)
+    """应用工厂：日志、数据库、中间件、异常处理、路由统一在这里装配。"""
+    app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+
+    # 请求 ID + 访问日志（内层）
+    app.add_middleware(RequestContextMiddleware, header_name=settings.request_id_header)
+    # 跨域（外层），并把请求 ID 暴露给前端便于排障
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[settings.request_id_header],
     )
+
+    register_exception_handlers(app)
+
+    # 路由归属约定：routers/ 只放跨模块运维探针；业务一律进 modules/<module>/router.py
     app.include_router(health_router, prefix=settings.api_prefix)
+    app.include_router(auth_router, prefix=settings.api_prefix)
+    app.include_router(masterdata_router, prefix=settings.api_prefix)
     return app
 
 

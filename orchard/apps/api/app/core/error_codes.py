@@ -1,0 +1,23 @@
+"""统一错误码注册表：BizError 的 code 一律取这里的常量，禁止散落魔法数字。
+
+段位规划（docs/架构/系统架构.md §4）：
+1000 通用 / 1100 认证 / 1200 主数据 / 1300 生产 / 1400 农资 / 1500 采收库存 /
+1600 销售支付 / 1700 会员认养预约 / 1800 溯源内容 / 1900 系统。
+新模块按段位追加，同段内顺次编号；code 与 msg 语义一一对应，前端按 code 分支处理。
+"""
+
+# ---- 10xx 通用 ----
+GENERIC_ERROR = 1000  # 未处理异常（全局 handler 兜底，HTTP 500）
+VALIDATION_ERROR = 1001  # 参数校验失败（RequestValidationError handler）
+
+# ---- 11xx 认证 ----
+AUTH_INVALID_CREDENTIALS = 1101  # 用户名或密码错误
+AUTH_TOKEN_INVALID = 1102  # 令牌缺失/无效/已过期（HTTP 401）
+AUTH_FORBIDDEN = 1103  # 权限不足（HTTP 403）
+AUTH_USER_DISABLED = 1104  # 账号已禁用
+
+# ---- 12xx 主数据 ----
+MD_NOT_FOUND = 1201  # 目标不存在（含软删后）
+MD_NAME_EXISTS = 1202  # 同类目下名称重复
+MD_REF_NOT_FOUND = 1203  # 引用的关联数据不存在（如地块所属果园）
+MD_FARM_HAS_PLOTS = 1204  # 果园下仍有未删除地块

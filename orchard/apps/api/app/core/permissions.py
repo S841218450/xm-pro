@@ -1,0 +1,13 @@
+"""权限码注册表：`module:action` 两段式（见架构 §2/§9）。
+
+- 角色的 role.permissions 存权限码列表，`"*"` 为超管通配；
+- 菜单/按钮/接口三处使用同一码，接口侧经 auth.deps.require_permission 校验；
+- 新模块的权限码先在这里登记，再挂到角色上。
+"""
+
+# masterdata：果园/地块/品种等主数据维护
+MASTERDATA_READ = "masterdata:read"
+MASTERDATA_WRITE = "masterdata:write"
+
+# 通配权限（仅 super_admin 角色持有）
+ALL_PERMISSIONS = "*"
