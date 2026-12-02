@@ -1,0 +1,28 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: grid;
+  gap: $space-4;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: $font-size-title;
+  font-weight: 600;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $color-primary;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $space-4;
+}

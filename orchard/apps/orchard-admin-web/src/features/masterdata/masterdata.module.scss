@@ -1,0 +1,22 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.hint {
+  font-size: 12px;
+  color: $color-text-secondary;
+}

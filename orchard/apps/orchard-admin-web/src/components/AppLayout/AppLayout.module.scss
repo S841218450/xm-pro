@@ -1,0 +1,40 @@
+@use "@/styles/variables" as *;
+@use "@/styles/mixins" as *;
+
+.layout {
+  min-height: 100vh;
+}
+
+.header {
+  @include flex-between;
+  padding: 0 $space-5;
+  background: #fff;
+  border-bottom: 1px solid $color-border;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: $font-size-title;
+  font-weight: 600;
+  color: $color-text;
+}
+
+.brandIcon {
+  color: $color-primary;
+}
+
+.env {
+  color: $color-text-secondary;
+  font-size: $font-size-base;
+}
+
+.sider {
+  background: #fff;
+  border-right: 1px solid $color-border;
+}
+
+.content {
+  padding: $space-5;
+}

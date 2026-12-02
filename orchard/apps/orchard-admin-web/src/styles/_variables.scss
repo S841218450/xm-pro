@@ -1,0 +1,20 @@
+// 设计变量：颜色 / 间距 / 圆角 / 字号
+// 业务 SCSS 只引用变量；禁止覆盖 .arco-* 内部类名
+$color-primary: #00b42a;
+$color-primary-hover: #23c343;
+$color-text: #1d2129;
+$color-text-secondary: #4e5969;
+$color-border: #e5e6eb;
+$color-bg-page: #f5f7fa;
+
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 24px;
+
+$radius-base: 4px;
+$radius-card: 8px;
+
+$font-size-base: 14px;
+$font-size-title: 16px;

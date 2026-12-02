@@ -1,0 +1,41 @@
+@use "@/styles/variables" as *;
+@use "@/styles/mixins" as *;
+
+.page {
+  @include flex-center;
+  height: 100vh;
+  background: $color-bg-page;
+}
+
+.card {
+  width: 380px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin-bottom: $space-5;
+}
+
+.brandIcon {
+  color: $color-primary;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  color: $color-text;
+}
+
+.subtitle {
+  margin: $space-1 0 0;
+  font-size: 12px;
+  color: $color-text-secondary;
+}
+
+.tip {
+  margin: $space-4 0 0;
+  font-size: 12px;
+  color: $color-text-secondary;
+}
