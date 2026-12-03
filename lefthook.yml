@@ -1,0 +1,17 @@
+# 提交钩子：唯一事实源 docs/规范/工程规范.md §3、§4
+# 安装：brew install lefthook && lefthook install
+pre-commit:
+  commands:
+    ruff:
+      # 只对暂存的 Python 文件跑 ruff（配置取 orchard/apps/api/pyproject.toml）
+      glob: "*.py"
+      run: uv run --project orchard/apps/api ruff check --config orchard/apps/api/pyproject.toml {staged_files}
+    oxlint:
+      # 任一 ts/tsx 暂存即全量 lint admin-web（全项目 lint 实测 <100ms）
+      glob: "*.{ts,tsx}"
+      run: pnpm --dir orchard/apps/orchard-admin-web exec oxlint
+
+commit-msg:
+  commands:
+    lint:
+      run: python3 scripts/hooks/commit_msg_lint.py {1}
