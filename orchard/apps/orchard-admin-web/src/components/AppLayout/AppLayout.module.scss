@@ -1,40 +1,247 @@
 @use "@/styles/variables" as *;
 @use "@/styles/mixins" as *;
 
+// 后台壳：深林绿侧边栏 + 暖纸底内容区（docs/设计/2026-12-03-五大类菜单UI设计稿.html）
 .layout {
+  display: flex;
   min-height: 100vh;
+  background: $color-bg-paper;
 }
 
-.header {
-  @include flex-between;
-  padding: 0 $space-5;
-  background: #fff;
-  border-bottom: 1px solid $color-border;
+// ---- 侧边栏 ----
+.sider {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 216px;
+  background: linear-gradient(180deg, $color-primary-deep-2, $color-primary-ink);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: $space-2;
-  font-size: $font-size-title;
+  gap: 10px;
+  padding: 20px 20px 18px;
+  color: #fff;
+}
+
+.brandLogo {
+  display: flex;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: $color-primary;
+}
+
+.brandName {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.brandSub {
+  margin-top: 2px;
+  color: #6e9b7c;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.nav {
+  flex: 1;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+}
+
+.navGroup {
+  margin-top: 14px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.navTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 7px;
+  color: $color-sider-muted;
+  font-size: 10px;
+  letter-spacing: 2px;
+
+  i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #3e6b4b;
+  }
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: $color-sider-text;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover:not(.navItemActive):not(.navItemDisabled) {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+}
+
+.navItemActive {
+  background: $color-primary;
+  color: #fff;
   font-weight: 600;
-  color: $color-text;
+  box-shadow: 0 4px 12px rgba(0, 180, 42, 0.35);
 }
 
-.brandIcon {
-  color: $color-primary;
+.navItemDisabled {
+  opacity: 0.38;
+  cursor: default;
 }
 
-.env {
-  color: $color-text-secondary;
-  font-size: $font-size-base;
+.siderFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.sider {
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #2c5c3b;
+  color: #cfe8d6;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #cde3d4;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  small {
+    display: block;
+    color: #6e9b7c;
+    font-size: 10px;
+  }
+}
+
+.logoutBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6e9b7c;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+}
+
+// ---- 主区 ----
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 56px;
+  padding: 0 $space-5;
   background: #fff;
-  border-right: 1px solid $color-border;
+  border-bottom: 1px solid $color-border;
+}
+
+.crumb {
+  color: $color-text-secondary;
+  font-size: 13px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  width: 220px;
+  height: 32px;
+  padding: 0 12px;
+  margin-left: auto;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: $color-bg-page;
+  color: #86909c;
+  font-size: 12px;
+
+  kbd {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid $color-border;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 10px;
+    font-family: Menlo, monospace;
+  }
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: $space-3;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: #fff;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-primary;
+    border-color: $color-primary;
+  }
+}
+
+.userTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: $space-3;
+  color: $color-text-secondary;
+  font-size: 13px;
 }
 
 .content {
+  flex: 1;
   padding: $space-5;
 }

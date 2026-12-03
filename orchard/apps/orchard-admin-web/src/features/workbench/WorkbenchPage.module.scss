@@ -1,0 +1,199 @@
+@use "@/styles/variables" as *;
+
+.page {
+  position: relative;
+}
+
+// hero 欢迎区
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
+
+  h2 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: $color-text;
+  }
+
+  p {
+    margin-top: 4px;
+    color: #86909c;
+    font-size: 12px;
+  }
+}
+
+.heroMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, $color-primary, #7bc96a);
+  box-shadow: 0 6px 16px rgba(0, 180, 42, 0.3);
+}
+
+.heroDate {
+  margin-left: auto;
+  text-align: right;
+}
+
+.heroDay {
+  font-family: Menlo, monospace;
+  font-size: 20px;
+  font-weight: 600;
+  color: $color-text;
+}
+
+.heroWeek {
+  color: #86909c;
+  font-size: 11px;
+}
+
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $space-4;
+  margin-bottom: $space-4;
+}
+
+// 两栏：任务 / AI 推荐
+.grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: $space-4;
+}
+
+.taskList {
+  padding: 8px 6px 10px;
+}
+
+.taskRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+
+  &:hover {
+    background: $color-bg-paper;
+  }
+}
+
+.taskIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: $color-primary-soft;
+  color: #067a22;
+}
+
+.taskMain {
+  flex: 1;
+  min-width: 0;
+
+  b {
+    display: block;
+    color: $color-text;
+    font-weight: 600;
+  }
+
+  small {
+    color: #86909c;
+    font-size: 11px;
+  }
+}
+
+// AI 推荐卡（深绿渐变）
+.aiCard {
+  background: linear-gradient(150deg, #0f3d20 0%, #14522a 60%, #0c3b1e 100%);
+  border: none;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    right: -40px;
+    bottom: -60px;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 180, 42, 0.35), transparent 70%);
+  }
+}
+
+.aiCard .cardHeader {
+  h3 {
+    color: #fff;
+  }
+}
+
+.aiCard .moreLink {
+  color: #8fbf9d;
+}
+
+.aiRec {
+  position: relative;
+  padding: 10px 18px 16px;
+}
+
+.aiRecItem {
+  display: flex;
+  gap: 10px;
+  margin-bottom: $space-2;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+
+  b {
+    color: #b9f0c6;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: #8fbf9d;
+    font-size: 11px;
+  }
+}
+
+.aiStar {
+  flex-shrink: 0;
+  color: $color-amber;
+}
+
+.aiInput {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin: 4px 18px 16px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #9dc9aa;
+  font-size: 12px;
+}
+
+.aiGo {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 7px;
+  background: $color-primary;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}

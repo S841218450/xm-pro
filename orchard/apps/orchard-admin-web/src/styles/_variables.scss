@@ -15,6 +15,21 @@ $space-5: 24px;
 
 $radius-base: 4px;
 $radius-card: 8px;
+$radius-card-lg: 10px;
 
 $font-size-base: 14px;
 $font-size-title: 16px;
+$font-size-sm: 12px;
+
+// 五大类 UI 设计稿（docs/设计/2026-12-03-五大类菜单UI设计稿.html）补充变量
+$color-primary-deep: #0c3b1e;        // 侧边栏深林绿（渐变起点 2）
+$color-primary-deep-2: #123f22;      // 侧边栏深林绿（渐变起点 1）
+$color-primary-ink: #062b14;         // 侧边栏渐变终点
+$color-primary-soft: #e8ffea;        // 主色浅底
+$color-amber: #f7ba1e;
+$color-amber-bg: #fff7e8;
+$color-red: #f53f3f;
+$color-blue: #165dff;
+$color-bg-paper: #f6f7f2;            // 内容区暖纸底
+$color-sider-text: #a8c9b2;          // 侧边栏菜单文字
+$color-sider-muted: #5f8a6c;         // 侧边栏分组标题

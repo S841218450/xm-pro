@@ -1,0 +1,140 @@
+// 页面通用构建块样式：KPI 卡 / 卡片头 / chip / 涨跌色
+// 数据来源设计稿：docs/设计/2026-12-03-五大类菜单UI设计稿.html
+@use "@/styles/variables" as *;
+
+@mixin card-base {
+  background: #fff;
+  border: 1px solid $color-border;
+  border-radius: $radius-card-lg;
+}
+
+.card {
+  @include card-base;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px 0;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: $color-text;
+  }
+}
+
+.moreLink {
+  margin-left: auto;
+  color: #86909c;
+  font-size: 12px;
+  cursor: pointer;
+  background: none;
+  border: none;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.chipGreen {
+  background: $color-primary-soft;
+  color: #067a22;
+}
+
+.chipAmber {
+  background: $color-amber-bg;
+  color: #b47700;
+}
+
+.chipRed {
+  background: #ffece8;
+  color: #c22b2b;
+}
+
+.chipGray {
+  background: #f2f3f5;
+  color: #86909c;
+}
+
+.chipBlue {
+  background: #e8f3ff;
+  color: #1146c9;
+}
+
+.numUp {
+  color: $color-red;
+
+  &::before {
+    content: "▲ ";
+    font-size: 9px;
+  }
+}
+
+.numDown {
+  color: #067a22;
+
+  &::before {
+    content: "▼ ";
+    font-size: 9px;
+  }
+}
+
+.trendFlat {
+  color: #86909c;
+}
+
+// KPI 卡
+.kpi {
+  position: relative;
+  padding: 16px 18px;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -18px;
+    right: -18px;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: $color-primary-soft;
+    opacity: 0.6;
+  }
+}
+
+.kpiLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #86909c;
+  font-size: 12px;
+}
+
+.kpiValue {
+  margin-top: $space-2;
+  font-family: Menlo, "SF Mono", monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: $color-text;
+
+  small {
+    margin-left: 2px;
+    color: #86909c;
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.kpiTrend {
+  margin-top: 6px;
+  font-size: 11px;
+  font-family: Menlo, "SF Mono", monospace;
+}

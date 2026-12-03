@@ -1,0 +1,370 @@
+@use "@/styles/variables" as *;
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: $space-4;
+  height: calc(100vh - 56px - $space-5 * 2);
+  min-height: 560px;
+}
+
+// ---- 左：对话 ----
+.chatCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chatHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid $color-border;
+}
+
+.chatTitle {
+  font-size: 14px;
+  color: $color-text;
+}
+
+.chatCap {
+  margin-left: auto;
+  color: #86909c;
+  font-size: 11px;
+}
+
+.chatBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $space-4;
+  padding: 20px 22px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #fbfcf8, #fff);
+}
+
+.msg {
+  display: flex;
+  gap: $space-3;
+  max-width: 82%;
+}
+
+.msgUser {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.userAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e8edf5;
+  color: $color-text-secondary;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aiAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0f5a28, #0c3b1e);
+}
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bubbleUser {
+  border-top-right-radius: 3px;
+  background: $color-primary;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 180, 42, 0.25);
+}
+
+.bubbleAi {
+  border: 1px solid $color-border;
+  border-top-left-radius: 3px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(13, 43, 22, 0.05);
+}
+
+// 对话内数据表
+.dataTable {
+  margin-top: $space-2;
+  overflow: hidden;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.tableHead {
+  display: flex;
+  padding: 7px 12px;
+  background: $color-bg-paper;
+  color: $color-text-secondary;
+  font-weight: 600;
+}
+
+.tableRow {
+  display: flex;
+  padding: 8px 12px;
+  border-top: 1px solid $color-border;
+}
+
+.cellFlex {
+  flex: 1;
+}
+
+.cellRight {
+  width: 80px;
+  text-align: right;
+}
+
+.cellPct {
+  width: 70px;
+  text-align: right;
+}
+
+.mono {
+  font-family: Menlo, monospace;
+}
+
+.toolRefs {
+  margin-top: 6px;
+  color: #86909c;
+  font-size: 11px;
+}
+
+.dataChip {
+  display: inline-flex;
+  padding: 2px 8px;
+  margin: 0 2px;
+  border-radius: 5px;
+  background: $color-primary-soft;
+  color: #067a22;
+  font-family: Menlo, monospace;
+  font-size: 11px;
+}
+
+// 草稿确认框
+.draftBox {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed #b5dbbf;
+  border-radius: 8px;
+  background: #f4fdf5;
+  color: $color-text-secondary;
+  font-size: 12px;
+
+  b {
+    display: block;
+    margin-bottom: 4px;
+    color: $color-primary-deep;
+  }
+}
+
+.draftActions {
+  display: flex;
+  gap: $space-2;
+  margin-top: $space-2;
+}
+
+.draftOk {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: $color-primary;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.draftNo {
+  padding: 4px 12px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: #fff;
+  color: $color-text-secondary;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+// 输入区
+.chatInput {
+  padding: 14px 18px;
+  border-top: 1px solid $color-border;
+  background: #fff;
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  color: #86909c;
+  font-size: 13px;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: $color-primary;
+  }
+}
+
+.sendBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border: none;
+  border-radius: 9px;
+  background: $color-primary;
+  color: #fff;
+  cursor: pointer;
+}
+
+.quickRow {
+  display: flex;
+  gap: $space-2;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.quickChip {
+  padding: 4px 12px;
+  border: 1px solid $color-border;
+  border-radius: 999px;
+  background: $color-bg-paper;
+  color: $color-text-secondary;
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $color-primary;
+    color: $color-primary;
+  }
+}
+
+// ---- 右：推荐 + 安全说明 ----
+.sideStack {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  overflow: hidden;
+}
+
+.recCard {
+  flex: 1;
+  overflow: hidden;
+}
+
+.recList {
+  margin-top: $space-2;
+}
+
+.recItem {
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px dashed $color-border;
+  font-size: 12px;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.recIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: $color-primary-soft;
+  color: #067a22;
+}
+
+.recIconWarn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: $color-amber-bg;
+  color: #b47700;
+}
+
+.recMain {
+  flex: 1;
+  min-width: 0;
+
+  b {
+    display: block;
+    color: $color-text;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: #86909c;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+.recAct {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 4px 10px;
+  border: 1px solid #b5dbbf;
+  border-radius: 6px;
+  background: #fff;
+  color: $color-primary;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.safetyCard {
+  padding: 16px 18px;
+}
+
+.safetyHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  b {
+    font-size: 13px;
+    color: $color-text;
+  }
+}
+
+.safetyText {
+  margin-top: $space-2;
+  color: #86909c;
+  font-size: 12px;
+  line-height: 1.7;
+}

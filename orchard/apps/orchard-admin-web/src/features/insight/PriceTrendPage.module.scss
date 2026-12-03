@@ -1,0 +1,139 @@
+@use "@/styles/variables" as *;
+
+.page {
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid $color-border;
+  border-radius: 9px;
+  background: $color-bg-paper;
+}
+
+.segOn {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #fff;
+  color: $color-primary;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(13, 43, 22, 0.1);
+}
+
+.segOff {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: $color-text-secondary;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: $space-2;
+}
+
+.filterItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: #fff;
+  color: $color-text-secondary;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.exportBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  margin-left: auto;
+  border: none;
+  border-radius: 8px;
+  background: $color-primary;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 180, 42, 0.3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: $space-4;
+  margin-top: $space-4;
+}
+
+.chartBox {
+  padding: 18px;
+}
+
+.chartHead {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: $color-text;
+  }
+}
+
+.statSide {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.statCell {
+  flex: 1;
+  padding: 16px 18px;
+}
+
+.statLabel {
+  color: #86909c;
+  font-size: 12px;
+}
+
+.statVal {
+  margin-top: 6px;
+  font-family: Menlo, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  color: $color-text;
+
+  small {
+    color: #86909c;
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.statSub {
+  margin-top: 6px;
+  color: #86909c;
+  font-size: 11px;
+}
