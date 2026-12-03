@@ -1,11 +1,12 @@
 @use "@/styles/variables" as *;
 @use "@/styles/mixins" as *;
 
-// 后台壳：深林绿侧边栏（Arco 折叠菜单）+ 暖纸底内容区
+// 后台壳：视窗锁定 100vh，滚动收敛到内容区（子页面继承宽高，超出仅内容区滚动）
 // 菜单深绿主题经 CSS 变量重定义（合规：改变量不改 .arco-* 类名）
 .layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: $color-bg-paper;
 }
 
@@ -15,6 +16,7 @@
   flex-direction: column;
   flex-shrink: 0;
   width: 216px;
+  height: 100%;
   background: linear-gradient(180deg, $color-primary-deep-2, $color-primary-ink);
   transition: width 0.2s;
 
@@ -251,5 +253,7 @@
 
 .content {
   flex: 1;
+  min-height: 0;
   padding: $space-5;
+  overflow-y: auto;
 }

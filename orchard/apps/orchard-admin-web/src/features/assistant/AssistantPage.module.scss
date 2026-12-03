@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: 1fr 340px;
   gap: $space-4;
-  height: calc(100vh - 56px - $space-5 * 2);
+  height: 100%;
   min-height: 560px;
 }
 
