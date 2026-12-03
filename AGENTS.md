@@ -10,7 +10,7 @@ xm-pro 个人自用工具平台（monorepo：portal + server + extractor）。AI
 
 - 前端：React 19 + Next.js 16.4(App Router) + TypeScript strict + Arco Design 2.66 + lucide-react + ahooks + ECharts + SCSS Modules（禁 Tailwind）
 - 后端：FastAPI + uv + SQLAlchemy 2 async + Alembic + APScheduler + loguru
-- 数据与运行时：PostgreSQL（待确认）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、Caddy + Docker Compose；详见项目架构
+- 数据与运行时：PostgreSQL（待确认）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、Caddy + Docker Compose → [技术选型补充](docs/decisions/2026-11-27-技术选型补充-数据库队列与Agent运行时.md)；数据库落地细则见 docs/规范/数据库规范.md（待建）
 - 包管理：pnpm workspaces（JS）/ uv（Python）；Node ≥ 22 / Python 3.12
 
 ## 目录结构与当前进度
@@ -51,17 +51,19 @@ pnpm format            # prettier 全仓格式化
 
 ## 硬性规则（违反即返工）
 
-1. **统一信封**：所有业务接口返回 `{success, code, data, msg}`；业务错误 HTTP 200 + code 1001+；仅 `/api/health`、`/api/health/ready` 豁免。路由必须标 `response_model=Envelope[XxxOut]`。
-2. **use client**：凡 import Arco 组件或反馈 API 的页面/组件一律 `"use client"`；根 `app/layout.tsx` 保持 Server Component，用 `ArcoProvider` 包 children。Arco 组件无内置 `"use client"`，不得在 RSC 直接引用。
-3. **请求**：只经 `lib/request.ts`（解包信封/抛 BizError/401 跳登录）；hooks 用 ahooks `useRequest`，禁止手写 loading state；TanStack Query 已移除勿引入。
-4. **Arco 红线**：反馈经 `useArcoFeedback()`（message/notification/modal），禁用静态 `Message.xxx`/`Modal.confirm`；`ArcoProvider` 是唯一引入 `arco.css`、`react-19-adapter` 和 holder 的地方；主题只改 ConfigProvider theme/CSS 变量，禁止 SCSS 覆盖 `.arco-*` 内部类名。
-5. **抽取逻辑只写一份**：页面解析只能写在 `packages/extractor/`（无依赖纯 JS），Python 侧经 evaluate 复用，禁止重写。
-6. **命名**：组件 PascalCase.tsx；其余 camelCase；SCSS 用 BEM ≤ 3 层嵌套；DB 表名单数 snake_case；API 资源复数 kebab-case；TS 禁 enum（用 as const）。
-7. **提交**：中文类型提交——`类型(范围): 中文描述`（范围可省略）；类型 ∈ 功能/修复/文档/重构/格式/测试/性能/构建/配置/依赖/清理/维护/合并，禁用 feat/fix/docs 等英文类型。
-8. **错误码**：新模块先在 [docs/规范/接口规范.md](docs/规范/接口规范.md) 附录申请 100 段位再使用。
-9. **密钥**：永不进仓库（.env gitignore，example 提交）。
-10. **迁移**：alembic autogenerate 后必须人工审查再提交。
-11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。
+> 以下为红线摘要；**正文唯一事实源在 [docs/规范/](docs/规范/)**，本清单与规范冲突时以规范为准，修改规范后同步本清单。
+
+1. **统一信封**：所有业务接口返回 `{success, code, data, msg}`；业务错误 HTTP 200 + code 1001+；仅 `/api/health`、`/api/health/ready` 豁免。路由必须标 `response_model=Envelope[XxxOut]`。→ [接口规范 §1/§2](docs/规范/接口规范.md)
+2. **use client**：凡 import Arco 组件或反馈 API 的页面/组件一律 `"use client"`；根 `app/layout.tsx` 保持 Server Component，用 `ArcoProvider` 包 children。Arco 组件无内置 `"use client"`，不得在 RSC 直接引用。→ [前端规范 §3](docs/规范/前端规范.md)
+3. **请求**：只经 `lib/request.ts`（解包信封/抛 BizError/401 跳登录）；hooks 用 ahooks `useRequest`，禁止手写 loading state；TanStack Query 已移除勿引入。→ [前端规范 §4/§5](docs/规范/前端规范.md)
+4. **Arco 红线**：反馈经 `useArcoFeedback()`（message/notification/modal），禁用静态 `Message.xxx`/`Modal.confirm`；`ArcoProvider` 是唯一引入 `arco.css`、`react-19-adapter` 和 holder 的地方；主题只改 ConfigProvider theme/CSS 变量，禁止 SCSS 覆盖 `.arco-*` 内部类名。→ [前端规范 §3/§6](docs/规范/前端规范.md)
+5. **抽取逻辑只写一份**：页面解析只能写在 `packages/extractor/`（无依赖纯 JS），Python 侧经 evaluate 复用，禁止重写。→ [工程规范 §1.1](docs/规范/工程规范.md)
+6. **命名**：组件 PascalCase.tsx；其余 camelCase；SCSS 用 BEM ≤ 3 层嵌套；DB 表名单数 snake_case；API 资源复数 kebab-case；TS 禁 enum（用 as const）。→ [工程规范 §2](docs/规范/工程规范.md)
+7. **提交**：中文类型 + emoji 修饰、范围细分与分点提交纪律，见 → [工程规范 §3](docs/规范/工程规范.md)。
+8. **错误码**：新模块先在 [接口规范附录](docs/规范/接口规范.md) 申请 100 段位再使用。
+9. **密钥**：永不进仓库（.env gitignore，example 提交）。→ [工程规范 §5](docs/规范/工程规范.md)
+10. **迁移**：alembic autogenerate 后必须人工审查再提交。→ [工程规范 §6](docs/规范/工程规范.md)（该节 CI/备份为旧口径，勿据此新建实现）
+11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。→ [前端规范 §6.7](docs/规范/前端规范.md)
 
 ## 其他约束（真实项目常见坑位）
 
@@ -82,9 +84,7 @@ pnpm format            # prettier 全仓格式化
 
 ## 提交
 
-- 格式：`类型(范围): 中文描述`，范围可省略；类型用中文词汇（功能/修复/文档/重构/格式/测试/性能/构建/配置/依赖/清理/维护/合并），禁用 feat/fix/docs 等英文类型
-- 区分类型分开提交，不把无关修改合并成一次提交
-- main 随时可部署；squash merge 保持线性
+提交格式、类型词表、emoji 映射、范围词表与分点提交纪律的唯一事实源在 [工程规范 §3](docs/规范/工程规范.md)；此处不重复维护。要点：中文类型（禁 feat/fix）+ emoji 修饰、范围按需细分、区分类型分点提交、main 随时可部署。
 
 ## 文档索引
 
@@ -93,6 +93,8 @@ pnpm format            # prettier 全仓格式化
 | [docs/规范/工程规范.md](docs/规范/工程规范.md) | 结构/命名/Git/工具链/环境/CI/协作 |
 | [docs/规范/前端规范.md](docs/规范/前端规范.md) | 前端目录/组件/请求层/Arco 红线/Next 16 注意事项 |
 | [docs/规范/接口规范.md](docs/规范/接口规范.md) | 统一信封/错误码/分页/Schema |
+| [docs/规范/数据库规范.md](docs/规范/数据库规范.md) | PostgreSQL/扩展/命名/事务/索引/Redis/备份/迁移纪律 |
+| [docs/规范/前端技能参考/generic/](docs/规范/前端技能参考/generic) | 技术无关的前端通用习惯（分层/编码/样式/工程配置） |
 | [docs/架构/项目架构.md](docs/架构/项目架构.md) | 运行拓扑/模块/数据模型/容量预算/实施批次 |
 | [docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md](docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md) | Arco/Next 16 版本、客户端边界、React 19 adapter |
 | [docs/decisions/](docs/decisions/) | 决策归档（技术选型 40 项定版、数据库/队列/Agent 运行时补充） |
