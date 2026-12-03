@@ -28,26 +28,24 @@ xm-pro/
 > 原 demo 已清空，`apps/`、`packages/`、`infra/` 均不存在，不要按旧 demo 路径引用。
 > 注意：`lib/request.ts`、`core/exceptions.py`、`features/`、`modules/` 等按规范属"首个工具落地时创建"，不存在时不要凭空引用，先按 docs/规范/ 对应规范实现。
 
-## 环境准备
+## 环境与常用命令
+
+> **警示：xm-pro 主链（`apps/portal`、`apps/server`、`packages/extractor`）尚未初始化**——仓库根没有 `package.json`，任何根级 pnpm 命令（dev:portal/build:portal 等）都不存在，不要执行或引用。当前仓库唯一活跃项目是 `orchard/`，完整命令见各端 AGENTS.md：
 
 ```bash
-pnpm install                      # JS 依赖 + lefthook 钩子
-uv sync --directory apps/server   # Python 依赖
+# 后端（细则见 orchard/apps/api/AGENTS.md）
+uv sync --directory orchard/apps/api
+uv run --directory orchard/apps/api pytest
+
+# PC 前端（细则见 orchard/apps/orchard-admin-web/AGENTS.md）
+pnpm --dir orchard/apps/orchard-admin-web install
+
+# 提交钩子（commit-msg 中文类型+emoji 校验 / pre-commit ruff+oxlint）
+# lefthook 可执行文件未装时：从 npmmirror 下载 lefthook-darwin-x64 二进制放 ~/.local/bin，
+# 然后 lefthook install（lefthook.yml 在仓库根）
 ```
 
-## 常用命令
-
-```bash
-pnpm dev:portal        # 前端 :3000
-pnpm dev:server        # 后端 :8000（/api/docs）
-pnpm build:portal      # 前端构建（验证 RSC/类型问题的最可靠手段）
-pnpm lint:portal       # eslint
-pnpm lint:server       # ruff
-pnpm typecheck:server  # mypy
-pnpm test:server       # pytest
-pnpm test:server -- tests/test_health.py   # 跑单个测试文件
-pnpm format            # prettier 全仓格式化
-```
+主链初始化后，在此处补充根级命令并删除本警示。
 
 ## 硬性规则（违反即返工）
 
@@ -70,17 +68,18 @@ pnpm format            # prettier 全仓格式化
 - **依赖纪律**：不随意新增 npm/pip 依赖；确需引入先说明理由并确认与现有栈不冲突（如日期只 dayjs、状态共享先 useState 后 Zustand）。
 - **时间**：DB 存 UTC、API 传 ISO 8601、前端 dayjs 转本地展示。
 - **分层**：router 薄、service 厚；app/ 路由壳只做组装，业务进 features/。
-- **Next.js 16.4 版本较新**：写前端代码前先看 `apps/portal/AGENTS.md` 提示，必要时查阅 `node_modules/next/dist/docs/`；注意 `next lint` 已移除、`params/searchParams/cookies/headers` 异步、Turbopack 默认，勿凭记忆套用旧版 API。
+- **Next.js 16.4 版本较新**：初始化 `apps/portal` 后写前端代码前先看其 `AGENTS.md` 提示（当前主链前端未初始化，本条暂不适用），必要时查阅 `node_modules/next/dist/docs/`；注意 `next lint` 已移除、`params/searchParams/cookies/headers` 异步、Turbopack 默认，勿凭记忆套用旧版 API。
 - **不改无关代码**：只做被要求的改动；不加注释/文档/兼容层除非必要。
 
 ## 完成前验证清单
 
-改动后必须逐项通过再收工：
+改动后必须逐项通过再收工（只列当前存在的端；主链初始化后补充）：
 
-1. `pnpm lint:portal` + `pnpm lint:server`（改了对应端才跑）
-2. `pnpm test:server`（动了后端）
-3. `pnpm build:portal`（动了前端——能暴露 RSC/类型错误）
-4. `pnpm typecheck:server`（动了后端核心逻辑）
+1. `orchard/apps/api`（动了后端）：`uv run pytest` / `uv run ruff check .` / `uv run mypy app`
+2. `orchard/apps/api`（改了模型或迁移）：`uv run alembic check`（检测模型与迁移 drift；需本地库已启动）
+3. `orchard/apps/orchard-admin-web`（动了前端）：`pnpm lint` + `pnpm build`
+4. 规范红线自查：`python3 scripts/guards/check_conventions.py`（0 违规；CI 也会跑）
+5. 验收结论按 [测试规范](docs/规范/测试规范.md)：只认脚本退出码与断言输出，留痕 `.temp/`，禁止主观判断
 
 ## 提交
 
@@ -94,6 +93,7 @@ pnpm format            # prettier 全仓格式化
 | [docs/规范/前端规范.md](docs/规范/前端规范.md) | 前端目录/组件/请求层/Arco 红线/Next 16 注意事项 |
 | [docs/规范/接口规范.md](docs/规范/接口规范.md) | 统一信封/错误码/分页/Schema |
 | [docs/规范/数据库规范.md](docs/规范/数据库规范.md) | PostgreSQL/扩展/命名/事务/索引/Redis/备份/迁移纪律 |
+| [docs/规范/测试规范.md](docs/规范/测试规范.md) | 验收三件套/scripts 分类/验收纪律（只认脚本退出码）/.temp 缓存目录 |
 | [docs/规范/前端技能参考/generic/](docs/规范/前端技能参考/generic) | 技术无关的前端通用习惯（分层/编码/样式/工程配置） |
 | [docs/架构/项目架构.md](docs/架构/项目架构.md) | 运行拓扑/模块/数据模型/容量预算/实施批次 |
 | [docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md](docs/decisions/2026-11-27-前端组件库切换-ArcoDesign与Next16.md) | Arco/Next 16 版本、客户端边界、React 19 adapter |
