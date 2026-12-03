@@ -15,13 +15,12 @@
   flex-direction: column;
   flex-shrink: 0;
   width: 216px;
+  background: linear-gradient(180deg, $color-primary-deep-2, $color-primary-ink);
   transition: width 0.2s;
 
   // Arco Menu dark 主题变量 → 深林绿
   --color-menu-dark-bg: transparent;
   --color-menu-dark-hover: rgba(255, 255, 255, 0.08);
-  --color-menu-dark-selected-bg: #{$color-primary};
-  --color-menu-dark-selected-text: #ffffff;
   --color-menu-dark-text: #{$color-sider-text};
   --color-menu-dark-submenu-bg: rgba(0, 0, 0, 0.18);
 }
@@ -126,25 +125,52 @@
   }
 }
 
-.collapseBtn {
+// 收缩态侧栏图标按钮组
+.collapsedNav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 12px;
+}
+
+.iconBtnDark {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
   height: 36px;
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.18);
-  color: #6e9b7c;
+  border-radius: 8px;
+  background: transparent;
+  color: $color-sider-text;
   cursor: pointer;
 
   &:hover {
+    background: rgba(255, 255, 255, 0.08);
     color: #fff;
   }
 }
 
-.collapseIcon {
-  font-size: 14px;
-  line-height: 1;
+// 顶栏收缩切换按钮
+.collapseBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-right: $space-3;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: #fff;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-primary;
+    border-color: $color-primary;
+  }
 }
 
 // ---- 主区 ----

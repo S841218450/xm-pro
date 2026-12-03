@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Leaf,
   LogOut,
+  PanelLeft,
   Search,
   Send,
   Sprout,
@@ -170,45 +171,77 @@ export function AppLayout() {
             </div>
           )}
         </div>
-        <Menu
-          theme="dark"
-          collapse={collapsed}
-          selectedKeys={[location.pathname]}
-          defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
-          openKeys={collapsed ? [] : openKeys}
-          onClickMenuItem={handleMenuClick}
-          onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
-          className={styles.menu}
-        >
-          <Menu.Item key="/">
-            <LayoutDashboard size={15} />
-            工作台
-          </Menu.Item>
-          {NAV_GROUPS.map((group) => {
-            const GroupIcon = group.icon;
-            return (
-              <Menu.SubMenu
-                key={group.key}
-                title={
-                  <span>
-                    <GroupIcon size={15} />
-                    {group.title}
-                  </span>
-                }
-              >
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Menu.Item key={item.key}>
-                      <Icon size={14} />
-                      {item.label}
-                    </Menu.Item>
-                  );
-                })}
-              </Menu.SubMenu>
-            );
-          })}
-        </Menu>
+        {collapsed && (
+          <div className={styles.collapsedNav}>
+            <button
+              type="button"
+              className={styles.iconBtnDark}
+              aria-label="工作台"
+              onClick={() => navigate("/")}
+            >
+              <LayoutDashboard size={16} />
+            </button>
+            {NAV_GROUPS.map((group) => {
+              const GroupIcon = group.icon;
+              return (
+                <button
+                  type="button"
+                  key={group.key}
+                  className={styles.iconBtnDark}
+                  aria-label={group.title}
+                  onClick={() => {
+                    setCollapsed(false);
+                    localStorage.setItem(SIDER_COLLAPSED_KEY, "0");
+                    const first = group.items[0];
+                    if (first) navigate(first.key);
+                  }}
+                >
+                  <GroupIcon size={16} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!collapsed && (
+          <Menu
+            theme="dark"
+            selectedKeys={[location.pathname]}
+            defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
+            openKeys={openKeys}
+            onClickMenuItem={handleMenuClick}
+            onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
+            className={styles.menu}
+          >
+            <Menu.Item key="/">
+              <LayoutDashboard size={15} />
+              工作台
+            </Menu.Item>
+            {NAV_GROUPS.map((group) => {
+              const GroupIcon = group.icon;
+              return (
+                <Menu.SubMenu
+                  key={group.key}
+                  title={
+                    <span>
+                      <GroupIcon size={15} />
+                      {group.title}
+                    </span>
+                  }
+                >
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Menu.Item key={item.key}>
+                        <Icon size={14} />
+                        {item.label}
+                      </Menu.Item>
+                    );
+                  })}
+                </Menu.SubMenu>
+              );
+            })}
+          </Menu>
+        )}
         <div className={styles.siderFoot}>
           <div className={styles.avatar}>{(user?.name ?? "员").slice(0, 1)}</div>
           {!collapsed && (
@@ -230,12 +263,17 @@ export function AppLayout() {
             <LogOut size={14} />
           </button>
         </div>
-        <button type="button" className={styles.collapseBtn} aria-label="收缩菜单" onClick={toggleCollapse}>
-          <span className={styles.collapseIcon}>{collapsed ? "»" : "«"}</span>
-        </button>
       </aside>
       <div className={styles.main}>
         <header className={styles.topbar}>
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            aria-label={collapsed ? "展开菜单" : "收缩菜单"}
+            onClick={toggleCollapse}
+          >
+            <PanelLeft size={15} />
+          </button>
           <div className={styles.crumb}>{crumbOf(location.pathname)}</div>
           <div className={styles.search}>
             <Search size={13} />
