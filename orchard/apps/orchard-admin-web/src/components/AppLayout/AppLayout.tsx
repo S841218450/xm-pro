@@ -1,4 +1,25 @@
-import { Bell, Bot, ChartLine, Database, LayoutDashboard, Leaf, LogOut, type LucideIcon, Newspaper, Search, Sprout, Tractor, TrendingDown, TrendingUp, UserRound, UsersRound, Workflow } from "lucide-react";
+import { Menu } from "@arco-design/web-react";
+import {
+  Bell,
+  Bot,
+  ChartLine,
+  Coins,
+  Database,
+  FileText,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Search,
+  Send,
+  Sprout,
+  Tractor,
+  TrendingDown,
+  TrendingUp,
+  UserRound,
+  UsersRound,
+  Workflow,
+} from "lucide-react";
+import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
@@ -11,75 +32,92 @@ import styles from "./AppLayout.module.scss";
 interface NavLeaf {
   key: string;
   label: string;
-  icon: LucideIcon;
-  enabled: boolean;
+  icon: React.ComponentType<{ size?: number | string }>;
 }
 
 interface NavGroup {
-  /** 分组标题（工作台组无标题） */
-  title?: string;
-  /** 分组下菜单项 key 起始路由，用于展开态与激活态计算 */
+  /** SubMenu key（=大类标识，同时用于展开态控制） */
+  key: string;
+  /** 分组标题（含序号装饰） */
+  title: string;
+  icon: React.ComponentType<{ size?: number | string }>;
   items: NavLeaf[];
 }
 
-/** 五大类菜单（docs/决策/2026-12-03-功能模块重构-五大类菜单.md）。未实现的页 enabled=false 占位。 */
+/** 五大类菜单（docs/决策/2026-12-03-功能模块重构-五大类菜单.md），全部页面已挂路由。 */
 const NAV_GROUPS: NavGroup[] = [
   {
-    items: [{ key: "/", label: "工作台", icon: LayoutDashboard, enabled: true }],
-  },
-  {
+    key: "business",
     title: "① 生产经营",
+    icon: Sprout,
     items: [
-      { key: "/masterdata/farms", label: "果园管理", icon: Sprout, enabled: true },
-      { key: "/masterdata/plots", label: "地块管理", icon: Database, enabled: true },
-      { key: "/masterdata/varieties", label: "品种管理", icon: Leaf, enabled: true },
-      { key: "/business/tasks", label: "农事排产", icon: Workflow, enabled: false },
-      { key: "/business/harvests", label: "收获记录", icon: Tractor, enabled: false },
-      { key: "/business/sales-ledger", label: "销售台账", icon: ChartLine, enabled: false },
+      { key: "/masterdata/farms", label: "果园管理", icon: Sprout },
+      { key: "/masterdata/plots", label: "地块管理", icon: Database },
+      { key: "/masterdata/varieties", label: "品种管理", icon: Leaf },
+      { key: "/business/tasks", label: "农事排产", icon: Workflow },
+      { key: "/business/harvests", label: "收获记录", icon: Tractor },
+      { key: "/business/sales-ledger", label: "销售台账", icon: ChartLine },
     ],
   },
   {
+    key: "insight",
     title: "② 市场洞察",
+    icon: ChartLine,
     items: [
-      { key: "/insight/prices", label: "价格趋势", icon: TrendingUp, enabled: true },
-      { key: "/insight/policy-news", label: "政策资讯", icon: Newspaper, enabled: false },
+      { key: "/insight/prices", label: "价格趋势", icon: TrendingUp },
+      { key: "/insight/policy-news", label: "政策资讯", icon: FileText },
     ],
   },
   {
+    key: "assistant",
     title: "③ AI 助手",
-    items: [{ key: "/assistant", label: "AI 助手", icon: Bot, enabled: true }],
+    icon: Bot,
+    items: [{ key: "/assistant", label: "AI 助手", icon: Bot }],
   },
   {
+    key: "dashboards",
     title: "④ 数据展示",
+    icon: LayoutDashboard,
     items: [
-      { key: "/dashboards/production", label: "生产看板", icon: LayoutDashboard, enabled: true },
-      { key: "/dashboards/market", label: "行情看板", icon: TrendingDown, enabled: false },
-      { key: "/dashboards/collect", label: "采集监控", icon: Database, enabled: false },
+      { key: "/dashboards/production", label: "生产看板", icon: LayoutDashboard },
+      { key: "/dashboards/market", label: "行情看板", icon: TrendingDown },
+      { key: "/dashboards/collect", label: "采集监控", icon: Coins },
     ],
   },
   {
+    key: "sysadmin",
     title: "⑤ 系统管理",
+    icon: Database,
     items: [
-      { key: "/sysadmin/accounts", label: "账号与角色", icon: UsersRound, enabled: false },
-      { key: "/sysadmin/ai-config", label: "系统参数", icon: Database, enabled: false },
+      { key: "/sysadmin/accounts", label: "账号与角色", icon: UsersRound },
+      { key: "/sysadmin/params", label: "系统参数", icon: Database },
+      { key: "/sysadmin/ai-config", label: "AI 配置", icon: Bot },
+      { key: "/sysadmin/push-records", label: "推送记录", icon: Send },
     ],
   },
 ];
 
-const ALL_NAV_KEYS = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key));
+const ROOT_KEY = "__root";
+const SIDER_COLLAPSED_KEY = "orchard.ui.layout.siderCollapsed";
 
-/** 面包屑文案：命中菜单项取「分组标题 + 页面名」。 */
+/** 当前路由所属的大类 SubMenu key（用于默认展开）。 */
+function activeGroupKeys(pathname: string): string[] {
+  return NAV_GROUPS.filter((g) => g.items.some((i) => pathname.startsWith(i.key)))
+    .map((g) => g.key);
+}
+
+/** 面包屑文案：命中菜单项取「大类名 + 页面名」。 */
 function crumbOf(pathname: string): string {
   for (const g of NAV_GROUPS) {
     const hit = g.items.find((i) => i.key === pathname);
     if (hit) {
-      return g.title ? `${g.title.replace(/^[①②③④⑤]\s*/, "")} / ${hit.label}` : hit.label;
+      return `${g.title} / ${hit.label}`;
     }
   }
   return "工作台";
 }
 
-/** 后台壳：深绿侧边栏（五大类分组）+ 顶栏（面包屑/搜索/通知）+ 内容区；登录态由 RequireAuth 保证。 */
+/** 后台壳：Arco 折叠菜单（大类 SubMenu / 子项展开 / 整体可收缩）+ 顶栏 + 内容区。 */
 export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -87,10 +125,23 @@ export function AppLayout() {
   const { data: me } = useMe();
   const user = me ?? getCachedUser();
 
-  function handleMenuClick(key: string) {
-    if (ALL_NAV_KEYS.includes(key) && key.startsWith("/")) {
-      navigate(key);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(SIDER_COLLAPSED_KEY) === "1",
+  );
+  const [openKeys, setOpenKeys] = useState<string[]>(() => activeGroupKeys(location.pathname));
+
+  function handleMenuClick(_key: string, _openKeys: string[], keyPath: string[]) {
+    const path = keyPath[0];
+    if (path?.startsWith("/")) {
+      navigate(path);
     }
+  }
+
+  function toggleCollapse() {
+    setCollapsed((prev) => {
+      localStorage.setItem(SIDER_COLLAPSED_KEY, prev ? "0" : "1");
+      return !prev;
+    });
   }
 
   async function handleLogout() {
@@ -107,63 +158,69 @@ export function AppLayout() {
 
   return (
     <div className={styles.layout}>
-      <aside className={styles.sider}>
+      <aside className={`${styles.sider} ${collapsed ? styles.siderCollapsed : ""}`}>
         <div className={styles.brand}>
           <div className={styles.brandLogo}>
             <Leaf size={17} color="#fff" />
           </div>
-          <div>
-            <div className={styles.brandName}>果园管理后台</div>
-            <div className={styles.brandSub}>ORCHARD CONSOLE</div>
-          </div>
-        </div>
-        <nav className={styles.nav}>
-          {NAV_GROUPS.map((group) => (
-            <div className={styles.navGroup} key={group.title ?? "__root"}>
-              {group.title && (
-                <div className={styles.navTitle}>
-                  <i />
-                  {group.title}
-                </div>
-              )}
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  item.key === "/" ? location.pathname === "/" : location.pathname.startsWith(item.key);
-                return (
-                  <div
-                    key={item.key}
-                    role="button"
-                    tabIndex={0}
-                    aria-disabled={!item.enabled}
-                    className={[
-                      styles.navItem,
-                      active && !item.enabled === false && active ? styles.navItemActive : "",
-                      !item.enabled ? styles.navItemDisabled : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onClick={() => item.enabled && handleMenuClick(item.key)}
-                    onKeyDown={(e) => {
-                      if ((e.key === "Enter" || e.key === " ") && item.enabled) handleMenuClick(item.key);
-                    }}
-                  >
-                    <Icon size={15} />
-                    {item.label}
-                  </div>
-                );
-              })}
+          {!collapsed && (
+            <div>
+              <div className={styles.brandName}>果园管理后台</div>
+              <div className={styles.brandSub}>ORCHARD CONSOLE</div>
             </div>
-          ))}
-        </nav>
+          )}
+        </div>
+        <Menu
+          theme="dark"
+          collapse={collapsed}
+          selectedKeys={[location.pathname]}
+          defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
+          openKeys={collapsed ? [] : openKeys}
+          onClickMenuItem={handleMenuClick}
+          onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
+          className={styles.menu}
+        >
+          <Menu.Item key="/">
+            <LayoutDashboard size={15} />
+            工作台
+          </Menu.Item>
+          {NAV_GROUPS.map((group) => {
+            const GroupIcon = group.icon;
+            return (
+              <Menu.SubMenu
+                key={group.key}
+                title={
+                  <span>
+                    <GroupIcon size={15} />
+                    {group.title}
+                  </span>
+                }
+              >
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Menu.Item key={item.key}>
+                      <Icon size={14} />
+                      {item.label}
+                    </Menu.Item>
+                  );
+                })}
+              </Menu.SubMenu>
+            );
+          })}
+        </Menu>
         <div className={styles.siderFoot}>
           <div className={styles.avatar}>{(user?.name ?? "员").slice(0, 1)}</div>
-          <div className={styles.who}>
-            {user?.name ?? "员工"}
-            <small>
-              {user && hasPermission(user.permissions, "masterdata:write") ? "管理员 · 全部权限" : (user?.role_name ?? "员工")}
-            </small>
-          </div>
+          {!collapsed && (
+            <div className={styles.who}>
+              {user?.name ?? "员工"}
+              <small>
+                {user && hasPermission(user.permissions, "masterdata:write")
+                  ? "管理员 · 全部权限"
+                  : (user?.role_name ?? "员工")}
+              </small>
+            </div>
+          )}
           <button
             type="button"
             className={styles.logoutBtn}
@@ -173,6 +230,9 @@ export function AppLayout() {
             <LogOut size={14} />
           </button>
         </div>
+        <button type="button" className={styles.collapseBtn} aria-label="收缩菜单" onClick={toggleCollapse}>
+          <span className={styles.collapseIcon}>{collapsed ? "»" : "«"}</span>
+        </button>
       </aside>
       <div className={styles.main}>
         <header className={styles.topbar}>

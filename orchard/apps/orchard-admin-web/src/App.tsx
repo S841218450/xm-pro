@@ -3,10 +3,23 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AppLayout } from "@/components/AppLayout/AppLayout";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { AssistantPage } from "@/features/assistant/AssistantPage";
+import { HarvestsPage } from "@/features/business/harvests/HarvestsPage";
+import { SalesLedgerPage } from "@/features/business/sales-ledger/SalesLedgerPage";
+import { TasksPage } from "@/features/business/tasks/TasksPage";
 import { LoginPage } from "@/features/auth/login/LoginPage";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { FarmListPage } from "@/features/masterdata/farms/FarmListPage";
+import { PlotListPage } from "@/features/masterdata/plots/PlotListPage";
+import { VarietyListPage } from "@/features/masterdata/varieties/VarietyListPage";
+import { CollectMonitorPage } from "@/features/dashboards/collect/CollectMonitorPage";
+import { MarketDashboardPage } from "@/features/dashboards/market/MarketDashboardPage";
 import { ProductionDashboardPage } from "@/features/dashboards/ProductionDashboardPage";
+import { PolicyNewsPage } from "@/features/insight/policy-news/PolicyNewsPage";
 import { PriceTrendPage } from "@/features/insight/PriceTrendPage";
+import { AiConfigPage } from "@/features/sysadmin/ai-config/AiConfigPage";
+import { AccountsPage } from "@/features/sysadmin/accounts/AccountsPage";
+import { ParamsPage } from "@/features/sysadmin/params/ParamsPage";
+import { PushRecordsPage } from "@/features/sysadmin/push-records/PushRecordsPage";
 import { WorkbenchPage } from "@/features/workbench/WorkbenchPage";
 
 export default function App() {
@@ -22,9 +35,27 @@ export default function App() {
           }
         >
           <Route path="/" element={<WorkbenchPage />} />
+          {/* ① 生产经营 */}
+          <Route path="/masterdata/farms" element={<FarmListPage />} />
+          <Route path="/masterdata/plots" element={<PlotListPage />} />
+          <Route path="/masterdata/varieties" element={<VarietyListPage />} />
+          <Route path="/business/tasks" element={<TasksPage />} />
+          <Route path="/business/harvests" element={<HarvestsPage />} />
+          <Route path="/business/sales-ledger" element={<SalesLedgerPage />} />
+          {/* ② 市场洞察 */}
           <Route path="/insight/prices" element={<PriceTrendPage />} />
+          <Route path="/insight/policy-news" element={<PolicyNewsPage />} />
+          {/* ③ AI 助手 */}
           <Route path="/assistant" element={<AssistantPage />} />
+          {/* ④ 数据展示 */}
           <Route path="/dashboards/production" element={<ProductionDashboardPage />} />
+          <Route path="/dashboards/market" element={<MarketDashboardPage />} />
+          <Route path="/dashboards/collect" element={<CollectMonitorPage />} />
+          {/* ⑤ 系统管理 */}
+          <Route path="/sysadmin/accounts" element={<AccountsPage />} />
+          <Route path="/sysadmin/params" element={<ParamsPage />} />
+          <Route path="/sysadmin/ai-config" element={<AiConfigPage />} />
+          <Route path="/sysadmin/push-records" element={<PushRecordsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

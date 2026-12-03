@@ -1,0 +1,12 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.sumRow {
+  display: flex;
+  margin-top: $space-3;
+}

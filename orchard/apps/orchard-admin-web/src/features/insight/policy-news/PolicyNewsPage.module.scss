@@ -1,0 +1,155 @@
+@use "@/styles/variables" as *;
+
+.page {
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin-bottom: $space-4;
+}
+
+.segRow {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid $color-border;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.segOn {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 7px;
+  background: $color-primary;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segOff {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: $color-text-secondary;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.searchInput {
+  width: 220px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  font-size: 12px;
+  color: $color-text;
+
+  &:focus {
+    border-color: $color-primary;
+    outline: none;
+  }
+
+  &::placeholder {
+    color: #86909c;
+  }
+}
+
+.count {
+  margin-left: auto;
+  color: #86909c;
+  font-size: 12px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.card {
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: $color-primary;
+  }
+}
+
+.unread {
+  border-left: 3px solid $color-primary;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: $color-text;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.readDot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: $color-primary;
+}
+
+.originLink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: #86909c;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.summary {
+  display: -webkit-box;
+  margin: 8px 0;
+  overflow: hidden;
+  color: $color-text-secondary;
+  font-size: 12px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.meta {
+  color: #86909c;
+  font-size: 11px;
+}
+
+.emptyCard {
+  padding: 40px;
+  color: #86909c;
+  font-size: 13px;
+  text-align: center;
+}

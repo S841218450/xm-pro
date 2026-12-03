@@ -1,0 +1,45 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  max-width: 760px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid $color-border;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.label {
+  color: $color-text;
+  font-size: 13px;
+}
+
+.dash {
+  color: #86909c;
+}
+
+.saveRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.saveHint {
+  color: #86909c;
+  font-size: 12px;
+}

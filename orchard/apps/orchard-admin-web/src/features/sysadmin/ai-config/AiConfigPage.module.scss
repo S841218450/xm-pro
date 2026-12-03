@@ -1,0 +1,36 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.providerList {
+  display: flex;
+  flex-direction: column;
+}
+
+.providerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid $color-border;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.providerName {
+  color: $color-text;
+  font-size: 13px;
+}
+
+.providerModel {
+  display: block;
+  margin-top: 2px;
+  color: #86909c;
+  font-size: 11.5px;
+}

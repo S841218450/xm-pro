@@ -1,0 +1,91 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.summary {
+  color: #86909c;
+  font-size: 12.5px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-4;
+}
+
+.boardCol {
+  min-height: 300px;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.taskCard {
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: $color-bg-page;
+  cursor: default;
+
+  &:hover {
+    border-color: $color-primary;
+  }
+}
+
+.taskTitle {
+  color: $color-text;
+  font-size: 13px;
+}
+
+.taskMeta {
+  margin-top: 4px;
+  color: $color-text-secondary;
+  font-size: 11.5px;
+}
+
+.taskFoot {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.taskTime {
+  font-family: Menlo, monospace;
+  color: #86909c;
+  font-size: 11px;
+}
+
+.taskFoot > .chip,
+.taskFoot > span:last-child {
+  margin-left: auto;
+}
+
+.emptyCol {
+  padding: 24px 0;
+  color: #86909c;
+  font-size: 12px;
+  text-align: center;
+}
+
+.formHint {
+  padding: 12px;
+  border: 1px dashed $color-border;
+  border-radius: 8px;
+  background: $color-bg-page;
+  color: #86909c;
+  font-size: 12.5px;
+  line-height: 1.6;
+}

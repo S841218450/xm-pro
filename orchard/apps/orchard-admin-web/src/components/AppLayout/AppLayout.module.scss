@@ -1,7 +1,8 @@
 @use "@/styles/variables" as *;
 @use "@/styles/mixins" as *;
 
-// 后台壳：深林绿侧边栏 + 暖纸底内容区（docs/设计/2026-12-03-五大类菜单UI设计稿.html）
+// 后台壳：深林绿侧边栏（Arco 折叠菜单）+ 暖纸底内容区
+// 菜单深绿主题经 CSS 变量重定义（合规：改变量不改 .arco-* 类名）
 .layout {
   display: flex;
   min-height: 100vh;
@@ -14,7 +15,19 @@
   flex-direction: column;
   flex-shrink: 0;
   width: 216px;
-  background: linear-gradient(180deg, $color-primary-deep-2, $color-primary-ink);
+  transition: width 0.2s;
+
+  // Arco Menu dark 主题变量 → 深林绿
+  --color-menu-dark-bg: transparent;
+  --color-menu-dark-hover: rgba(255, 255, 255, 0.08);
+  --color-menu-dark-selected-bg: #{$color-primary};
+  --color-menu-dark-selected-text: #ffffff;
+  --color-menu-dark-text: #{$color-sider-text};
+  --color-menu-dark-submenu-bg: rgba(0, 0, 0, 0.18);
+}
+
+.siderCollapsed {
+  width: 60px;
 }
 
 .brand {
@@ -27,6 +40,8 @@
 
 .brandLogo {
   display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 30px;
   height: 30px;
@@ -38,6 +53,7 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .brandSub {
@@ -47,65 +63,10 @@
   letter-spacing: 2px;
 }
 
-.nav {
+.menu {
   flex: 1;
-  padding: 4px 12px 12px;
   overflow-y: auto;
-}
-
-.navGroup {
-  margin-top: 14px;
-
-  &:first-child {
-    margin-top: 0;
-  }
-}
-
-.navTitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px 7px;
-  color: $color-sider-muted;
-  font-size: 10px;
-  letter-spacing: 2px;
-
-  i {
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: #3e6b4b;
-  }
-}
-
-.navItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 2px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  color: $color-sider-text;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover:not(.navItemActive):not(.navItemDisabled) {
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
-  }
-}
-
-.navItemActive {
-  background: $color-primary;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 180, 42, 0.35);
-}
-
-.navItemDisabled {
-  opacity: 0.38;
-  cursor: default;
+  overflow-x: hidden;
 }
 
 .siderFoot {
@@ -163,6 +124,27 @@
     background: rgba(255, 255, 255, 0.08);
     color: #fff;
   }
+}
+
+.collapseBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+  color: #6e9b7c;
+  cursor: pointer;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.collapseIcon {
+  font-size: 14px;
+  line-height: 1;
 }
 
 // ---- 主区 ----

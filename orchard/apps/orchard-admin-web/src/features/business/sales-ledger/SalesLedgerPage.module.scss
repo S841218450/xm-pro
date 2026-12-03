@@ -1,0 +1,37 @@
+@use "@/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-4;
+}
+
+.kpiCard {
+  padding: 4px 0;
+}
+
+.kpiLabel {
+  color: #86909c;
+  font-size: 12px;
+}
+
+.kpiValue {
+  margin-top: 6px;
+  font-family: Menlo, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: $color-text;
+
+  small {
+    margin-left: 2px;
+    color: #86909c;
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
