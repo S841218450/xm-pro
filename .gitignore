@@ -29,3 +29,7 @@ uv.lock.bak
 *.log
 coverage/
 .mimosa/
+
+# AI 工具本地运行产物
+.trae-html-share-packages/
+.zcode/
