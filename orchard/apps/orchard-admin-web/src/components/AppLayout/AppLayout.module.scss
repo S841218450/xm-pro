@@ -29,6 +29,17 @@
 
 .siderCollapsed {
   width: 60px;
+
+  // 收缩态：logo 独立居中（brand 变单列）
+  .brand {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .brandSub {
+    display: none;
+  }
 }
 
 .brand {
@@ -130,6 +141,7 @@
 // 收缩态侧栏图标按钮组
 .collapsedNav {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 6px;

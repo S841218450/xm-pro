@@ -1,4 +1,4 @@
-import { Menu } from "@arco-design/web-react";
+import { Menu, Tooltip } from "@arco-design/web-react";
 import {
   Bell,
   Bot,
@@ -173,31 +173,38 @@ export function AppLayout() {
         </div>
         {collapsed && (
           <div className={styles.collapsedNav}>
-            <button
-              type="button"
-              className={styles.iconBtnDark}
-              aria-label="工作台"
-              onClick={() => navigate("/")}
-            >
-              <LayoutDashboard size={16} />
-            </button>
+            <Tooltip content="工作台">
+              <button
+                type="button"
+                className={styles.iconBtnDark}
+                aria-label="工作台"
+                onClick={() => navigate("/")}
+              >
+                <LayoutDashboard size={16} />
+              </button>
+            </Tooltip>
             {NAV_GROUPS.map((group) => {
               const GroupIcon = group.icon;
+              // 悬停提示列出全部子页；点击展开侧栏并进入首个子页
+              const tip = `${group.title.replace(/^[①②③④⑤]\s*/, "")}\n${group.items
+                .map((i) => `· ${i.label}`)
+                .join("\n")}`;
               return (
-                <button
-                  type="button"
-                  key={group.key}
-                  className={styles.iconBtnDark}
-                  aria-label={group.title}
-                  onClick={() => {
-                    setCollapsed(false);
-                    localStorage.setItem(SIDER_COLLAPSED_KEY, "0");
-                    const first = group.items[0];
-                    if (first) navigate(first.key);
-                  }}
-                >
-                  <GroupIcon size={16} />
-                </button>
+                <Tooltip position="right" key={group.key} content={<span style={{ whiteSpace: "pre-line" }}>{tip}</span>}>
+                  <button
+                    type="button"
+                    className={styles.iconBtnDark}
+                    aria-label={group.title}
+                    onClick={() => {
+                      setCollapsed(false);
+                      localStorage.setItem(SIDER_COLLAPSED_KEY, "0");
+                      const first = group.items[0];
+                      if (first) navigate(first.key);
+                    }}
+                  >
+                    <GroupIcon size={16} />
+                  </button>
+                </Tooltip>
               );
             })}
           </div>

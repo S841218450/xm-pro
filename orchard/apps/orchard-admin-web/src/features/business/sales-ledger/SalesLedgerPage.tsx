@@ -25,7 +25,7 @@ const columns: TableProps<SalesLedgerItem>["columns"] = [
   },
   {
     title: "金额（元）",
-    dataIndex: "unitPrice",
+    dataIndex: "amount",
     width: 120,
     render: (_: unknown, r: SalesLedgerItem) =>
       (r.quantityKg * r.unitPrice).toLocaleString("zh-CN", { maximumFractionDigits: 2 }),
