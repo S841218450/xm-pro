@@ -1,0 +1,68 @@
+# CI 门禁：lint → 守门脚本 → test → build，任一步失败即终止
+# 依据：docs/规范/工程规范.md §6（GitHub Actions 口径）、docs/规范/测试规范.md（只认退出码）
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["orchard/**", "scripts/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["orchard/**", "scripts/**", ".github/workflows/ci.yml"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: 约定守门
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 运行约定守门脚本
+        run: python3 scripts/guards/check_conventions.py
+
+  backend:
+    name: 后端（lint / type / test）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orchard/apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖
+        run: uv sync --frozen
+      - name: ruff
+        run: uv run ruff check .
+      - name: mypy
+        run: uv run mypy app
+      - name: pytest
+        run: uv run pytest
+
+  frontend:
+    name: 前端（lint / build）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orchard/apps/orchard-admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+          package_json_file: orchard/apps/orchard-admin-web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: orchard/apps/orchard-admin-web/pnpm-lock.yaml
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      - name: lint
+        run: pnpm lint
+      - name: build
+        run: pnpm build
