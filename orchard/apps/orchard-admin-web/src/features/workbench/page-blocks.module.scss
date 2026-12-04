@@ -1,6 +1,6 @@
 // 页面通用构建块样式：KPI 卡 / 卡片头 / chip / 涨跌色
 // 数据来源设计稿：docs/设计/2026-12-03-五大类菜单UI设计稿.html
-@use "@/styles/variables" as *;
+@use "@/assets/styles/variables" as *;
 
 @mixin card-base {
   background: #fff;
