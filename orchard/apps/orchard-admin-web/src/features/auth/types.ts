@@ -8,6 +8,7 @@ export interface LoginPayload {
   password: string;
 }
 
+/** 登录/刷新响应：refresh_token 经 httpOnly Set-Cookie 下发，不在响应体中。 */
 export interface TokenResponse {
   access_token: string;
   token_type: string;
