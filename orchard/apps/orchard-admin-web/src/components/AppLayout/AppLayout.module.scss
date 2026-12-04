@@ -1,5 +1,5 @@
-@use "@/styles/variables" as *;
-@use "@/styles/mixins" as *;
+@use "@/assets/styles/variables" as *;
+@use "@/assets/styles/mixins" as *;
 
 // 后台壳：视窗锁定 100vh，滚动收敛到内容区（子页面继承宽高，超出仅内容区滚动）
 // 菜单深绿主题经 CSS 变量重定义（合规：改变量不改 .arco-* 类名）
@@ -263,9 +263,79 @@
   font-size: 13px;
 }
 
+// ---- 页面标签栏（顶栏下方：记录访问过的页面，可跳转/关闭，工作台常驻） ----
+.pageTabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: $space-2;
+  padding: 6px $space-5 0;
+  overflow-x: auto;
+  background: #fff;
+  border-bottom: 1px solid $color-border;
+}
+
+.pageTab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 10px;
+  border: 1px solid $color-border;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  white-space: nowrap;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.pageTabActive {
+  color: $color-primary;
+  font-weight: 600;
+  background: $color-primary-soft;
+  border-color: $color-primary;
+}
+
+.pageTabLabel {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.pageTabClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-red;
+    background: rgba(0, 0, 0, 0.08);
+  }
+}
+
 .content {
   flex: 1;
   min-height: 0;
   padding: $space-5;
+  overflow: hidden;
+}
+
+// 缓存页容器：每页独立滚动（切回时保留滚动位置），非激活页 display:none 保活
+.pageCache {
+  height: 100%;
   overflow-y: auto;
 }
