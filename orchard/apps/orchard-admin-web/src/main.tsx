@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import App from '@/App'
 import { ArcoProvider } from '@/components/ArcoProvider'
-import '@/styles/index.scss'
+import '@/assets/styles/index.scss'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

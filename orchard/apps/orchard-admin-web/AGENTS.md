@@ -14,7 +14,7 @@ React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-re
 4. **图标**：应用图标只用 `lucide-react`（16/20）；不 import `@arco-design/web-react/icon`。
 5. **日志**：不建前端日志系统（不做日志采集/埋点上报），错误提示统一走 `toast` / `useArcoFeedback`。
 6. **图表**：ECharts 统一薄封装 `<Chart option>`；option 写成纯函数 `buildXxxOption(data)` 放 feature 内，便于单测。
-7. **样式**：SCSS Modules + BEM（`block__element--modifier`，嵌套 ≤ 3 层）；颜色/间距/圆角统一 `_variables.scss`。
+7. **样式**：SCSS Modules + BEM（`block__element--modifier`，嵌套 ≤ 3 层）；共享 scss 在 `src/assets/styles/`（`_variables.scss` / `_mixins.scss` / 全局 `index.scss`），经 `@/assets/styles/*` 引用；颜色/间距/圆角统一 `_variables.scss`。
 
 ## 常用命令
 
