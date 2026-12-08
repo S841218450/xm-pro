@@ -1,8 +1,9 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from loguru import logger
 
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
@@ -19,7 +20,7 @@ from app.routers.health import router as health_router
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """应用生命周期：startup 初始化日志与连接池，shutdown 释放连接。"""
     setup_logging(
         level=settings.log_level,
@@ -29,6 +30,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(engine_lifespan())
         stack.push_async_callback(close_redis)
+        logger.success(
+            f"服务就绪：http://{settings.api_host}:{settings.api_port}"
+            f" ｜ API 前缀 {settings.api_prefix} ｜ 文档 /docs · /redoc ｜ OpenAPI /openapi.json"
+        )
         yield
 
 

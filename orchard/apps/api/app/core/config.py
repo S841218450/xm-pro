@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
@@ -17,10 +18,17 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     app_env: str = "dev"
     api_prefix: str = "/api"
+    # uvicorn 启动参数需与之一致：--host {api_host} --port {api_port}；仅用于启动横幅展示
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
     cors_origins: str = "http://localhost:5173,http://localhost:5174"
 
-    # 数据库 / 缓存
-    database_url: str = "postgresql+asyncpg://orchard:orchard@localhost:5432/orchard"
+    # 数据库 / 缓存：连接串由 PG_* 变量拼装（见 database_url 属性），不单独配 URL
+    pg_host: str = "localhost"
+    pg_port: int = 5432
+    pg_user: str = "orchard"
+    pg_password: str = "orchard"
+    pg_db: str = "orchard"
     redis_url: str = "redis://localhost:6379/0"
 
     # 日志
@@ -60,6 +68,18 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    @property
+    def database_url(self) -> str:
+        """由 PG_* 变量拼装连接串；URL.create 自动转义密码中的特殊字符。"""
+        return URL.create(
+            "postgresql+asyncpg",
+            username=self.pg_user,
+            password=self.pg_password,
+            host=self.pg_host,
+            port=self.pg_port,
+            database=self.pg_db,
+        ).render_as_string(hide_password=False)
 
 
 @lru_cache

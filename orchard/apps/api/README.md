@@ -5,7 +5,7 @@
 ```bash
 cd orchard/apps/api
 uv sync
-cp .env.example .env        # 按需改 DATABASE_URL / JWT_SECRET
+cp .env.example .env        # 按需改 PG_* / JWT_SECRET
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -16,7 +16,7 @@ uv run uvicorn app.main:app --reload --port 8000
 ## 数据库迁移与初始化
 
 ```bash
-uv run alembic upgrade head                 # 应用迁移（需 .env 中 DATABASE_URL 可连）
+uv run alembic upgrade head                 # 应用迁移（需 .env 中 PG_* 可连）
 uv run alembic revision -m "说明"            # 新增迁移（改完模型后）
 uv run alembic upgrade head --sql            # 离线渲染 SQL（无需连库，CI/审查用）
 uv run python -m app.modules.auth.seed       # 内置角色 + 超管账号（幂等，可重复跑）

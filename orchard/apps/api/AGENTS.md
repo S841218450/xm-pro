@@ -33,7 +33,7 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest
 uv run ruff check .
 uv run mypy app
-# 迁移与 seed（.env 需配 DATABASE_URL）
+# 迁移与 seed（.env 需配 PG_*）
 uv run alembic upgrade head
 uv run alembic revision -m "说明"
 uv run python -m app.modules.auth.seed
