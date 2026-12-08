@@ -107,7 +107,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: "/sysadmin/accounts", label: "账号与角色", icon: UsersRound },
       { key: "/sysadmin/params", label: "系统参数", icon: Database },
       { key: "/sysadmin/ai-config", label: "AI 配置", icon: Bot },
-      { key: "/sysadmin/push-records", label: "推送记录", icon: Send },
+      { key: "/sysadmin/push", label: "推送中心", icon: Send },
     ],
   },
 ];

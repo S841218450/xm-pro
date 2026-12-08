@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { AppLayout } from "@/components/AppLayout/AppLayout";
 import { NotFoundPage } from "@/components/NotFoundPage";
@@ -20,7 +20,7 @@ import { PriceTrendPage } from "@/features/insight/PriceTrendPage";
 import { AiConfigPage } from "@/features/sysadmin/ai-config/AiConfigPage";
 import { AccountsPage } from "@/features/sysadmin/accounts/AccountsPage";
 import { ParamsPage } from "@/features/sysadmin/params/ParamsPage";
-import { PushRecordsPage } from "@/features/sysadmin/push-records/PushRecordsPage";
+import { PushCenterPage } from "@/features/sysadmin/push/PushCenterPage";
 import { WorkbenchPage } from "@/features/workbench/WorkbenchPage";
 
 // 生产构建 base=/orchard/，BASE_URL 带尾斜杠；去掉后作为 Router basename
@@ -60,7 +60,9 @@ export default function App() {
           <Route path="/sysadmin/accounts" element={<AccountsPage />} />
           <Route path="/sysadmin/params" element={<ParamsPage />} />
           <Route path="/sysadmin/ai-config" element={<AiConfigPage />} />
-          <Route path="/sysadmin/push-records" element={<PushRecordsPage />} />
+          <Route path="/sysadmin/push" element={<PushCenterPage />} />
+          {/* 旧推送记录路径重定向，避免收藏/历史链接落到 404 */}
+          <Route path="/sysadmin/push-records" element={<Navigate to="/sysadmin/push" replace />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

@@ -1,0 +1,86 @@
+// 系统管理 · 推送中心（Tabs：推送配置 / 推送规则 / 推送记录，mock 数据）
+@use "@/assets/styles/variables" as *;
+@use "@/assets/styles/mixins" as *;
+
+.channelGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.channelCard {
+  @include card-base;
+
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+
+.channelHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .channelIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: $color-primary-soft;
+    color: #067a22;
+  }
+
+  .channelName {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.channelDesc {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #86909c;
+  min-height: 38px;
+}
+
+.channelField {
+  margin-top: 8px;
+
+  .fieldLabel {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: #86909c;
+  }
+}
+
+.channelFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed $color-border;
+
+  .lastTest {
+    font-size: 11px;
+    color: #86909c;
+  }
+}
+
+.ruleTip {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #86909c;
+}
+
+.ruleChannels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
