@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>采集工作台布局设计稿 · 三版对比（2026-12-05）</title>
+<style>
+/* ============ 设计稿容器（非页面本体） ============ */
+:root {
+  --green: #00b42a;
+  --green-deep: #0c3b1e;
+  --green-soft: #e8ffea;
+  --paper: #f6f7f2;
+  --text: #1d2129;
+  --text-2: #4e5969;
+  --muted: #86909c;
+  --border: #e5e6eb;
+  --border-soft: #e9ede8;
+  --red: #f53f3f;
+  --red-bg: #ffece8;
+  --red-text: #c22b2b;
+  --amber: #f7ba1e;
+  --amber-bg: #fff7e8;
+  --amber-text: #b47700;
+  --blue: #165dff;
+  --blue-bg: #e8f3ff;
+  --blue-text: #1146c9;
+  --shadow: 0 1px 2px rgba(12,59,30,.04), 0 6px 20px -8px rgba(12,59,30,.08);
+  --shadow-hover: 0 2px 4px rgba(12,59,30,.05), 0 10px 28px -8px rgba(12,59,30,.14);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #eceee9;
+  font-family: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  padding: 32px 24px 80px;
+  -webkit-font-smoothing: antialiased;
+}
+.intro { max-width: 1280px; margin: 0 auto 36px; }
+.intro h1 { font-size: 22px; letter-spacing: .5px; }
+.intro p { margin-top: 8px; color: var(--text-2); font-size: 13px; line-height: 1.8; max-width: 900px; }
+
+.variant { max-width: 1360px; margin: 0 auto 64px; }
+.vHead { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.vTag {
+  background: var(--green-deep); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 4px 12px; border-radius: 999px; letter-spacing: 1px;
+}
+.vHead h2 { font-size: 17px; }
+.vNote { color: var(--text-2); font-size: 12.5px; line-height: 1.7; margin-bottom: 14px; max-width: 1100px; }
+.vNote b { color: var(--green-deep); }
+.frame {
+  background: var(--paper);
+  border-radius: 18px; padding: 22px;
+  box-shadow: 0 12px 48px -18px rgba(12,59,30,.25);
+  border: 1px solid #e3e6e0;
+}
+.screen { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* ============ 通用构建块（对齐 page-blocks.module.scss） ============ */
+.card {
+  background: #fff; border: 1px solid var(--border-soft);
+  border-radius: 14px; box-shadow: var(--shadow);
+}
+.card-h { display: flex; align-items: center; padding: 13px 16px 0; }
+.card-h h3 { font-size: 13.5px; font-weight: 700; }
+.card-h .sub { margin-left: auto; color: var(--muted); font-size: 11px; }
+.card-b { padding: 10px 16px 14px; }
+
+.chip {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap;
+}
+.chip.g { background: var(--green-soft); color: #067a22; }
+.chip.r { background: var(--red-bg); color: var(--red-text); }
+.chip.a { background: var(--amber-bg); color: var(--amber-text); }
+.chip.b { background: var(--blue-bg); color: var(--blue-text); }
+.chip.gr { background: #f2f3f5; color: var(--muted); }
+
+.num { font-variant-numeric: tabular-nums; }
+.up { color: var(--red); font-size: 10px; }
+.down { color: #067a22; font-size: 10px; }
+
+/* 采集器状态点 */
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.dot.warn { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-bg); }
+.dot.err { background: var(--red); box-shadow: 0 0 0 3px var(--red-bg); }
+.dot.off { background: #c9cdd4; box-shadow: 0 0 0 3px #f2f3f5; }
+
+/* KPI */
+.kpi { padding: 14px 16px; position: relative; overflow: hidden; }
+.kpi::after {
+  content: ""; position: absolute; top: -16px; right: -16px;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--green-soft); opacity: .55;
+}
+.kpi .lb { color: var(--muted); font-size: 11.5px; }
+.kpi .v { margin-top: 4px; font-size: 24px; font-weight: 700; }
+.kpi .v small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.kpi .tr { margin-top: 2px; font-size: 10.5px; color: var(--muted); }
+
+/* ============ 版 A：一屏总览（密度优先） ============ */
+.aStrip { display: flex; align-items: stretch; }
+.aSrc { flex: 1; padding: 10px 14px; border-right: 1px solid var(--border-soft); cursor: pointer; }
+.aSrc:last-child { border-right: none; }
+.aSrc:hover { background: #fafbf8; }
+.aSrc .nm { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; }
+.aSrc .v { margin-top: 6px; font-size: 18px; font-weight: 700; }
+.aSrc .v small { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+.aSrc .mt { margin-top: 3px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+.aKpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.aMid { display: grid; grid-template-columns: 1.15fr 1fr 1.3fr; gap: 14px; }
+.aBottom { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; }
+.aLoss { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.aLoss .row { display: flex; gap: 8px; font-size: 10.5px; align-items: baseline; }
+.aLoss .e { color: var(--muted); flex-shrink: 0; }
+.aLoss .p { color: var(--red-text); }
+.alRow { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); align-items: flex-start; }
+.alRow:last-child { border-bottom: none; }
+.alRow .tt { font-size: 12.5px; font-weight: 500; }
+.alRow .dt { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.alRow .tm { margin-left: auto; font-size: 10.5px; color: var(--muted); flex-shrink: 0; }
+.aTask { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.aTask th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 10.5px; }
+.aTask td { padding: 7px 8px; border-bottom: 1px solid var(--border-soft); }
+.aTask tr:last-child td { border-bottom: none; }
+.aTask tr:hover td { background: #fafbf8; }
+
+/* ============ 版 B：驾驶舱（左轨 + 右主区） ============ */
+.bWrap { display: grid; grid-template-columns: 292px 1fr; gap: 14px; align-items: start; }
+.bRail { display: flex; flex-direction: column; gap: 14px; }
+.bMain { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.bAlertBar {
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(90deg, #fff5f4, #fff);
+  border: 1px solid #ffdfdc; border-left: 3px solid var(--red);
+  border-radius: 12px; padding: 10px 16px;
+}
+.bAlertBar .bt { font-size: 13px; font-weight: 600; color: var(--red-text); }
+.bAlertBar .bd { font-size: 11.5px; color: var(--text-2); }
+.bAlertBar .go { margin-left: auto; font-size: 11.5px; color: var(--blue-text); cursor: pointer; white-space: nowrap; }
+.bKpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.bCharts { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+/* 阶梯漏斗 */
+.step { margin-top: 12px; }
+.step .row { margin-bottom: 14px; }
+.step .top { display: flex; align-items: baseline; justify-content: space-between; }
+.step .nm { font-size: 12px; color: var(--text-2); }
+.step .ct { font-size: 22px; font-weight: 700; }
+.step .ct small { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.step .bar { margin-top: 6px; height: 22px; border-radius: 6px; background: var(--green); position: relative; }
+.step .bar::after { content: ""; position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(90deg, rgba(12,59,30,.12), transparent 40%); }
+.step .drop { font-size: 10.5px; color: var(--red-text); margin-top: 5px; }
+.step .drop i { font-style: normal; color: var(--muted); }
+
+/* ============ 版 C：Bento 摘要（漏斗压成一条） ============ */
+.cFunnelBar { display: flex; align-items: center; gap: 0; padding: 16px 20px; }
+.cStage { text-align: center; padding: 0 18px; }
+.cStage .nm { font-size: 11px; color: var(--muted); }
+.cStage .ct { font-size: 26px; font-weight: 700; margin-top: 2px; }
+.cStage .rt { font-size: 10.5px; color: #067a22; margin-top: 1px; }
+.cArrow { display: flex; flex-direction: column; align-items: center; padding: 0 6px; min-width: 108px; }
+.cArrow .line { color: var(--muted); font-size: 10px; }
+.cArrow .loss { color: var(--red-text); font-size: 10.5px; margin-top: 1px; }
+.cArrow svg { margin: 1px 0; }
+.cBento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.cBento .span2 { grid-column: span 2; }
+.cBento .span3 { grid-column: span 3; }
+.cBento .span4 { grid-column: span 4; }
+.cSrcBar { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.cSrcBar .row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.cSrcBar .nm { width: 56px; color: var(--text-2); flex-shrink: 0; }
+.cSrcBar .track { flex: 1; height: 10px; border-radius: 5px; background: #f2f3f5; overflow: hidden; }
+.cSrcBar .fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, #00b42a, #57d06f); }
+.cSrcBar .vl { width: 34px; text-align: right; color: var(--muted); font-size: 10.5px; }
+.cTimeline { position: relative; margin-top: 2px; }
+.cTlRow { display: flex; gap: 10px; padding: 7px 0 7px 14px; border-left: 2px solid var(--border-soft); position: relative; }
+.cTlRow::before { content: ""; position: absolute; left: -5px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid var(--green); }
+.cTlRow.err::before { border-color: var(--red); }
+.cTlRow.warn::before { border-color: var(--amber); }
+.cTlRow .tm { font-size: 10.5px; color: var(--muted); width: 74px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.cTlRow .tx { font-size: 11.5px; }
+.cTlRow .tx small { color: var(--muted); }
+
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.legend span { font-size: 10.5px; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+svg text { font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>采集工作台布局设计稿 · 三版对比</h1>
+  <p>针对现有问题：①总体漏斗独占整行、空间过大；②图表只有漏斗一张；③采集器状态 / 近期任务 / 告警层级不清。三版均把漏斗压缩为局部模块，腾出空间给趋势、命中率、流失构成、各源产量等图表。风格延续现有后台体系（白卡 / 暖纸底 / 深林绿 / chip 胶囊 / tabular-nums），数据沿用 mock（L1 2431 → L2 1530 → L3 1492）。</p>
+</div>
+
+<!-- ================================================================ 版 A -->
+<section class="variant">
+  <div class="vHead"><span class="vTag">版 A</span><h2>一屏总览 · 密度优先（推荐）</h2></div>
+  <p class="vNote">思路：<b>采集器状态做成一条“健康横幅”</b>（不再是 5 张大卡，省一半高度），漏斗只占三分之一行并与两张图表并排；底部告警 / 任务双栏。一屏内看到 <b>4 张图表 + 告警 + 任务表</b>，无滚动。适合每天扫一眼的日常运维动线。</p>
+  <div class="frame"><div class="screen">
+
+    <!-- 采集器健康横幅 -->
+    <div class="card aStrip">
+      <div class="aSrc">
+        <div class="nm"><span class="dot err"></span>农资价格 <span class="chip r">故障</span></div>
+        <div class="v num">0<small>今日</small></div>
+        <div class="mt num"><span>成功率 58%</span><span>12-04 05:40</span></div>
+      </div>
+      <div class="aSrc">
+        <div class="nm"><span class="dot warn"></span>产地价格 <span class="chip a">限流冷却</span></div>
+        <div class="v num">126<small>今日</small></div>
+        <div class="mt num"><span>成功率 93%</span><span>12-05 07:30</span></div>
+      </div>
+      <div class="aSrc">
+        <div class="nm"><span class="dot ok"></span>政策 <span class="chip g">正常</span></div>
+        <div class="v num">42<small>今日</small></div>
+        <div class="mt num"><span>成功率 97%</span><span>12-05 08:10</span></div>
+      </div>
+      <div class="aSrc">
+        <div class="nm"><span class="dot ok"></span>资讯 <span class="chip g">正常</span></div>
+        <div class="v num">88<small>今日</small></div>
+        <div class="mt num"><span>成功率 95%</span><span>12-05 07:52</span></div>
+      </div>
+      <div class="aSrc">
+        <div class="nm"><span class="dot ok"></span>气象预警 <span class="chip g">正常</span></div>
+        <div class="v num">6<small>今日</small></div>
+        <div class="mt num"><span>成功率 100%</span><span>12-05 06:00</span></div>
+      </div>
+    </div>
+
+    <!-- KPI 行 -->
+    <div class="aKpis">
+      <div class="card kpi"><div class="lb">今日新增入库</div><div class="v num">262<small>条</small></div><div class="tr">环比 <span class="up">▲ 12%</span></div></div>
+      <div class="card kpi"><div class="lb">近 7 日采集成功率</div><div class="v num">91<small>%</small></div><div class="tr">环比 <span class="down">▼ 3%</span></div></div>
+      <div class="card kpi"><div class="lb">活跃告警</div><div class="v num">4<small>P0×1</small></div><div class="tr">2 条未确认</div></div>
+      <div class="card kpi"><div class="lb">漏斗总留存（7d）</div><div class="v num">61.4<small>%</small></div><div class="tr">2431 → 1492</div></div>
+      <div class="card kpi"><div class="lb">解析命中率</div><div class="v num">41<small>%</small><small style="color:var(--red-text);margin-left:6px">↓ 阈值 80%</small></div><div class="tr">广西站群疑似改版</div></div>
+    </div>
+
+    <!-- 中部三列：漏斗 / 流失构成 / 采集量趋势 -->
+    <div class="aMid">
+      <div class="card">
+        <div class="card-h"><h3>清洗漏斗（总体）</h3><span class="sub">近 7 日 ▾</span></div>
+        <div class="card-b">
+          <svg viewBox="0 0 300 168" style="width:100%;display:block">
+            <polygon points="52,10 248,10 216,52 84,52" fill="#00b42a"/>
+            <text x="150" y="28" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">L1 初始数据</text>
+            <text x="150" y="43" text-anchor="middle" fill="rgba(255,255,255,.9)" font-size="10">2,431 · 100%</text>
+            <polygon points="86,62 214,62 208,104 92,104" fill="#23c343"/>
+            <text x="150" y="80" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">L2 过滤去重</text>
+            <text x="150" y="95" text-anchor="middle" fill="rgba(255,255,255,.9)" font-size="10">1,530 · 62.9%</text>
+            <polygon points="94,114 206,114 202,156 98,156" fill="#7cd88f"/>
+            <text x="150" y="132" text-anchor="middle" fill="#0c3b1e" font-size="11" font-weight="600">L3 最终入库</text>
+            <text x="150" y="147" text-anchor="middle" fill="#0c3b1e" font-size="10">1,492 · 61.4%</text>
+            <text x="248" y="34" fill="#c22b2b" font-size="9">−901 →</text>
+            <text x="250" y="88" fill="#c22b2b" font-size="9">−38</text>
+          </svg>
+          <div class="aLoss num">
+            <div class="row"><span class="e">L1→L2</span><span class="p">解析失败 96 · 规则过滤 588 · 去重 217（共 −901）</span></div>
+            <div class="row"><span class="e">L2→L3</span><span class="p">无效内容/低质量 38</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>流失构成占比</h3><span class="sub">点击跳规则</span></div>
+        <div class="card-b" style="display:flex;align-items:center;gap:14px">
+          <svg viewBox="0 0 100 100" style="width:110px;height:110px;flex-shrink:0">
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#f2f3f5" stroke-width="16"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#c22b2b" stroke-width="16"
+              stroke-dasharray="112 127" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#f7ba1e" stroke-width="16"
+              stroke-dasharray="120 119" stroke-dashoffset="-112" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#165dff" stroke-width="16"
+              stroke-dasharray="44 195" stroke-dashoffset="-232" transform="rotate(-90 50 50)"/>
+            <text x="50" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2129">901</text>
+            <text x="50" y="60" text-anchor="middle" font-size="8" fill="#86909c">7d 流失</text>
+          </svg>
+          <div class="legend" style="flex-direction:column;gap:7px;align-items:flex-start">
+            <span><i style="background:#c22b2b"></i>规则过滤 588 · 65%</span>
+            <span><i style="background:#f7ba1e"></i>去重命中 217 · 24%</span>
+            <span><i style="background:#165dff"></i>解析失败 96 · 11%</span>
+            <span><i style="background:#7cd88f"></i>无效内容 38（L2→L3）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>近 7 日采集量趋势</h3><span class="sub">按 Worker 堆叠</span></div>
+        <div class="card-b">
+          <svg viewBox="0 0 380 150" style="width:100%;display:block">
+            <line x1="30" y1="120" x2="370" y2="120" stroke="#e5e6eb"/>
+            <line x1="30" y1="80" x2="370" y2="80" stroke="#f2f3f5"/>
+            <line x1="30" y1="40" x2="370" y2="40" stroke="#f2f3f5"/>
+            <!-- 每日堆叠柱：气象(浅绿) 政策(绿) 资讯(深绿) 价格(琥珀) -->
+            <g>
+              <rect x="48"  y="58"  width="26" height="24" fill="#0c3b1e"/><rect x="48"  y="82"  width="26" height="18" fill="#00b42a"/><rect x="48"  y="100" width="26" height="8"  fill="#57d06f"/><rect x="48"  y="108" width="26" height="6"  fill="#f7ba1e"/><rect x="48"  y="114" width="26" height="6"  fill="#c9eed2"/>
+              <rect x="100" y="52"  width="26" height="26" fill="#0c3b1e"/><rect x="100" y="78"  width="26" height="16" fill="#00b42a"/><rect x="100" y="94"  width="26" height="12" fill="#57d06f"/><rect x="100" y="106" width="26" height="8"  fill="#f7ba1e"/><rect x="100" y="114" width="26" height="6"  fill="#c9eed2"/>
+              <rect x="152" y="44"  width="26" height="30" fill="#0c3b1e"/><rect x="152" y="74"  width="26" height="20" fill="#00b42a"/><rect x="152" y="94"  width="26" height="14" fill="#57d06f"/><rect x="152" y="108" width="26" height="4"  fill="#f7ba1e"/><rect x="152" y="112" width="26" height="8"  fill="#c9eed2"/>
+              <rect x="204" y="60"  width="26" height="22" fill="#0c3b1e"/><rect x="204" y="82"  width="26" height="14" fill="#00b42a"/><rect x="204" y="96"  width="26" height="10" fill="#57d06f"/><rect x="204" y="106" width="26" height="8"  fill="#f7ba1e"/><rect x="204" y="114" width="26" height="6"  fill="#c9eed2"/>
+              <rect x="256" y="50"  width="26" height="28" fill="#0c3b1e"/><rect x="256" y="78"  width="26" height="18" fill="#00b42a"/><rect x="256" y="96"  width="26" height="12" fill="#57d06f"/><rect x="256" y="108" width="26" height="6"  fill="#f7ba1e"/><rect x="256" y="114" width="26" height="6"  fill="#c9eed2"/>
+              <rect x="308" y="38"  width="26" height="34" fill="#0c3b1e"/><rect x="308" y="72"  width="26" height="22" fill="#00b42a"/><rect x="308" y="94"  width="26" height="14" fill="#57d06f"/><rect x="308" y="108" width="26" height="6"  fill="#f7ba1e"/><rect x="308" y="114" width="26" height="6"  fill="#c9eed2"/>
+            </g>
+            <text x="61"  y="132" text-anchor="middle" font-size="9" fill="#86909c">11-29</text>
+            <text x="113" y="132" text-anchor="middle" font-size="9" fill="#86909c">11-30</text>
+            <text x="165" y="132" text-anchor="middle" font-size="9" fill="#86909c">12-01</text>
+            <text x="217" y="132" text-anchor="middle" font-size="9" fill="#86909c">12-02</text>
+            <text x="269" y="132" text-anchor="middle" font-size="9" fill="#86909c">12-03</text>
+            <text x="321" y="132" text-anchor="middle" font-size="9" fill="#86909c">12-04</text>
+            <text x="338" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#0c3b1e">402</text>
+          </svg>
+          <div class="legend">
+            <span><i style="background:#0c3b1e"></i>资讯</span>
+            <span><i style="background:#00b42a"></i>政策</span>
+            <span><i style="background:#57d06f"></i>产地价</span>
+            <span><i style="background:#f7ba1e"></i>农资价</span>
+            <span><i style="background:#c9eed2"></i>气象</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部：告警 / 任务 -->
+    <div class="aBottom">
+      <div class="card">
+        <div class="card-h"><h3>告警</h3><span class="sub">P0×1 · P1×2 · P2×1</span></div>
+        <div class="card-b">
+          <div class="alRow"><span class="chip r">P0</span><div><div class="tt">农资价采集连续 3 轮失败</div><div class="dt">京东联盟 API 鉴权过期，authorize 返回 401</div></div><span class="tm num">12-05 06:12</span></div>
+          <div class="alRow"><span class="chip a">P1</span><div><div class="tt">广西站群解析命中率骤降</div><div class="dt">92% → 41%，疑似站点改版</div></div><span class="tm num">12-05 08:14</span></div>
+          <div class="alRow"><span class="chip a">P1</span><div><div class="tt">产地价 Playwright 源触发限流冷却</div><div class="dt">惠农网触发风控，进入 48h 冷却窗口</div></div><span class="tm num">12-04 21:03</span></div>
+          <div class="alRow"><span class="chip gr">P2</span><div><div class="tt">资讯源 RSS 超时重试</div><div class="dt">重试 2 次后成功</div></div><span class="tm num">12-05 07:52</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>近期任务</h3><span class="sub">查看全部 →</span></div>
+        <div class="card-b">
+          <table class="aTask num">
+            <tr><th>任务号</th><th>数据源</th><th>状态</th><th>新增/更新/跳过</th><th>耗时</th><th>入队</th><th></th></tr>
+            <tr><td>T-1205-0830</td><td>广西农业农村厅</td><td><span class="chip g">成功</span></td><td>18 / 3 / 156</td><td>9.6s</td><td>08:30</td><td><span class="chip gr">重跑</span></td></tr>
+            <tr><td>T-1205-0750</td><td>行业媒体 RSS</td><td><span class="chip g">成功</span></td><td>24 / 0 / 61</td><td>12.4s</td><td>07:50</td><td><span class="chip gr">重跑</span></td></tr>
+            <tr><td>T-1205-0730</td><td>惠农网产地行情</td><td><span class="chip gr">冷却跳过</span></td><td>—</td><td>—</td><td>07:30</td><td><span class="chip gr">重跑</span></td></tr>
+            <tr><td>T-1205-0640</td><td>农业农村部政策</td><td><span class="chip g">成功</span></td><td>5 / 1 / 42</td><td>8.3s</td><td>06:40</td><td><span class="chip gr">重跑</span></td></tr>
+            <tr><td>T-1205-0610</td><td>京东联盟商品价</td><td><span class="chip r">失败 ×3</span></td><td>—</td><td>15.2s</td><td>06:10</td><td><span class="chip gr">重跑</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+<!-- ================================================================ 版 B -->
+<section class="variant">
+  <div class="vHead"><span class="vTag">版 B</span><h2>驾驶舱 · 左轨常驻漏斗 + 右主区</h2></div>
+  <p class="vNote">思路：漏斗改为<b>数字阶梯</b>（放弃占空间的图形漏斗），放进<b>左侧常驻竖轨</b>，与命中率卡叠放；右主区顶部是 <b>P0 告警横幅</b>（故障第一视觉），下面是大图趋势 + 任务表。适合“故障响应”场景——出事时左轨证据链 + 右侧大图一眼定位。</p>
+  <div class="frame"><div class="screen">
+    <div class="bWrap">
+      <!-- 左轨 -->
+      <div class="bRail">
+        <div class="card">
+          <div class="card-h"><h3>清洗漏斗</h3><span class="sub">7d ▾</span></div>
+          <div class="card-b">
+            <div class="step num">
+              <div class="row">
+                <div class="top"><span class="nm">L1 初始数据</span><span class="ct">2,431<small>条</small></span></div>
+                <div class="bar" style="width:100%"></div>
+                <div class="drop">解析失败 96 · 规则过滤 588 · 去重 217 <i>（−901）</i></div>
+              </div>
+              <div class="row">
+                <div class="top"><span class="nm">L2 过滤去重后</span><span class="ct">1,530<small>62.9%</small></span></div>
+                <div class="bar" style="width:63%"></div>
+                <div class="drop">无效内容/低质量 38 <i>（−38）</i></div>
+              </div>
+              <div class="row" style="margin-bottom:2px">
+                <div class="top"><span class="nm">L3 最终入库</span><span class="ct">1,492<small>61.4%</small></span></div>
+                <div class="bar" style="width:61.4%;opacity:.75"></div>
+                <div class="drop" style="color:#067a22">汇入业务总表 <i>· 点击查看明细</i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>解析命中率</h3><span class="sub">阈值 80%</span></div>
+          <div class="card-b">
+            <svg viewBox="0 0 240 110" style="width:100%;display:block">
+              <line x1="30" y1="42" x2="230" y2="42" stroke="#f53f3f" stroke-dasharray="4 3" stroke-width="1"/>
+              <text x="232" y="40" font-size="8" fill="#c22b2b">80%</text>
+              <polyline points="34,30 64,26 94,28 124,24 154,30 184,80 214,88" fill="none" stroke="#00b42a" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="184" cy="80" r="4" fill="#f53f3f" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="214" cy="88" r="4" fill="#f53f3f" stroke="#fff" stroke-width="1.5"/>
+              <text x="184" y="102" text-anchor="middle" font-size="8" fill="#86909c">12-04</text>
+              <text x="214" y="102" text-anchor="middle" font-size="8" fill="#86909c">12-05</text>
+              <text x="214" y="80" text-anchor="end" font-size="9" font-weight="700" fill="#c22b2b">41%</text>
+            </svg>
+            <div style="font-size:10.5px;color:var(--red-text);margin-top:4px">广西站群连续 2 日低于阈值 → 疑似改版</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>今日各源产量</h3></div>
+          <div class="card-b cSrcBar num">
+            <div class="row"><span class="nm">资讯</span><div class="track"><div class="fill" style="width:88%"></div></div><span class="vl">88</span></div>
+            <div class="row"><span class="nm">产地价</span><div class="track"><div class="fill" style="width:71%"></div></div><span class="vl">126</span></div>
+            <div class="row"><span class="nm">政策</span><div class="track"><div class="fill" style="width:24%"></div></div><span class="vl">42</span></div>
+            <div class="row"><span class="nm">气象</span><div class="track"><div class="fill" style="width:4%"></div></div><span class="vl">6</span></div>
+            <div class="row"><span class="nm">农资价</span><div class="track"><div class="fill" style="width:0%;background:#f53f3f"></div></div><span class="vl">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右主区 -->
+      <div class="bMain">
+        <div class="bAlertBar">
+          <span class="chip r">P0</span>
+          <span class="bt">农资价采集连续 3 轮失败</span>
+          <span class="bd">京东联盟 API 鉴权过期 · 另有 P1×2、P2×1 未确认</span>
+          <span class="go">处理告警 →</span>
+        </div>
+        <div class="bKpis">
+          <div class="card kpi"><div class="lb">今日新增入库</div><div class="v num">262<small>条</small></div><div class="tr">环比 <span class="up">▲ 12%</span></div></div>
+          <div class="card kpi"><div class="lb">近 7 日成功率</div><div class="v num">91<small>%</small></div><div class="tr">环比 <span class="down">▼ 3%</span></div></div>
+          <div class="card kpi"><div class="lb">漏斗总留存</div><div class="v num">61.4<small>%</small></div><div class="tr">2431 → 1492</div></div>
+          <div class="card kpi"><div class="lb">冷却 / 停用源</div><div class="v num">2<small>个</small></div><div class="tr">产地价冷却 · 京东联盟停用</div></div>
+        </div>
+        <div class="bCharts">
+          <div class="card">
+            <div class="card-h"><h3>采集量与入库量趋势</h3><span class="sub">采集（线）vs 入库（面积）</span></div>
+            <div class="card-b">
+              <svg viewBox="0 0 480 168" style="width:100%;display:block">
+                <line x1="34" y1="130" x2="470" y2="130" stroke="#e5e6eb"/>
+                <line x1="34" y1="90" x2="470" y2="90" stroke="#f2f3f5"/>
+                <line x1="34" y1="50" x2="470" y2="50" stroke="#f2f3f5"/>
+                <path d="M34,96 C90,84 130,104 180,92 C240,78 300,96 356,70 C400,52 440,60 470,44 L470,130 L34,130 Z" fill="rgba(0,180,42,.14)"/>
+                <path d="M34,96 C90,84 130,104 180,92 C240,78 300,96 356,70 C400,52 440,60 470,44" fill="none" stroke="#00b42a" stroke-width="2.5"/>
+                <polyline points="34,78 92,66 150,72 208,58 266,64 324,42 382,38 470,26" fill="none" stroke="#0c3b1e" stroke-width="2" stroke-dasharray="5 3"/>
+                <g font-size="9" fill="#86909c">
+                  <text x="34" y="144" text-anchor="middle">11-29</text>
+                  <text x="124" y="144" text-anchor="middle">12-01</text>
+                  <text x="214" y="144" text-anchor="middle">12-03</text>
+                  <text x="304" y="144" text-anchor="middle">12-04</text>
+                  <text x="394" y="144" text-anchor="middle">12-05</text>
+                </g>
+                <text x="470" y="20" text-anchor="end" font-size="10" font-weight="700" fill="#0c3b1e">采集 402 / 入库 268</text>
+              </svg>
+              <div class="legend">
+                <span><i style="background:#00b42a"></i>清洗入库量</span>
+                <span><i style="background:#0c3b1e"></i>原始采集量（虚线）</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>告警动态</h3><span class="sub">全部级别</span></div>
+            <div class="card-b cTimeline num">
+              <div class="cTlRow err"><span class="tm">08:14</span><span class="tx"><span class="chip a">P1</span> 广西站群命中率 92%→41% <small>疑似改版</small></span></div>
+              <div class="cTlRow warn"><span class="tm">07:52</span><span class="tx"><span class="chip gr">P2</span> 资讯 RSS 超时重试 ×2 <small>后成功</small></span></div>
+              <div class="cTlRow warn"><span class="tm">21:03</span><span class="tx"><span class="chip a">P1</span> 惠农网触发风控 <small>48h 冷却</small></span></div>
+              <div class="cTlRow err"><span class="tm">06:12</span><span class="tx"><span class="chip r">P0</span> 京东联盟 API 鉴权过期 <small>3 轮失败</small></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>近期任务</h3><span class="sub">查看全部 →</span></div>
+          <div class="card-b">
+            <table class="aTask num">
+              <tr><th>任务号</th><th>数据源</th><th>触发</th><th>状态</th><th>新增/更新/跳过</th><th>耗时</th><th>风控事件</th><th></th></tr>
+              <tr><td>T-1205-0830</td><td>广西农业农村厅</td><td><span class="chip gr">定时</span></td><td><span class="chip g">成功</span></td><td>18 / 3 / 156</td><td>9.6s</td><td>限速放宽 8s</td><td><span class="chip gr">详情</span></td></tr>
+              <tr><td>T-1205-0750</td><td>行业媒体 RSS</td><td><span class="chip gr">定时</span></td><td><span class="chip g">成功</span></td><td>24 / 0 / 61</td><td>12.4s</td><td>—</td><td><span class="chip gr">详情</span></td></tr>
+              <tr><td>T-1205-0730</td><td>惠农网产地行情</td><td><span class="chip gr">定时</span></td><td><span class="chip gr">冷却跳过</span></td><td>—</td><td>—</td><td>风控冷却中</td><td><span class="chip gr">详情</span></td></tr>
+              <tr><td>T-1205-0610</td><td>京东联盟商品价</td><td><span class="chip b">定时</span></td><td><span class="chip r">失败 ×3</span></td><td>—</td><td>15.2s</td><td>401 鉴权失败</td><td><span class="chip gr">详情</span></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ================================================================ 版 C -->
+<section class="variant">
+  <div class="vHead"><span class="vTag">版 C</span><h2>Bento 摘要 · 漏斗压成一条</h2></div>
+  <p class="vNote">思路：漏斗彻底<b>降维成单行数字阶梯</b>（L1 → 流失 → L2 → 流失 → L3，一行说完），顶部与 KPI 合并成“数据总览条”；下方 6 格 Bento 网格放图表。信息密度最高、模块感最强，漏斗细节靠点击下钻 Drawer 承接（沿用现有交互）。</p>
+  <div class="frame"><div class="screen">
+
+    <!-- 数据总览条：KPI + 漏斗阶梯一行 -->
+    <div class="card cFunnelBar num">
+      <div class="cStage"><div class="nm">今日新增入库</div><div class="ct">262</div><div class="rt">▲ 12%</div></div>
+      <div class="cStage" style="border-left:1px solid var(--border-soft)"><div class="nm">近 7 日成功率</div><div class="ct">91<small style="font-size:12px">%</small></div><div class="rt" style="color:var(--red-text)">▼ 3%</div></div>
+      <div class="cStage" style="border-left:1px solid var(--border-soft)"><div class="nm">活跃告警</div><div class="ct" style="color:var(--red-text)">4</div><div class="rt">P0×1</div></div>
+      <div style="flex:1;border-left:1px solid var(--border-soft);display:flex;align-items:center;justify-content:center;gap:0;padding:0 8px">
+        <div class="cStage"><div class="nm">L1 初始数据 · 7d</div><div class="ct">2,431</div><div class="rt" style="color:var(--muted)">raw 候选</div></div>
+        <div class="cArrow">
+          <svg width="70" height="10" viewBox="0 0 70 10"><path d="M2,5 H58 M58,5 L52,1 M58,5 L52,9" stroke="#c9cdd4" stroke-width="1.5" fill="none"/></svg>
+          <span class="loss">−901</span><span class="line">过滤 588 · 去重 217 · 解析 96</span>
+        </div>
+        <div class="cStage"><div class="nm">L2 过滤去重后</div><div class="ct">1,530</div><div class="rt">留存 62.9%</div></div>
+        <div class="cArrow">
+          <svg width="70" height="10" viewBox="0 0 70 10"><path d="M2,5 H58 M58,5 L52,1 M58,5 L52,9" stroke="#c9cdd4" stroke-width="1.5" fill="none"/></svg>
+          <span class="loss">−38</span><span class="line">无效内容</span>
+        </div>
+        <div class="cStage"><div class="nm">L3 最终入库</div><div class="ct" style="color:#067a22">1,492</div><div class="rt">总留存 61.4%</div></div>
+      </div>
+      <div style="border-left:1px solid var(--border-soft);padding-left:16px">
+        <span class="chip gr" style="cursor:pointer">下钻明细 →</span>
+      </div>
+    </div>
+
+    <!-- Bento 网格 -->
+    <div class="cBento">
+      <div class="card span4">
+        <div class="card-h"><h3>采集量与入库量趋势</h3><span class="sub">7d · 双序列</span></div>
+        <div class="card-b">
+          <svg viewBox="0 0 520 140" style="width:100%;display:block">
+            <line x1="30" y1="108" x2="510" y2="108" stroke="#e5e6eb"/>
+            <path d="M30,80 C100,68 160,88 220,74 C290,58 360,76 420,52 C460,40 500,44 510,32 L510,108 L30,108 Z" fill="rgba(0,180,42,.14)"/>
+            <path d="M30,80 C100,68 160,88 220,74 C290,58 360,76 420,52 C460,40 500,44 510,32" fill="none" stroke="#00b42a" stroke-width="2.5"/>
+            <polyline points="30,64 103,52 176,58 249,44 322,50 395,30 468,26 510,18" fill="none" stroke="#0c3b1e" stroke-width="2" stroke-dasharray="5 3"/>
+            <g font-size="9" fill="#86909c">
+              <text x="30" y="122" text-anchor="middle">11-29</text><text x="152" y="122" text-anchor="middle">12-01</text>
+              <text x="274" y="122" text-anchor="middle">12-03</text><text x="396" y="122" text-anchor="middle">12-05</text>
+            </g>
+          </svg>
+          <div class="legend">
+            <span><i style="background:#00b42a"></i>清洗入库量</span>
+            <span><i style="background:#0c3b1e"></i>原始采集量</span>
+            <span><i style="background:#f53f3f"></i>命中率跌破阈值的日期</span>
+          </div>
+        </div>
+      </div>
+      <div class="card span2">
+        <div class="card-h"><h3>流失构成</h3><span class="sub">7d</span></div>
+        <div class="card-b" style="display:flex;align-items:center;gap:12px">
+          <svg viewBox="0 0 100 100" style="width:96px;height:96px;flex-shrink:0">
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#f2f3f5" stroke-width="16"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#c22b2b" stroke-width="16" stroke-dasharray="112 127" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#f7ba1e" stroke-width="16" stroke-dasharray="120 119" stroke-dashoffset="-112" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#165dff" stroke-width="16" stroke-dasharray="44 195" stroke-dashoffset="-232" transform="rotate(-90 50 50)"/>
+          </svg>
+          <div class="legend" style="flex-direction:column;gap:6px;align-items:flex-start">
+            <span><i style="background:#c22b2b"></i>规则过滤 65%</span>
+            <span><i style="background:#f7ba1e"></i>去重 24%</span>
+            <span><i style="background:#165dff"></i>解析失败 11%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card span2">
+        <div class="card-h"><h3>解析命中率</h3><span class="sub">阈值 80%</span></div>
+        <div class="card-b">
+          <svg viewBox="0 0 220 96" style="width:100%;display:block">
+            <line x1="26" y1="40" x2="212" y2="40" stroke="#f53f3f" stroke-dasharray="4 3"/>
+            <polyline points="30,28 66,24 102,26 138,22 174,74 206,82" fill="none" stroke="#00b42a" stroke-width="2.5"/>
+            <circle cx="174" cy="74" r="3.5" fill="#f53f3f" stroke="#fff" stroke-width="1.5"/>
+            <circle cx="206" cy="82" r="3.5" fill="#f53f3f" stroke="#fff" stroke-width="1.5"/>
+            <text x="206" y="74" text-anchor="end" font-size="9" font-weight="700" fill="#c22b2b">41%</text>
+          </svg>
+          <div style="font-size:10.5px;color:var(--red-text)">广西站群连续 2 日低于阈值</div>
+        </div>
+      </div>
+      <div class="card span2">
+        <div class="card-h"><h3>今日各源产量</h3></div>
+        <div class="card-b cSrcBar num">
+          <div class="row"><span class="nm">产地价</span><div class="track"><div class="fill" style="width:71%"></div></div><span class="vl">126</span></div>
+          <div class="row"><span class="nm">资讯</span><div class="track"><div class="fill" style="width:50%"></div></div><span class="vl">88</span></div>
+          <div class="row"><span class="nm">政策</span><div class="track"><div class="fill" style="width:24%"></div></div><span class="vl">42</span></div>
+          <div class="row"><span class="nm">气象</span><div class="track"><div class="fill" style="width:4%"></div></div><span class="vl">6</span></div>
+          <div class="row"><span class="nm">农资价</span><div class="track"><div class="fill" style="width:0%;background:#f53f3f"></div></div><span class="vl">0</span></div>
+        </div>
+      </div>
+      <div class="card span2">
+        <div class="card-h"><h3>采集器状态</h3><span class="sub">2 异常</span></div>
+        <div class="card-b cSrcBar num" style="gap:10px">
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot ok"></span>政策</span><span class="chip g">正常 · 97%</span></div>
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot ok"></span>资讯</span><span class="chip g">正常 · 95%</span></div>
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot warn"></span>产地价</span><span class="chip a">冷却 · 93%</span></div>
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot err"></span>农资价</span><span class="chip r">故障 · 58%</span></div>
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot ok"></span>气象</span><span class="chip g">正常 · 100%</span></div>
+        </div>
+      </div>
+
+      <div class="card span3">
+        <div class="card-h"><h3>告警与事件流</h3><span class="sub">P0×1 · P1×2 · P2×1</span></div>
+        <div class="card-b cTimeline num">
+          <div class="cTlRow err"><span class="tm">12-05 08:14</span><span class="tx"><span class="chip a">P1</span> 广西站群解析命中率 92% → 41% <small>· 疑似改版</small></span></div>
+          <div class="cTlRow warn"><span class="tm">12-05 07:52</span><span class="tx"><span class="chip gr">P2</span> 资讯源 RSS 超时 <small>· 重试 2 次成功</small></span></div>
+          <div class="cTlRow warn"><span class="tm">12-04 21:03</span><span class="tx"><span class="chip a">P1</span> 惠农网触发风控 <small>· 48h 冷却</small></span></div>
+          <div class="cTlRow err"><span class="tm">12-05 06:12</span><span class="tx"><span class="chip r">P0</span> 农资价采集连续 3 轮失败 <small>· 鉴权过期</small></span></div>
+        </div>
+      </div>
+      <div class="card span3">
+        <div class="card-h"><h3>近期任务</h3><span class="sub">查看全部 →</span></div>
+        <div class="card-b">
+          <table class="aTask num">
+            <tr><th>任务号</th><th>数据源</th><th>状态</th><th>新增/更新/跳过</th><th>入队</th></tr>
+            <tr><td>T-1205-0830</td><td>广西农业农村厅</td><td><span class="chip g">成功</span></td><td>18 / 3 / 156</td><td>08:30</td></tr>
+            <tr><td>T-1205-0750</td><td>行业媒体 RSS</td><td><span class="chip g">成功</span></td><td>24 / 0 / 61</td><td>07:50</td></tr>
+            <tr><td>T-1205-0730</td><td>惠农网产地行情</td><td><span class="chip gr">冷却跳过</span></td><td>—</td><td>07:30</td></tr>
+            <tr><td>T-1205-0610</td><td>京东联盟商品价</td><td><span class="chip r">失败 ×3</span></td><td>—</td><td>06:10</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>筛选输入框高级感方案 · 果园管理后台</title>
+<style>
+  :root {
+    --primary: #00b42a;
+    --primary-deep: #0c3b1e;
+    --primary-soft: #e8ffea;
+    --ink: #1d2129;
+    --ink-2: #4e5969;
+    --ink-3: #86909c;
+    --line: #e9ede8;
+    --line-strong: #dfe5df;
+    --paper: #f6f7f2;
+    --field-bg: #f4f6f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "MiSans VF", "MiSans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 48px 40px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .head { max-width: 1200px; margin: 0 auto 36px; }
+  .head h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+  .head p { margin-top: 8px; font-size: 13px; color: var(--ink-3); line-height: 1.7; }
+  .head b { color: var(--ink-2); font-weight: 600; }
+
+  .grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+  }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(12,59,30,.04), 0 6px 20px -8px rgba(12,59,30,.08);
+    padding: 22px 24px 26px;
+  }
+  .card h2 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card h2 .no {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 7px; font-size: 12px; color: #fff;
+    background: linear-gradient(135deg, var(--primary), #23c343);
+  }
+  .card .desc { margin: 8px 0 4px; font-size: 12px; color: var(--ink-3); line-height: 1.7; }
+  .feas {
+    display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; background: var(--primary-soft); color: #067a22;
+  }
+  .feas.warn { background: #fff7e8; color: #b47700; }
+  .samples { margin-top: 18px; display: grid; gap: 20px; }
+  .sample .cap { font-size: 11px; color: var(--ink-3); margin-bottom: 14px; letter-spacing: 1px; }
+
+  /* ---------- 通用输入行为 ---------- */
+  .f { position: relative; width: 260px; }
+  .f input {
+    width: 100%; height: 100%; border: none; outline: none; background: transparent;
+    font: inherit; font-size: 13px; color: var(--ink); caret-color: var(--primary);
+  }
+  .f input::placeholder { color: #a9b0c4; }
+  .f { transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
+
+  /* ---------- A. 缺口描边（Material 3 精致版） ---------- */
+  .a {
+    height: 42px; border: 1.5px solid var(--line-strong); border-radius: 12px;
+    background: #fff; padding: 0 14px;
+  }
+  .a .tag {
+    position: absolute; top: -9px; left: 12px; padding: 0 6px; background: #fff;
+    font-size: 11px; line-height: 16px; color: var(--ink-3); border-radius: 999px;
+    pointer-events: none; transition: color .18s;
+  }
+  .a:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,180,42,.10); }
+  .a:focus-within .tag { color: var(--primary); }
+  .a.filled .tag { color: #067a22; }
+
+  /* ---------- B. 软底沉浸（Linear / Notion 风） ---------- */
+  .b { height: 42px; border-radius: 12px; background: var(--field-bg); padding: 0 14px; }
+  .b .tag {
+    position: absolute; top: -8px; left: 12px; padding: 0 7px; font-size: 11px; line-height: 16px;
+    color: var(--ink-3); background: var(--field-bg); border-radius: 999px;
+    pointer-events: none; transition: background-color .18s, color .18s;
+  }
+  .b:focus-within {
+    background: #fff; box-shadow: 0 0 0 3px rgba(0,180,42,.12), 0 2px 8px rgba(12,59,30,.06);
+  }
+  .b:focus-within .tag { background: #fff; color: var(--primary); }
+  .b.filled .tag { color: #067a22; }
+
+  /* ---------- C. 底线 Editorial（极简杂志风） ---------- */
+  .c {
+    height: 44px; padding: 0 4px; background: transparent;
+    border-bottom: 1.5px solid var(--line-strong); border-radius: 0;
+  }
+  .c .tag {
+    position: absolute; top: -20px; left: 4px; padding: 0; background: transparent;
+    font-size: 11px; line-height: 16px; color: var(--ink-3); letter-spacing: 2px;
+    pointer-events: none; transition: color .18s, letter-spacing .18s;
+  }
+  .c:focus-within { border-bottom-color: var(--primary); box-shadow: 0 1.5px 0 var(--primary); }
+  .c:focus-within .tag { color: var(--primary); letter-spacing: 3px; }
+  .c.filled .tag { color: #067a22; }
+
+  /* ---------- D. 胶囊浮动标签（macOS / 高端表单风） ---------- */
+  .d {
+    height: 46px; border: 1.5px solid var(--line-strong); border-radius: 23px;
+    background: #fff; padding: 0 16px;
+  }
+  .d .tag {
+    position: absolute; left: 15px; top: 13px; padding: 0; background: transparent;
+    font-size: 13px; line-height: 20px; color: #a9b0c4; pointer-events: none;
+    transition: all .18s ease; border-radius: 999px;
+  }
+  .d input { padding-top: 14px; font-size: 13px; }
+  .d:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,180,42,.10); }
+  .d:focus-within .tag, .d.filled .tag {
+    top: -8px; left: 12px; font-size: 11px; line-height: 16px; padding: 0 6px; background: #fff;
+  }
+  .d:focus-within .tag { color: var(--primary); }
+  .d.filled .tag { color: #067a22; }
+
+  /* ---------- E. 软糖内嵌（双层阴影质感） ---------- */
+  .e {
+    height: 44px; border-radius: 14px; background: #fbfcfa; padding: 0 14px;
+    box-shadow:
+      inset 0 1px 3px rgba(12,59,30,.07),
+      inset 0 0 0 1px rgba(12,59,30,.03),
+      0 1px 0 rgba(255,255,255,.9);
+  }
+  .e .tag {
+    position: absolute; top: -9px; left: 12px; padding: 0 8px; font-size: 11px; line-height: 16px;
+    color: #4e7a58; background: linear-gradient(180deg, #f0fbf1, #e3f6e6);
+    border: 1px solid rgba(255,255,255,.9); border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(12,59,30,.08); pointer-events: none;
+    transition: color .18s, background .18s;
+  }
+  .e:focus-within {
+    background: #fff;
+    box-shadow:
+      inset 0 1px 2px rgba(12,59,30,.04),
+      0 0 0 3px rgba(0,180,42,.12),
+      0 2px 8px rgba(12,59,30,.06);
+  }
+  .e:focus-within .tag { background: linear-gradient(180deg, #e8ffea, #d9f7de); color: #067a22; }
+
+  /* ---------- F. 侧条强调（组合式双层框） ---------- */
+  .f2 {
+    height: 52px; border-radius: 12px; background: #fff; padding: 6px 14px 6px 18px;
+    border: 1px solid var(--line-strong);
+  }
+  .f2::before {
+    content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 3px;
+    border-radius: 999px; background: var(--line-strong); transition: all .18s ease;
+  }
+  .f2 .cap { display: block; font-size: 11px; line-height: 15px; color: var(--ink-3); transition: color .18s; }
+  .f2 input { height: 26px; }
+  .f2:focus-within { border-color: rgba(0,180,42,.55); background: linear-gradient(180deg, #fbfffc, #fff); }
+  .f2:focus-within::before { top: 8px; bottom: 8px; background: var(--primary); }
+  .f2:focus-within .cap { color: var(--primary); }
+  .f2.filled .cap { color: #067a22; }
+  .f2.filled::before { background: #067a22; opacity: .75; }
+
+  .foot {
+    max-width: 1200px; margin: 32px auto 0; padding: 18px 24px;
+    background: var(--primary-soft); border-radius: 14px; font-size: 13px; color: #067a22; line-height: 1.9;
+  }
+  .foot b { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>筛选输入框 · 高级感方案对比</h1>
+  <p>
+    六种设计全部<b>真实可交互</b>——直接点击输入框、敲几个字，观察聚焦态与"有值态"（有值态需输入后失焦，或对照每张卡第三个灰底示例）。
+    品牌绿 #00b42a，圆角与阴影与现有后台规范一致。每个方案标注了落地成本：
+    <b>「经 FilterField 即可」</b>表示不改 Arco 内部类名、只包 wrapper 就能实现。
+  </p>
+</div>
+
+<div class="grid">
+
+  <div class="card">
+    <h2><span class="no">A</span>缺口描边 · Material 3 精致版</h2>
+    <p class="desc">当前贴纸方案的"正装版"：1.5px 描边 + 12px 圆角，聚焦时绿描边外圈再晕一层 10% 绿光，缺口贴纸变绿字。层次靠"线 + 光"而非底色，是最稳妥的升级。</p>
+    <span class="feas">经 FilterField 即可落地</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认</div><label class="f a"><span class="tag">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">聚焦（点击体验）</div><label class="f a" style="border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,180,42,.10);"><span class="tag" style="color: var(--primary);">品种名称</span><input value="" placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">有值</div><label class="f a filled"><span class="tag">品种名称</span><input value="红富士" placeholder="按品种名称搜索" /></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">B</span>软底沉浸 · Linear / Notion 风</h2>
+    <p class="desc">平时完全无边框，只有一块浅绿灰软底；聚焦瞬间底色变白 + 绿光晕 + 浮影，像"点亮"了一下。贴纸底色跟随容器色，视觉上是从软底上"切"出来的缺口。整体安静、现代、高级感最强。</p>
+    <span class="feas">经 FilterField 即可落地</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认</div><label class="f b"><span class="tag">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">聚焦</div><label class="f b" style="background:#fff; box-shadow: 0 0 0 3px rgba(0,180,42,.12), 0 2px 8px rgba(12,59,30,.06);"><span class="tag" style="background:#fff; color: var(--primary);">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">有值</div><label class="f b filled"><span class="tag">品种名称</span><input value="红富士" placeholder="按品种名称搜索" /></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">C</span>底线 · Editorial 极简杂志风</h2>
+    <p class="desc">只保留一条下边线，标签悬浮在线上方、带 2px 字距，聚焦时底线变绿加粗并轻微"生长"。最克制、最不像"表单"的方案，信息密度高的筛选栏会显得很轻。代价：没有了围合感，靠 placeholder 提示输入。</p>
+    <span class="feas warn">视觉较激进，建议先在搜索类页面试用</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认</div><label class="f c"><span class="tag">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">聚焦</div><label class="f c" style="border-bottom-color: var(--primary); box-shadow: 0 1.5px 0 var(--primary);"><span class="tag" style="color: var(--primary); letter-spacing: 3px;">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">有值</div><label class="f c filled"><span class="tag">品种名称</span><input value="红富士" placeholder="按品种名称搜索" /></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">D</span>胶囊浮动标签 · macOS 风</h2>
+    <p class="desc">标签默认就住在输入框里充当 placeholder，聚焦/有值时<b>平滑上浮</b>到顶部缺口——一个元素同时干了 placeholder 和字段名两件事，交互最优雅。胶囊大圆角 + 绿光晕，桌面级质感。</p>
+    <span class="feas">经 FilterField 即可落地（标签动画纯 CSS）</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认（标签在框内）</div><label class="f d"><span class="tag">品种名称</span><input /></label></div>
+      <div class="sample"><div class="cap">聚焦 / 有值（标签上浮）</div><label class="f d filled" style="border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,180,42,.10);"><span class="tag" style="top:-8px; left:12px; font-size:11px; line-height:16px; padding:0 6px; background:#fff; color:#067a22;">品种名称</span><input value="红富士" /></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">E</span>软糖内嵌 · 双层阴影质感</h2>
+    <p class="desc">向内凹的软糖质感：内阴影把输入区"压"进纸面，贴纸自带微渐变和浮影像一枚实体标签；聚焦时凹面弹起变白 + 绿光。触觉感最强、最有记忆点，与暖纸底页面底色天然契合。</p>
+    <span class="feas">经 FilterField 即可落地</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认</div><label class="f e"><span class="tag">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">聚焦</div><label class="f e" style="background:#fff; box-shadow: inset 0 1px 2px rgba(12,59,30,.04), 0 0 0 3px rgba(0,180,42,.12), 0 2px 8px rgba(12,59,30,.06);"><span class="tag" style="background: linear-gradient(180deg, #e8ffea, #d9f7de); color:#067a22;">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">F</span>侧条强调 · 组合式双层框</h2>
+    <p class="desc">字段名不再压边，而是<b>住在框内第一行</b>（caption 行 + 输入行），左侧一根圆角强调条；聚焦时强调条"生长"变主绿、框体透出淡绿渐变。没有悬空元素的构图最稳定，筛选栏多控件排列时最整齐。</p>
+    <span class="feas">经 FilterField 即可落地</span>
+    <div class="samples">
+      <div class="sample"><div class="cap">默认</div><label class="f f2"><span class="cap">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">聚焦</div><label class="f f2" style="border-color: rgba(0,180,42,.55); background: linear-gradient(180deg, #fbfffc, #fff);"><span class="cap" style="color: var(--primary);">品种名称</span><input placeholder="按品种名称搜索" /></label></div>
+      <div class="sample"><div class="cap">有值</div><label class="f f2 filled"><span class="cap">品种名称</span><input value="红富士" placeholder="按品种名称搜索" /></label></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="foot">
+  <b>推荐组合：</b>B（软底沉浸）为整体默认 —— 无边框最安静、聚焦点亮的高级感最明显，且纯 wrapper 可落地；
+  D（浮动标签）适合留给<b>新建/编辑弹窗</b>这类单列表单，与筛选栏形成主次区分。
+  C 只建议作为搜索类页面的实验款。选中后我来改 FilterField 一处样式即可全局生效。
+</div>
+
+<script>
+  // 有值态联动：输入内容后失焦，标签保持高亮
+  document.querySelectorAll(".f input").forEach((input) => {
+    const sync = () => input.closest(".f").classList.toggle("filled", !!input.value.trim());
+    input.addEventListener("input", sync);
+    input.addEventListener("change", sync);
+    sync();
+  });
+</script>
+</body>
+</html>
