@@ -1,3 +1,5 @@
+@use "@/assets/styles/variables" as *;
+
 // 通用 mixin：布局工具
 @mixin flex-center {
   display: flex;
@@ -9,4 +11,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+// 白卡基座：柔边 + 双层浮影（需先 @use variables）
+@mixin card-base {
+  background: #fff;
+  border: 1px solid $color-border-soft;
+  border-radius: $radius-card-lg;
+  box-shadow: $shadow-card;
+  transition: box-shadow 0.2s ease;
 }

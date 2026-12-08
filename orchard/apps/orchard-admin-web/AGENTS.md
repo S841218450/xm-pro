@@ -20,7 +20,7 @@ React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-re
 4. **图标**：应用图标只用 `lucide-react`（16/20）；不 import `@arco-design/web-react/icon`。
 5. **日志**：不建前端日志系统（不做日志采集/埋点上报），错误提示统一走 `toast` / `useArcoFeedback`。
 6. **图表**：ECharts 统一薄封装 `<Chart option>`；option 写成纯函数 `buildXxxOption(data)` 放 feature 内，便于单测。
-7. **样式**：SCSS Modules + BEM（`block__element--modifier`，嵌套 ≤ 3 层）；共享 scss 在 `src/assets/styles/`（`_variables.scss` / `_mixins.scss` / 全局 `index.scss`），经 `@/assets/styles/*` 引用；颜色/间距/圆角统一 `_variables.scss`。
+7. **样式**：SCSS Modules + BEM（`block__element--modifier`，嵌套 ≤ 3 层）；共享 scss 在 `src/assets/styles/`（`_variables.scss` / `_mixins.scss` / 全局 `index.scss`），经 `@/assets/styles/*` 引用；颜色/间距/圆角/阴影统一 `_variables.scss`。**字体**：全局字体是自托管 MiSans 可变字体（`misans` 包，在 `main.tsx` 引入，栈首 `"MiSans VF"`）；不得在业务代码里另写 font-family，数字用 `font-variant-numeric: tabular-nums` 而非 monospace 栈。**筛选栏**：筛选控件统一用 `components/FilterField` 包裹（软底沉浸风，规格见 `orchard/docs/设计/2026-12-05-筛选输入框高级感方案.html` 方案 B）；不得手写裸 `Input.Search`/`Select` 筛选。
 
 ## 常用命令
 

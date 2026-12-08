@@ -11,6 +11,7 @@ body,
 
 body {
   font-family:
+    "MiSans VF",
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
@@ -20,6 +21,13 @@ body {
     sans-serif;
   font-size: 14px;
   color: #1d2129;
-  background-color: #f5f7fa;
+  background-color: #f6f7f2;
   -webkit-font-smoothing: antialiased;
+}
+
+// 圆角全局软化：只改 Arco 暴露的 CSS 变量，不碰 .arco-* 类名
+:root {
+  --border-radius-small: 6px;
+  --border-radius-medium: 8px;
+  --border-radius-large: 12px;
 }
