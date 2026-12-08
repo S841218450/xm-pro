@@ -3,16 +3,18 @@ import {
   Bell,
   Bot,
   ChartLine,
-  Coins,
   Database,
   FileText,
+  Filter,
   LayoutDashboard,
   Leaf,
+  ListChecks,
   LogOut,
   PanelLeft,
   Radar,
   Search,
   Send,
+  Server,
   Sprout,
   Tractor,
   TrendingDown,
@@ -80,6 +82,17 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    key: "collect",
+    title: "采集管理",
+    icon: Radar,
+    items: [
+      { key: "/collect", label: "采集工作台", icon: Radar },
+      { key: "/collect/sources", label: "采集器管理", icon: Server },
+      { key: "/collect/rules", label: "过滤规则", icon: Filter },
+      { key: "/collect/tasks", label: "任务与记录", icon: ListChecks },
+    ],
+  },
+  {
     key: "assistant",
     title: "AI 助手",
     icon: Bot,
@@ -96,7 +109,6 @@ const NAV_GROUPS: NavGroup[] = [
         icon: LayoutDashboard,
       },
       { key: "/dashboards/market", label: "行情看板", icon: TrendingDown },
-      { key: "/dashboards/collect", label: "采集监控", icon: Coins },
     ],
   },
   {
@@ -116,7 +128,7 @@ const ROOT_KEY = "__root";
 const SIDER_COLLAPSED_KEY = "orchard.ui.layout.siderCollapsed";
 
 /** 不缓存的页面：ECharts 图表页隐藏容器会让图表 resize 失效，且本就应每次重新请求。 */
-const NO_CACHE_PATHS = ["/dashboards/market", "/insight/prices"];
+const NO_CACHE_PATHS = ["/dashboards/market", "/insight/prices", "/collect"];
 
 function isCacheable(pathname: string): boolean {
   return !NO_CACHE_PATHS.includes(pathname);

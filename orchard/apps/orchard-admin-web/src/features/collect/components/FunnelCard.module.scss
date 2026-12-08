@@ -1,0 +1,138 @@
+// 漏斗卡样式（FunnelCard / 下钻 Drawer）
+@use "@/assets/styles/variables" as *;
+@use "@/assets/styles/mixins" as *;
+
+.card {
+  @include card-base;
+
+  &:hover {
+    box-shadow: $shadow-card-hover;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px 0;
+
+  h3 {
+    color: $color-text;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.headExtra {
+  margin-left: auto;
+}
+
+.scope {
+  padding: 2px 18px 0;
+  color: #86909c;
+  font-size: 11.5px;
+}
+
+/* ---------- 自绘漏斗（倒金字塔） ---------- */
+.funnelWrap {
+  padding: 4px 14px 0;
+}
+
+.funnelSvg {
+  display: block;
+  width: 100%;
+  max-width: 264px;
+  margin: 0 auto;
+}
+
+.funnelLayer {
+  cursor: pointer;
+
+  polygon {
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover polygon {
+    opacity: 0.85;
+  }
+}
+
+.funnelName {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.funnelNameDeep {
+  fill: #0c3b1e;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.funnelNum {
+  fill: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.funnelNumDeep {
+  fill: rgba(12, 59, 30, 0.78);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.losses {
+  padding: 0 18px 12px;
+}
+
+.lossRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.lossEdge {
+  flex-shrink: 0;
+  color: #86909c;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lossParts {
+  color: $color-red;
+  font-size: 11px;
+}
+
+.lossTotal {
+  margin-left: 4px;
+  color: #86909c;
+}
+
+/* ---------- 下钻 Drawer ---------- */
+.detailHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-bottom: 8px;
+  color: $color-text-secondary;
+  font-size: 12px;
+}
+
+.detailCounts {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.detailTip {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: $radius-base;
+  background: #f7f8fa;
+  color: #86909c;
+  font-size: 11.5px;
+  line-height: 1.6;
+}

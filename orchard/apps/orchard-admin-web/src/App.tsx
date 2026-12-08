@@ -11,7 +11,10 @@ import { RequireAuth } from "@/features/auth/RequireAuth";
 import { FarmListPage } from "@/features/masterdata/farms/FarmListPage";
 import { PlotListPage } from "@/features/masterdata/plots/PlotListPage";
 import { VarietyListPage } from "@/features/masterdata/varieties/VarietyListPage";
-import { CollectMonitorPage } from "@/features/dashboards/collect/CollectMonitorPage";
+import { WorkbenchPage as CollectWorkbenchPage } from "@/features/collect/WorkbenchPage";
+import { RulesPage } from "@/features/collect/RulesPage";
+import { SourcesPage } from "@/features/collect/SourcesPage";
+import { TasksPage as CollectTasksPage } from "@/features/collect/TasksPage";
 import { MarketDashboardPage } from "@/features/dashboards/market/MarketDashboardPage";
 import { ProductionDashboardPage } from "@/features/dashboards/ProductionDashboardPage";
 import { CollectPlansPage } from "@/features/insight/collect-plans/CollectPlansPage";
@@ -50,13 +53,19 @@ export default function App() {
           <Route path="/insight/prices" element={<PriceTrendPage />} />
           <Route path="/insight/policy-news" element={<PolicyNewsPage />} />
           <Route path="/insight/collect-plans" element={<CollectPlansPage />} />
-          {/* ③ AI 助手 */}
+          {/* ③ 采集管理 */}
+          <Route path="/collect" element={<CollectWorkbenchPage />} />
+          <Route path="/collect/sources" element={<SourcesPage />} />
+          <Route path="/collect/rules" element={<RulesPage />} />
+          <Route path="/collect/tasks" element={<CollectTasksPage />} />
+          {/* ④ AI 助手 */}
           <Route path="/assistant" element={<AssistantPage />} />
-          {/* ④ 数据展示 */}
+          {/* ⑤ 数据展示 */}
           <Route path="/dashboards/production" element={<ProductionDashboardPage />} />
           <Route path="/dashboards/market" element={<MarketDashboardPage />} />
-          <Route path="/dashboards/collect" element={<CollectMonitorPage />} />
-          {/* ⑤ 系统管理 */}
+          {/* 旧采集监控路径重定向（已迁出数据展示组） */}
+          <Route path="/dashboards/collect" element={<Navigate to="/collect" replace />} />
+          {/* ⑥ 系统管理 */}
           <Route path="/sysadmin/accounts" element={<AccountsPage />} />
           <Route path="/sysadmin/params" element={<ParamsPage />} />
           <Route path="/sysadmin/ai-config" element={<AiConfigPage />} />
