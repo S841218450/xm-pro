@@ -15,6 +15,7 @@ import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
+import { FilterField } from "@/components/FilterField/FilterField";
 
 import styles from "../masterdata.module.scss";
 import { createVariety, deleteVariety, listVarieties, updateVariety } from "../services";
@@ -158,15 +159,16 @@ export function VarietyListPage() {
     <div className={styles.page}>
       <Card>
         <div className={styles.toolbar}>
-          <Input.Search
-            allowClear
-            placeholder="按品种名称搜索"
-            style={{ width: 260 }}
-            onSearch={(value) => {
-              setPage(1);
-              setKeyword(value.trim());
-            }}
-          />
+          <FilterField label="品种名称" active={keyword !== ""} style={{ width: 260 }}>
+            <Input.Search
+              allowClear
+              placeholder="按品种名称搜索"
+              onSearch={(value) => {
+                setPage(1);
+                setKeyword(value.trim());
+              }}
+            />
+          </FilterField>
           <span className={styles.spacer} />
           <Button icon={<RefreshCw size={14} />} onClick={refresh}>
             刷新

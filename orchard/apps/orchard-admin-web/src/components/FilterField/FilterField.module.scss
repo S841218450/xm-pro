@@ -1,0 +1,60 @@
+// 筛选字段容器：软底沉浸风（方案 B，见 docs/设计/2026-12-05-筛选输入框高级感方案.html）
+// 软底/圆角经作用域内 Arco CSS 变量覆盖实现，不碰 .arco-* 类名；聚焦绿光在 wrapper 层
+@use "@/assets/styles/variables" as *;
+
+.filterField {
+  position: relative;
+  border-radius: 12px;
+  transition: box-shadow 0.18s ease;
+
+  // 控件自带软底：填充换成绿调、圆角 12px，与设计稿 B 一致
+  --color-fill-2: #f2f5f0;
+  --border-radius-small: 12px;
+  --border-radius-medium: 12px;
+
+  &:focus-within {
+    --color-fill-2: #fff;
+    box-shadow:
+      0 0 0 3px rgba(0, 180, 42, 0.12),
+      0 2px 8px rgba(12, 59, 30, 0.06);
+  }
+}
+
+.control {
+  width: 100%;
+}
+
+.tag {
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  z-index: 2;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f2f5f0;
+  color: #86909c;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+// 聚焦：控件底色变白，贴纸同步变白底绿字
+.filterField:focus-within .tag {
+  background: #fff;
+  color: $color-primary;
+}
+
+// 已生效：绿字标记该筛选有值（底色跟随控件填充）
+.tagActive {
+  color: #067a22;
+  font-weight: 600;
+}
+
+.filterField:focus-within .tagActive {
+  color: #067a22;
+}

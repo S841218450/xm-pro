@@ -16,6 +16,7 @@ import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
+import { FilterField } from "@/components/FilterField/FilterField";
 
 import styles from "../masterdata.module.scss";
 import {
@@ -187,26 +188,32 @@ export function PlotListPage() {
     <div className={styles.page}>
       <Card>
         <div className={styles.toolbar}>
-          <Select
-            allowClear
-            placeholder="按果园筛选"
+          <FilterField
+            label="果园"
+            active={farmFilter !== undefined && farmFilter !== ""}
             style={{ width: 200 }}
-            options={farmOptions}
-            value={farmFilter}
-            onChange={(value) => {
-              setPage(1);
-              setFarmFilter(value);
-            }}
-          />
-          <Input.Search
-            allowClear
-            placeholder="按地块名称搜索"
-            style={{ width: 220 }}
-            onSearch={(value) => {
-              setPage(1);
-              setKeyword(value.trim());
-            }}
-          />
+          >
+            <Select
+              allowClear
+              placeholder="按果园筛选"
+              options={farmOptions}
+              value={farmFilter}
+              onChange={(value) => {
+                setPage(1);
+                setFarmFilter(value);
+              }}
+            />
+          </FilterField>
+          <FilterField label="地块名称" active={keyword !== ""} style={{ width: 220 }}>
+            <Input.Search
+              allowClear
+              placeholder="按地块名称搜索"
+              onSearch={(value) => {
+                setPage(1);
+                setKeyword(value.trim());
+              }}
+            />
+          </FilterField>
           <span className={styles.spacer} />
           <Button icon={<RefreshCw size={14} />} onClick={refresh}>
             刷新
