@@ -25,15 +25,20 @@ xm-pro/
 └── infra/              # compose / Caddy / 备份脚本 —— 待创建
 ```
 
-> 原 demo 已清空，`apps/`、`packages/`、`infra/` 均不存在，不要按旧 demo 路径引用。
-> 注意：`lib/request.ts`、`core/exceptions.py`、`features/`、`modules/` 等按规范属"首个工具落地时创建"，不存在时不要凭空引用，先按 docs/规范/ 对应规范实现。
+> 原 demo 已清空后，主链骨架已于 2026-12-08 初始化：`apps/server`（FastAPI 骨架：core/db/health/worker 占位，业务模块按批次落地）、`packages/extractor`（占位，B2 填充）、`infra/`（compose + Dockerfile + nginx 片段）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态与批次方案见 [docs/方案/2026-12-08-B0](docs/方案/2026-12-08-B0-Monorepo初始化与部署方案.md)。
+> 注意：`modules/` 业务模块、`lib/request.ts`、`features/` 等按规范属"业务落地时创建"，骨架阶段不存在，不要凭空引用。
 
 ## 环境与常用命令
 
-> **警示：xm-pro 主链（`apps/portal`、`apps/server`、`packages/extractor`）尚未初始化**——仓库根没有 `package.json`，任何根级 pnpm 命令（dev:portal/build:portal 等）都不存在，不要执行或引用。当前仓库唯一活跃项目是 `orchard/`，完整命令见各端 AGENTS.md：
-
 ```bash
-# 后端（细则见 orchard/apps/api/AGENTS.md）
+# xm-pro 后端骨架（B0；业务模块按批次加入）
+cd apps/server
+uv sync
+uv run pytest && uv run ruff check . && uv run mypy app
+
+# 部署（服务器）：infra/compose.yaml（B0 仅 server+worker 两容器；复用 1panel-network 的共享 PG/Redis）
+
+# orchard 后端（细则见 orchard/apps/api/AGENTS.md）
 uv sync --directory orchard/apps/api
 uv run --directory orchard/apps/api pytest
 
@@ -44,8 +49,6 @@ pnpm --dir orchard/apps/orchard-admin-web install
 # lefthook 可执行文件未装时：从 npmmirror 下载 lefthook-darwin-x64 二进制放 ~/.local/bin，
 # 然后 lefthook install（lefthook.yml 在仓库根）
 ```
-
-主链初始化后，在此处补充根级命令并删除本警示。
 
 ## 硬性规则（违反即返工）
 

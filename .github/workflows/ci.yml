@@ -6,9 +6,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ["orchard/**", "scripts/**", ".github/workflows/ci.yml"]
+    paths: ["orchard/**", "apps/**", "packages/**", "scripts/**", "infra/**", ".github/workflows/ci.yml"]
   pull_request:
-    paths: ["orchard/**", "scripts/**", ".github/workflows/ci.yml"]
+    paths: ["orchard/**", "apps/**", "packages/**", "scripts/**", "infra/**", ".github/workflows/ci.yml"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -66,3 +66,26 @@ jobs:
         run: pnpm lint
       - name: build
         run: pnpm build
+
+  xmpro-server:
+    name: xm-pro 后端（lint / type / test）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖
+        run: uv sync --frozen
+      - name: ruff
+        run: uv run ruff check .
+      - name: mypy
+        run: uv run mypy app
+      - name: pytest
+        run: uv run pytest
+
+  # xm-pro portal job 待前端批次补（lint + build）
+  # deploy job 待 CI/自动部署技术面敲定后补（docs/方案/2026-12-08-B0 §8：Actions SSH → deploy.sh）
