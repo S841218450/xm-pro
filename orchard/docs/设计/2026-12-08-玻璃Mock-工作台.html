@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<!-- 液态玻璃材质 Mock · 工作台页
+     方案：2026-12-08-液态玻璃材质设计方案.md
+     说明：本文件为设计稿归档，不代表前端实现；演示控件（右下）仅 mock 用。
+     覆盖：AppLayout 壳（顶栏/页面标签玻璃）+ 工作台页（KPI 卡/内容卡 rim lens） -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>玻璃 Mock · 工作台</title>
+<style>
+/* ========== 基础（沿用现有设计系统：字体/间距/圆角不变） ========== */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  color: #1d2129;
+  background-color: #f2f4ee;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button { font: inherit; }
+kbd { font-family: Menlo, monospace; }
+
+/* ========== 场景背景（氛围层：渐变 mesh + 颗粒，兼做玻璃采样源） ========== */
+#scene { position: fixed; inset: 0; z-index: 0; }
+
+/* ========== 玻璃材质 token（@property 注册，状态切换平滑过渡） ========== */
+@property --tint-a { syntax: "<number>"; inherits: true; initial-value: 0.12; }
+
+[data-glass] {
+  position: relative;
+  background: rgba(var(--tint-rgb, 255, 255, 255), min(1, calc(var(--tint-a) * var(--hover, 1))));
+  backdrop-filter: blur(2px) saturate(calc(var(--sat-base, 180%) * var(--satk, 1))) brightness(var(--bright, 1.06));
+  -webkit-backdrop-filter: blur(2px) saturate(calc(var(--sat-base, 180%) * var(--satk, 1))) brightness(var(--bright, 1.06));
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, 0.95),
+    inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.3),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 6px 24px rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.86);
+  transition: --tint-a 0.3s ease;
+}
+[data-glass]:hover { --hover: 1.14; }
+
+/* 内光层：左上径向高光 + rim 内侧柔光（上/左亮，底部微阴影） */
+[data-glass]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 18% 8%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.35),
+    inset 2px 0 8px rgba(255, 255, 255, 0.2),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* ink 混合层：玻璃上所有绘制内容 multiply（暗玻璃 plus-lighter） */
+.glass-in { position: relative; z-index: 1; mix-blend-mode: multiply; }
+
+/* 亮模式压深色区（浅字玻璃） */
+[data-glass][data-mode="dim"] {
+  color: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 6px 24px rgba(0, 0, 0, 0.35);
+}
+[data-glass][data-mode="dim"] .glass-in { mix-blend-mode: normal; }
+
+/* 暗色主题玻璃（边缘/内光约 1/3 强度） */
+[data-glass][data-mode="night"] {
+  color: rgba(255, 255, 255, 0.94);
+  --sat-base: 160%;
+  --bright: 0.8;
+  box-shadow:
+    inset 1px 1px 1px -1px rgba(255, 255, 255, 0.32),
+    inset -1px -1px 1px -1px rgba(255, 255, 255, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    0 0 0 0.5px rgba(0, 0, 0, 0.4),
+    0 6px 24px rgba(0, 0, 0, 0.5);
+}
+[data-glass][data-mode="night"]::before {
+  background: radial-gradient(120% 90% at 18% 8%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 55%);
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.12),
+    inset 1px 0 4px rgba(255, 255, 255, 0.07),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.18);
+}
+[data-glass][data-mode="night"] .glass-in { mix-blend-mode: plus-lighter; }
+
+/* 高亮行：玻璃自己的提亮层（禁灰色 wash） */
+.row-hover:hover {
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+.row-selected,
+.row-selected:hover {
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.95);
+}
+[data-mode="night"] .row-hover:hover {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+[data-mode="night"] .row-selected,
+[data-mode="night"] .row-selected:hover {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+/* reduced-transparency / forced colors：同 tint 全不透明实面回退 */
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  [data-glass][data-mode="light"], [data-glass]:not([data-mode]) { background: #f7f9f3 !important; }
+  [data-glass][data-mode="night"] { background: #171a1c !important; }
+  [data-glass][data-mode="dim"] { background: #24282c !important; }
+}
+
+/* ========== 壳布局（结构/间距与现版一致） ========== */
+.layout { position: relative; z-index: 1; display: flex; height: 100vh; overflow: hidden; }
+
+/* 侧边栏：保持实色深林绿（品牌锚点，不玻璃化） */
+.sider {
+  display: flex; flex-direction: column; flex-shrink: 0; width: 216px; height: 100%;
+  background: linear-gradient(180deg, #123f22, #062b14);
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 20px 20px 18px; color: #fff; }
+.brandLogo {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 9px; background: #00b42a;
+}
+.brandName { font-size: 14px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
+.brandSub { margin-top: 2px; color: #6e9b7c; font-size: 10px; letter-spacing: 2px; }
+.menu { flex: 1; overflow-y: auto; padding: 0 10px; }
+.menuGroup { margin-bottom: 4px; }
+.menuGroupTitle {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  color: #5f8a6c; font-size: 11px; letter-spacing: 1px;
+}
+.menuItem {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 1px 0;
+  border-radius: 6px; color: #a8c9b2; font-size: 13px; cursor: pointer;
+}
+.menuItem:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.menuItem.on { background: rgba(0, 180, 42, 0.22); color: #fff; }
+.siderFoot {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.avatar {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 50%; background: #2c5c3b; color: #cfe8d6;
+  font-size: 12px; font-weight: 600;
+}
+.who { flex: 1; color: #cde3d4; font-size: 12px; line-height: 1.4; }
+.who small { display: block; color: #6e9b7c; font-size: 10px; }
+
+/* 顶栏 / 页面标签：玻璃 */
+.main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.topbar {
+  display: flex; align-items: center; flex-shrink: 0; height: 56px;
+  padding: 0 24px; border-radius: 0;
+}
+.topbar[data-glass] { border-radius: 0; }
+.crumb { color: #4e5969; font-size: 13px; }
+.search {
+  display: flex; align-items: center; gap: 8px; width: 220px; height: 32px;
+  padding: 0 12px; margin-left: auto; border-radius: 8px; color: #86909c; font-size: 12px;
+}
+.search kbd { margin-left: auto; padding: 1px 5px; border-radius: 4px; font-size: 10px; color: inherit; }
+.iconBtn {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  margin-left: 12px; border: none; border-radius: 8px; color: #4e5969; cursor: pointer;
+}
+.userTag { display: flex; align-items: center; gap: 6px; margin-left: 12px; color: #4e5969; font-size: 13px; }
+.pageTabs {
+  display: flex; flex-shrink: 0; gap: 8px; padding: 6px 24px 8px; overflow-x: auto;
+}
+.pageTab {
+  display: flex; align-items: center; gap: 4px; padding: 4px 10px;
+  border-radius: 999px; color: #4e5969; font-size: 12px; white-space: nowrap; cursor: pointer;
+}
+.pageTab.on { color: #067a22; font-weight: 600; }
+.pageTabClose {
+  display: flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.content { flex: 1; min-height: 0; padding: 24px; overflow-y: auto; }
+
+/* ========== 工作台页（内容/间距与现版一致，表面换玻璃） ========== */
+.hero { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.hero h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.5px; color: #1d2129; }
+.hero p { margin-top: 4px; color: #6b7280; font-size: 12px; }
+.heroMark {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg, #00b42a, #7bc96a);
+  box-shadow: 0 6px 16px rgba(0, 180, 42, 0.3);
+}
+.heroDate { margin-left: auto; text-align: right; }
+.heroDay { font-family: Menlo, monospace; font-size: 20px; font-weight: 600; color: #1d2129; }
+.heroWeek { color: #86909c; font-size: 11px; }
+.kpiRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+.grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+
+/* 卡片（玻璃 + rim lens，radius 10 与现版一致） */
+.card { border-radius: 10px; }
+.cardHeader { display: flex; align-items: center; padding: 14px 18px 0; }
+.cardHeader h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.moreLink {
+  margin-left: auto; color: #86909c; font-size: 12px; cursor: pointer;
+  background: none; border: none; padding: 0;
+}
+.moreLink:hover { color: #00b42a; }
+
+.kpi { padding: 16px 18px; position: relative; overflow: hidden; }
+.kpiLabel { display: flex; align-items: center; gap: 6px; color: #86909c; font-size: 12px; }
+.kpiValue { margin-top: 8px; font-family: Menlo, "SF Mono", monospace; font-size: 26px; font-weight: 700; }
+.kpiValue small { margin-left: 2px; color: #86909c; font-size: 12px; font-weight: 400; }
+.kpiTrend { margin-top: 6px; font-size: 11px; font-family: Menlo, "SF Mono", monospace; }
+.numUp { color: #f53f3f; }
+.numUp::before { content: "▲ "; font-size: 9px; }
+.numDown { color: #067a22; }
+.numDown::before { content: "▼ "; font-size: 9px; }
+.trendFlat { color: #86909c; }
+
+.chip {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; color: inherit;
+}
+.chipGreen { background: rgba(0, 180, 42, 0.16); color: #067a22; }
+.chipAmber { background: rgba(247, 186, 30, 0.2); color: #b47700; }
+.chipGray { background: rgba(0, 0, 0, 0.07); color: #86909c; }
+
+.taskList { padding: 8px 6px 10px; }
+.taskRow {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+  border-radius: 8px; font-size: 13px;
+}
+.taskIcon { color: #00b42a; opacity: 0.85; }
+.taskIcon.done { color: #86909c; }
+.taskMain { flex: 1; min-width: 0; }
+.taskMain b { font-weight: 600; }
+.taskMain small { display: block; margin-top: 2px; color: rgba(60, 60, 67, 0.7); font-size: 11px; }
+
+.aiRec { padding: 10px 14px 6px; }
+.aiRecItem { display: flex; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 12px; }
+.aiRecItem b { display: block; font-size: 13px; font-weight: 600; }
+.aiRecItem small { display: block; margin-top: 3px; color: rgba(60, 60, 67, 0.7); font-size: 11px; }
+.aiStar { color: #f7ba1e; opacity: 0.9; }
+.aiInput {
+  display: flex; align-items: center; gap: 8px; margin: 6px 14px 14px; padding: 9px 12px;
+  border-radius: 8px; background: rgba(0, 180, 42, 0.1); color: #067a22; font-size: 12px;
+}
+.aiGo { margin-left: auto; color: #00b42a; font-weight: 600; }
+
+/* FAB：保持实色品牌绿（语义强调） */
+.fab {
+  position: fixed; right: 28px; bottom: 28px; display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border: none; border-radius: 16px;
+  background: linear-gradient(135deg, #12b42e, #0a8c22); color: #fff; cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 140, 34, 0.4); z-index: 100;
+}
+
+/* ========== mock 演示控件（仅归档稿用，非产品功能） ========== */
+.demoBar {
+  position: fixed; left: 20px; bottom: 20px; z-index: 200;
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px;
+  font-size: 11px;
+}
+.demoBar b { font-weight: 600; }
+.demoBtn {
+  padding: 3px 10px; border: none; border-radius: 999px; background: rgba(0, 0, 0, 0.08);
+  color: inherit; cursor: pointer; font-size: 11px;
+}
+.demoBtn.on { background: #00b42a; color: #fff; }
+.demoBar input[type="range"] { width: 110px; accent-color: #00b42a; }
+.demoHint { color: rgba(60, 60, 67, 0.7); }
+
+svg.ic { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none;
+  stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1-.8 1.8-2.2 2.3-3.7-2 .7-3.5 1.6-5.5 1.5"/><path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="9" rx="2"/><path d="M12 6v4"/><circle cx="12" cy="4" r="1.4"/><path d="M9 14.5h.01M15 14.5h.01"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+    <symbol id="i-tractor" viewBox="0 0 24 24"><path d="M5 14V7h6l2 5h5v2"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="18" r="2.4"/><path d="M10 12h3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  </defs>
+</svg>
+
+<div class="layout">
+  <aside class="sider">
+    <div class="brand">
+      <div class="brandLogo"><svg class="ic"><use href="#i-leaf"/></svg></div>
+      <div>
+        <div class="brandName">果园管理后台</div>
+        <div class="brandSub">ORCHARD ADMIN</div>
+      </div>
+    </div>
+    <nav class="menu">
+      <div class="menuGroup">
+        <div class="menuGroupTitle"><svg class="ic"><use href="#i-sprout"/></svg>生产经营</div>
+        <div class="menuItem on"><svg class="ic"><use href="#i-sprout"/></svg>果园管理</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-tractor"/></svg>农事任务</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-check"/></svg>采收管理</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-db"/></svg>销售台账</div>
+      </div>
+      <div class="menuGroup">
+        <div class="menuGroupTitle"><svg class="ic"><use href="#i-chart"/></svg>市场洞察</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-chart"/></svg>价格趋势</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-db"/></svg>政策新闻</div>
+      </div>
+      <div class="menuGroup">
+        <div class="menuGroupTitle"><svg class="ic"><use href="#i-bot"/></svg>AI 助手</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-bot"/></svg>AI 助手</div>
+      </div>
+      <div class="menuGroup">
+        <div class="menuGroupTitle"><svg class="ic"><use href="#i-dash"/></svg>数据展示</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-dash"/></svg>生产看板</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-chart"/></svg>行情看板</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-db"/></svg>采集监控</div>
+      </div>
+      <div class="menuGroup">
+        <div class="menuGroupTitle"><svg class="ic"><use href="#i-db"/></svg>系统管理</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-user"/></svg>账号与角色</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-bot"/></svg>AI 配置</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-bell"/></svg>推送记录</div>
+        <div class="menuItem"><svg class="ic"><use href="#i-panel"/></svg>系统参数</div>
+      </div>
+    </nav>
+    <div class="siderFoot">
+      <div class="avatar">陈</div>
+      <div class="who">陈果园<small>果园管理员</small></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar" data-glass data-key="topbar">
+      <div class="glass-in" style="display:flex;align-items:center;width:100%">
+        <button class="iconBtn" style="margin-left:0"><svg class="ic"><use href="#i-panel"/></svg></button>
+        <span class="crumb">工作台</span>
+        <div class="search" data-glass data-key="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          搜索地块、任务、行情…
+          <kbd>⌘K</kbd>
+        </div>
+        <button class="iconBtn" data-glass data-key="bell"><svg class="ic"><use href="#i-bell"/></svg></button>
+        <span class="userTag"><svg class="ic"><use href="#i-user"/></svg>陈果园</span>
+      </div>
+    </header>
+
+    <nav class="pageTabs" aria-label="已打开页面">
+      <div class="pageTab on" data-glass data-key="tab-active">工作台</div>
+      <div class="pageTab" data-glass data-key="tab1">价格趋势<span class="pageTabClose"><svg class="ic" style="width:10px;height:10px"><use href="#i-panel"/></svg></span></div>
+      <div class="pageTab" data-glass data-key="tab2">今日任务<span class="pageTabClose"><svg class="ic" style="width:10px;height:10px"><use href="#i-panel"/></svg></span></div>
+    </nav>
+
+    <main class="content">
+      <div class="hero">
+        <div class="heroMark"><svg class="ic" style="width:22px;height:22px;color:#fff"><use href="#i-tractor"/></svg></div>
+        <div>
+          <h2>早上好，陈果园</h2>
+          <p>今日 3 条农事任务待执行 · 昨夜采集任务全部正常 · AI 有 2 条新推荐</p>
+        </div>
+        <div class="heroDate">
+          <div class="heroDay">12.08</div>
+          <div class="heroWeek">星期二 · 晴 12°C 适宜采收</div>
+        </div>
+      </div>
+
+      <div class="kpiRow">
+        <div class="card kpi" data-glass data-lens data-key="kpi1">
+          <div class="glass-in">
+            <div class="kpiLabel">本月产量<span class="chip chipGreen">采收中</span></div>
+            <div class="kpiValue">18.6<small>吨</small></div>
+            <div class="kpiTrend numDown">12% 环比上月</div>
+          </div>
+        </div>
+        <div class="card kpi" data-glass data-lens data-key="kpi2">
+          <div class="glass-in">
+            <div class="kpiLabel">今日任务完成率</div>
+            <div class="kpiValue">75<small>%</small></div>
+            <div class="kpiTrend trendFlat">3/4 已完成</div>
+          </div>
+        </div>
+        <div class="card kpi" data-glass data-lens data-key="kpi3">
+          <div class="glass-in">
+            <div class="kpiLabel">红富士 产地价</div>
+            <div class="kpiValue">4.82<small>元/斤</small></div>
+            <div class="kpiTrend numUp">+0.15 较昨日</div>
+          </div>
+        </div>
+        <div class="card kpi" data-glass data-lens data-key="kpi4">
+          <div class="glass-in">
+            <div class="kpiLabel">待确认 AI 草稿</div>
+            <div class="kpiValue">2<small>条</small></div>
+            <div class="kpiTrend trendFlat">用药任务 ×1 · 排产 ×1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" data-glass data-lens data-key="card-tasks">
+          <div class="glass-in">
+            <div class="cardHeader">
+              <h3>今日农事任务</h3>
+              <button class="moreLink">全部任务 →</button>
+            </div>
+            <div class="taskList">
+              <div class="taskRow row-hover">
+                <span class="taskIcon"><svg class="ic"><use href="#i-tractor"/></svg></span>
+                <div class="taskMain"><b>东区 3 号地块 · 套袋补作业</b><small>09:00 – 11:00 · 王强班组 · 进行中</small></div>
+                <span class="chip chipGreen">执行中</span>
+              </div>
+              <div class="taskRow row-hover row-selected">
+                <span class="taskIcon"><svg class="ic"><use href="#i-tractor"/></svg></span>
+                <div class="taskMain"><b>北区 · 红富士分级采收</b><small>14:00 – 17:30 · 预估 2.1 吨</small></div>
+                <span class="chip chipAmber">待开始</span>
+              </div>
+              <div class="taskRow row-hover">
+                <span class="taskIcon done"><svg class="ic"><use href="#i-check"/></svg></span>
+                <div class="taskMain"><b>喷灌设备例行巡检</b><small>10:30 · 已完成 · 赵敏记录</small></div>
+                <span class="chip chipGray">已完成</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" data-glass data-lens data-key="card-ai">
+          <div class="glass-in">
+            <div class="cardHeader">
+              <h3>AI 每日推荐</h3>
+              <button class="moreLink">进入助手 →</button>
+            </div>
+            <div class="aiRec">
+              <div class="aiRecItem row-hover">
+                <span class="aiStar">★</span>
+                <div><b>建议本周内完成东区晚熟品种疏果</b>近期昼夜温差增大，负载过高的地块着色风险上升
+                  <small>置信度 86% · 依据：地块产量数据 + 未来一周天气</small></div>
+              </div>
+              <div class="aiRecItem row-hover">
+                <span class="aiStar">★</span>
+                <div><b>红富士产地价连续 3 日上行</b>建议关注销售台账在途订单的定价窗口
+                  <small>置信度 78% · 依据：产地行情时序</small></div>
+              </div>
+            </div>
+            <div class="aiInput">
+              <svg class="ic"><use href="#i-bot"/></svg>
+              问一问：本月哪个地块产量最高？
+              <span class="aiGo">发送</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<button class="fab" aria-label="AI 助手"><svg class="ic" style="width:22px;height:22px"><use href="#i-bot"/></svg></button>
+
+<div class="demoBar" data-glass data-key="demo">
+  <div class="glass-in" style="display:flex;align-items:center;gap:12px">
+    <b>Mock 演示</b>
+    <button class="demoBtn on" id="themeLight">亮</button>
+    <button class="demoBtn" id="themeDark">暗</button>
+    <label>浓度 <input id="tint" type="range" min="0" max="1.5" step="0.05" value="1" /></label>
+    <span class="demoHint">rim lens 仅 Chromium；Firefox 自动回退纯 CSS 玻璃</span>
+  </div>
+</div>
+
+<script>
+/* ===== 场景背景：果园氛围（渐变 mesh + 颗粒），单一渲染源兼采样源 ===== */
+const scene = document.getElementById("scene");
+const sctx = scene.getContext("2d", { willReadFrequently: true });
+const state = { theme: "light", tintScale: 1 };
+
+function blob(x, y, r, color) {
+  const g = sctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  sctx.fillStyle = g;
+  sctx.fillRect(0, 0, scene.width, scene.height);
+}
+let grainTile = null;
+function grain(alpha) {
+  if (!grainTile) {
+    grainTile = document.createElement("canvas");
+    grainTile.width = grainTile.height = 128;
+    const g = grainTile.getContext("2d");
+    const img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  sctx.globalAlpha = alpha;
+  sctx.fillStyle = sctx.createPattern(grainTile, "repeat");
+  sctx.fillRect(0, 0, scene.width, scene.height);
+  sctx.globalAlpha = 1;
+}
+function drawScene() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  scene.width = innerWidth * dpr;
+  scene.height = innerHeight * dpr;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = innerWidth, h = innerHeight;
+  if (state.theme === "light") {
+    sctx.fillStyle = "#f2f4ee"; sctx.fillRect(0, 0, w, h);
+    blob(w * 0.75, h * 0.18, h * 0.5, "rgba(122,197,106,0.35)");
+    blob(w * 0.08, h * 0.75, h * 0.45, "rgba(247,186,30,0.22)");
+    blob(w * 0.18, h * 0.15, h * 0.35, "rgba(22,93,255,0.10)");
+    blob(w * 0.85, h * 0.85, h * 0.45, "rgba(12,59,30,0.14)");
+    grain(0.04);
+  } else {
+    sctx.fillStyle = "#0f1416"; sctx.fillRect(0, 0, w, h);
+    blob(w * 0.72, h * 0.2, h * 0.5, "rgba(0,180,42,0.10)");
+    blob(w * 0.1, h * 0.8, h * 0.45, "rgba(247,186,30,0.06)");
+    blob(w * 0.2, h * 0.15, h * 0.35, "rgba(22,93,255,0.08)");
+    blob(w * 0.85, h * 0.85, h * 0.45, "rgba(6,43,20,0.5)");
+    grain(0.05);
+  }
+}
+
+/* ===== 场景适配：5×3 网格采样（去最暗 2 / 最亮 2 点取均值）===== */
+function sampleRegion(x, y, w, h) {
+  const W = scene.width, H = scene.height;
+  const dpr = W / innerWidth;
+  x = Math.max(0, Math.min(x * dpr, W - 1)); y = Math.max(0, Math.min(y * dpr, H - 1));
+  w = Math.max(1, Math.min(w * dpr, W - x)); h = Math.max(1, Math.min(h * dpr, H - y));
+  const data = sctx.getImageData(x, y, w, h).data;
+  const px = (fx, fy) => {
+    const ix = Math.min(w - 1, Math.round(fx * (w - 1)));
+    const iy = Math.min(h - 1, Math.round(fy * (h - 1)));
+    const i = (iy * w + ix) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const pts = [];
+  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 5; gx++) pts.push(px(gx / 4, gy / 2));
+  const lum = (c) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  pts.sort((a, b) => lum(a) - lum(b));
+  const kept = pts.slice(2, pts.length - 2);
+  const avg = [0, 1, 2].map((k) => kept.reduce((s, c) => s + c[k], 0) / kept.length);
+  return {
+    lum: lum(avg),
+    texture: lum(pts[pts.length - 1]) - lum(pts[0]),
+    chroma: (Math.max(...avg) - Math.min(...avg)) / 255,
+  };
+}
+
+/* ===== 玻璃引擎：ink / density / tint / 饱和保持 ===== */
+const INK_LUM = { light: 0.12, dark: 0.9 };
+function inkKeyOf(el) { return "orchard.ui.glass.ink." + (el.dataset.key || el.className); }
+
+function applyGlass() {
+  const els = document.querySelectorAll("[data-glass]");
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    const s = sampleRegion(r.x, r.y, r.width, r.height);
+    // ink 决策：亮模式 luminance<0.5 用浅字；±0.05 滞回防闪烁；记忆上次结果
+    let mode;
+    if (state.theme === "dark") mode = "night";
+    else {
+      const last = localStorage.getItem(inkKeyOf(el));
+      if (last === "dim" ? s.lum < 0.55 : s.lum < 0.45) mode = "dim"; else mode = "light";
+      localStorage.setItem(inkKeyOf(el), mode);
+    }
+    // density（0 薄 → 1 密）→ tint alpha 按 4% 步进在薄/密档间移动
+    const inkLum = mode === "light" ? INK_LUM.light : INK_LUM.dark;
+    const density =
+      0.55 * (1 - Math.min(1, Math.abs(s.lum - inkLum))) + 0.7 * Math.min(1, s.texture * 4) + 0.3 * s.chroma;
+    const [thin, dense] = mode === "light" ? [0.06, 0.22] : mode === "dim" ? [0.10, 0.30] : [0.16, 0.38];
+    const alpha = Math.min(dense, thin + Math.round(Math.min(1, Math.max(0, density)) * 4) * 0.04) * state.tintScale;
+    // 保饱和：鲜背景不染玻璃
+    const satk = Math.max(0.45, 1 - 0.75 * s.chroma);
+    const rgb = mode === "light" ? "255,255,255" : mode === "dim" ? "16,18,22" : "20,20,24";
+    const bright = mode === "night" ? 0.8 : 1 + 0.06 * state.tintScale;
+    el.dataset.mode = mode;
+    el.style.setProperty("--tint-a", alpha.toFixed(3));
+    el.style.setProperty("--tint-rgb", rgb);
+    el.style.setProperty("--satk", satk.toFixed(3));
+    el.style.setProperty("--bright", bright.toFixed(3));
+    if (el._lens) el._lens.refresh();
+  }
+}
+
+/* ===== Rim Lens：位移贴图 + 三通道色散（仅 Chromium） ===== */
+const lensOK =
+  CSS.supports("backdrop-filter", "url(#x)") && !navigator.userAgent.includes("Firefox");
+
+function buildLensMap(w, h, rim, radius) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const cx = w / 2, cy = h / 2;
+  const maxOff = 1.1 * rim;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const px = x + 0.5 - cx, py = y + 0.5 - cy;
+      const qx = Math.abs(px) - (cx - radius), qy = Math.abs(py) - (cy - radius);
+      const out = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+      const dist = -out; // 距边缘的内部距离
+      let dx = 0, dy = 0;
+      if (dist < rim && dist >= 0) {
+        const inward = 1.1 * rim * Math.pow(1 - dist / rim, 2.6);
+        if (qx > 0 && qy > 0) { // 圆角：指向圆心
+          const l = Math.hypot(px, py) || 1;
+          dx = (-px / l) * inward; dy = (-py / l) * inward;
+        } else if (qx >= qy) { dx = Math.sign(-px) * inward; }
+        else { dy = Math.sign(-py) * inward; }
+      }
+      const i = (y * w + x) * 4;
+      d[i] = 128 + Math.max(-127.5, Math.min(127.5, (dx / maxOff) * 127.5));
+      d[i + 1] = 128 + Math.max(-127.5, Math.min(127.5, (dy / maxOff) * 127.5));
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return { url: c.toDataURL(), scale: 2 * maxOff };
+}
+
+function setupLens(el) {
+  if (!lensOK || Math.min(el.offsetWidth, el.offsetHeight) < 32) return;
+  const id = "lens-" + (el.dataset.key || el.tagName) + "-" + Math.random().toString(36).slice(2, 7);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+  svg.style.position = "absolute";
+  const filter = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+  filter.setAttribute("id", id);
+  filter.setAttribute("color-interpolation-filters", "sRGB");
+  const feImage = document.createElementNS("http://www.w3.org/2000/svg", "feImage");
+  feImage.setAttribute("preserveAspectRatio", "none");
+  feImage.setAttribute("x", "0"); feImage.setAttribute("y", "0");
+  feImage.setAttribute("result", "map");
+  filter.appendChild(feImage);
+  const mk = (scale, keep, res) => {
+    const dm = document.createElementNS("http://www.w3.org/2000/svg", "feDisplacementMap");
+    dm.setAttribute("in", "SourceGraphic"); dm.setAttribute("in2", "map");
+    dm.setAttribute("scale", scale);
+    dm.setAttribute("xChannelSelector", "R"); dm.setAttribute("yChannelSelector", "G");
+    dm.setAttribute("result", "d" + res);
+    const cm = document.createElementNS("http://www.w3.org/2000/svg", "feColorMatrix");
+    cm.setAttribute("in", "d" + res);
+    cm.setAttribute("type", "matrix");
+    const ch = { r: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0",
+                 g: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0",
+                 b: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" }[keep];
+    cm.setAttribute("values", ch);
+    cm.setAttribute("result", res);
+    filter.appendChild(dm); filter.appendChild(cm);
+  };
+  mk(1.15, "r", "R"); mk(1, "g", "G"); mk(0.85, "b", "B");
+  const b1 = document.createElementNS("http://www.w3.org/2000/svg", "feBlend");
+  b1.setAttribute("in", "R"); b1.setAttribute("in2", "G"); b1.setAttribute("mode", "screen");
+  b1.setAttribute("result", "RG");
+  const b2 = document.createElementNS("http://www.w3.org/2000/svg", "feBlend");
+  b2.setAttribute("in", "RG"); b2.setAttribute("in2", "B"); b2.setAttribute("mode", "screen");
+  filter.appendChild(b1); filter.appendChild(b2);
+  svg.appendChild(filter);
+  document.body.appendChild(svg);
+
+  let imgEl = new Image();
+  async function refresh() {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (w < 32 || h < 32) return;
+    const radius = parseFloat(getComputedStyle(el).borderRadius) || 10;
+    const rim = Math.max(4, Math.min(44, Math.min(w, h) / 3.5));
+    const { url, scale } = buildLensMap(w, h, rim, radius);
+    feImage.setAttribute("href", url);
+    feImage.setAttribute("width", w); feImage.setAttribute("height", h);
+    filter.querySelectorAll("feDisplacementMap").forEach((dm, i) => {
+      dm.setAttribute("scale", (scale * [1.15, 1, 0.85][i]).toFixed(1));
+    });
+    // 等贴图解码完成再指向 filter，否则盲画无折射
+    imgEl = new Image();
+    imgEl.src = url;
+    await imgEl.decode().catch(() => {});
+    const sat = 180 * parseFloat(el.style.getPropertyValue("--satk") || 1);
+    const bright = el.style.getPropertyValue("--bright") || 1.06;
+    el.style.backdropFilter =
+      el.style.webkitBackdropFilter =
+      `blur(2px) saturate(${sat.toFixed(0)}%) brightness(${bright}) url(#${id})`;
+  }
+  el._lens = { refresh };
+  refresh();
+}
+
+/* ===== 启动与联动 ===== */
+drawScene();
+requestAnimationFrame(() => {
+  applyGlass();
+  if (lensOK) document.querySelectorAll("[data-lens]").forEach(setupLens);
+});
+
+let rzTimer;
+addEventListener("resize", () => {
+  drawScene();
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(() => applyGlass(), 150);
+});
+
+document.getElementById("themeLight").onclick = () => setTheme("light");
+document.getElementById("themeDark").onclick = () => setTheme("dark");
+function setTheme(t) {
+  state.theme = t;
+  document.getElementById("themeLight").classList.toggle("on", t === "light");
+  document.getElementById("themeDark").classList.toggle("on", t === "dark");
+  drawScene();
+  applyGlass();
+}
+document.getElementById("tint").oninput = (e) => {
+  state.tintScale = parseFloat(e.target.value);
+  applyGlass();
+};
+</script>
+</body>
+</html>
