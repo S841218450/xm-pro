@@ -1,0 +1,8 @@
+{
+  "name": "@xm-pro/extractor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "description": "无依赖纯 JS 页面抽取函数（B2 落地）"
+}

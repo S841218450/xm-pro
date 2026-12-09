@@ -1,0 +1,17 @@
+{
+  "name": "xm-pro",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:portal": "pnpm --dir apps/portal dev",
+    "build:portal": "pnpm --dir apps/portal build",
+    "lint:portal": "pnpm --dir apps/portal lint"
+  }
+}
