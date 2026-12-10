@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from app.core.error_codes import HTTP_ERROR, NOT_FOUND
 from app.core.exceptions import BizError
 from app.core.response import ok
 from app.main import app
@@ -83,3 +84,23 @@ def test_ok_route_returns_envelope() -> None:
     assert body["code"] == 0
     assert body["data"] == {"a": 1}
     assert body["msg"] == "ok"
+
+
+def test_route_not_found_maps_to_business_code() -> None:
+    """路由不存在：HTTP 404 + 业务码 1004（禁止把 HTTP 状态码当 code）。"""
+    response = client.get("/api/__probe__/no-such-route")
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["success"] is False
+    assert body["code"] == NOT_FOUND
+    assert body["code"] != 404
+
+
+def test_http_error_maps_to_generic_http_code() -> None:
+    """其他 HTTP 层错误：HTTP 状态码保留，业务码落 1005。"""
+    response = client.delete("/api/__probe__/validate")
+
+    assert response.status_code == 405
+    body = response.json()
+    assert body["code"] == HTTP_ERROR

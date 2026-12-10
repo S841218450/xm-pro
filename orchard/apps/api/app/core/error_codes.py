@@ -9,6 +9,8 @@
 # ---- 10xx 通用 ----
 GENERIC_ERROR = 1000  # 未处理异常（全局 handler 兜底，HTTP 500）
 VALIDATION_ERROR = 1001  # 参数校验失败（RequestValidationError handler）
+NOT_FOUND = 1004  # 路由不存在（StarletteHTTPException 404 映射，禁止直接用 HTTP 状态码当 code）
+HTTP_ERROR = 1005  # 其他 HTTP 层错误（405/415 等，StarletteHTTPException 兜底映射）
 
 # ---- 11xx 认证 ----
 AUTH_INVALID_CREDENTIALS = 1101  # 用户名或密码错误

@@ -7,7 +7,7 @@ from loguru import logger
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.context import request_id_var
-from app.core.error_codes import GENERIC_ERROR, VALIDATION_ERROR
+from app.core.error_codes import GENERIC_ERROR, HTTP_ERROR, NOT_FOUND, VALIDATION_ERROR
 
 
 class BizError(Exception):
@@ -42,9 +42,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def http_exception_handler(
         request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
-        return _envelope_response(
-            False, exc.status_code, str(exc.detail), status_code=exc.status_code
-        )
+        # HTTP 状态码只表达传输层，业务码必须落在 1xxx 注册表（接口规范 §2）
+        code = NOT_FOUND if exc.status_code == 404 else HTTP_ERROR
+        return _envelope_response(False, code, str(exc.detail), status_code=exc.status_code)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(
