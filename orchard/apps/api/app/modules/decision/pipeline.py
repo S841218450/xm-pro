@@ -1,0 +1,342 @@
+"""公共采集流程（模板方法）：采集器只提供「抓什么 + 是否翻页」。
+
+流程职责（见[采集链路与 PG 队列](../../../../docs/决策/2026-12-10-采集链路与PG队列.md) §11）：
+run 生命周期 → 关键词顺序执行 → 分页循环 → 随机停顿 → 指纹/去重/过滤 →
+统计四项 → 终态回写 + `job_event` 埋点。采集器不参与重试、限速与埋点。
+
+外部依赖（抓取/解析/时钟/停顿）全部注入，测试用假实现即可跑完整链路，
+不连网络、不睡真实时间。
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Protocol
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.utils import utc_now
+from app.modules.system import queue
+from app.modules.system.models import JobRun
+
+from .collectors.base import (
+    PACING,
+    Collector,
+    DedupeKind,
+    FetchTarget,
+    RiskLevel,
+)
+from .filters import apply_builtin_filters
+from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
+from .models import CollectBaseItem, CollectKeyword, CollectRawItem, CollectSubtask
+
+KEYWORD_SUCCEEDED = "succeeded"
+KEYWORD_RUNNING = "running"
+KEYWORD_PENDING = "pending"
+
+
+@dataclass(frozen=True)
+class ParsedItem:
+    """解析结果的一条记录（由采集器/解析器产出）。"""
+
+    source_url: str
+    title: str
+    summary: str | None = None
+    author: str | None = None
+    published_at: datetime | None = None
+    source_name: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+class Fetcher(Protocol):
+    """抓取实现：生产是 HTTP/浏览器，测试是内存桩。"""
+
+    async def fetch(self, target: FetchTarget) -> str: ...
+
+
+class Parser(Protocol):
+    """解析实现：生产是 packages/extractor 的 JS 函数（经 Node 桥），测试是内存桩。"""
+
+    def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]: ...
+
+
+@dataclass(frozen=True)
+class ExecuteContext:
+    fetcher: Fetcher
+    parser: Parser
+    sleep: Callable[[float], Awaitable[None]]
+    now: Callable[[], datetime] = utc_now
+
+
+async def execute_run(
+    session: AsyncSession,
+    run: JobRun,
+    collector: Collector,
+    ctx: ExecuteContext,
+) -> dict[str, Any]:
+    """执行一次采集 run，返回并回写四项统计。"""
+    subtask_id = str(run.payload.get("subtask_id", ""))
+    subtask = await session.get(CollectSubtask, subtask_id)
+    if subtask is None:
+        raise RuntimeError(f"子任务不存在：{subtask_id}")
+
+    pacing = PACING[RiskLevel(subtask.risk_level)]
+    await queue.add_event(
+        session,
+        run.id,
+        "start",
+        f"开始执行 {subtask.collector_code}",
+        payload={"subtask": subtask.id},
+    )
+
+    stats: dict[str, Any] = {
+        "fetched": 0,
+        "new": 0,
+        "filtered": 0,
+        "persisted": 0,
+        "terminated_by": "completed",
+    }
+
+    for keyword_row in await _ensure_keywords(session, run, subtask):
+        if keyword_row.status in (KEYWORD_SUCCEEDED, "canceled"):
+            continue
+        keyword_row.status = KEYWORD_RUNNING
+        await session.flush()
+
+        terminated = await _run_keyword(
+            session=session,
+            run=run,
+            subtask=subtask,
+            keyword_row=keyword_row,
+            collector=collector,
+            ctx=ctx,
+            pacing=pacing,
+            stats=stats,
+        )
+        keyword_row.status = KEYWORD_SUCCEEDED
+        await session.flush()
+        await queue.add_event(
+            session,
+            run.id,
+            "keyword_done",
+            f"关键词「{keyword_row.keyword}」结束（{terminated}）",
+            payload={"keyword": keyword_row.keyword, "terminated_by": terminated},
+        )
+        stats["terminated_by"] = terminated
+
+    await queue.finish(session, run.id, stats=stats)
+    await queue.add_event(session, run.id, "finish", "采集完成", payload=stats)
+    return stats
+
+
+async def _ensure_keywords(
+    session: AsyncSession, run: JobRun, subtask: CollectSubtask
+) -> list[CollectKeyword]:
+    """断点续跑：已有关键词行就沿用（含分页游标），否则按计划生成。"""
+    rows = list(
+        (
+            await session.scalars(
+                select(CollectKeyword)
+                .where(CollectKeyword.run_id == run.id)
+                .order_by(CollectKeyword.seq)
+            )
+        ).all()
+    )
+    existing = {row.keyword for row in rows}
+    for seq, keyword in enumerate(subtask.keywords):
+        if keyword in existing:
+            continue  # 断点续跑：已有行（含分页游标）沿用
+        session.add(
+            CollectKeyword(
+                run_id=run.id,
+                subtask_id=subtask.id,
+                keyword=keyword,
+                seq=seq,
+                status=KEYWORD_PENDING,
+                page_cursor=1,
+            )
+        )
+    if not rows:
+        await session.flush()
+    else:
+        await session.flush()
+    return list(
+        (
+            await session.scalars(
+                select(CollectKeyword)
+                .where(CollectKeyword.run_id == run.id)
+                .order_by(CollectKeyword.seq)
+            )
+        ).all()
+    )
+
+
+async def _run_keyword(
+    *,
+    session: AsyncSession,
+    run: JobRun,
+    subtask: CollectSubtask,
+    keyword_row: CollectKeyword,
+    collector: Collector,
+    ctx: ExecuteContext,
+    pacing: Any,
+    stats: dict[str, Any],
+) -> str:
+    """单个关键词的分页循环，返回终止原因。"""
+    while True:
+        targets = await collector.build_targets(
+            keyword=keyword_row.keyword,
+            page_cursor=keyword_row.page_cursor,
+            params=subtask.params,
+        )
+        if not targets:
+            return "no_target"
+
+        items: list[ParsedItem] = []
+        for target in targets:
+            html = await ctx.fetcher.fetch(target)
+            items.extend(
+                ctx.parser.parse(parser_key=collector.spec.parser_key, html=html, url=target.url)
+            )
+
+        await queue.add_event(
+            session,
+            run.id,
+            "fetch_page",
+            f"「{keyword_row.keyword}」第 {keyword_row.page_cursor} 页：{len(items)} 条",
+            payload={
+                "keyword": keyword_row.keyword,
+                "page": keyword_row.page_cursor,
+                "items": len(items),
+            },
+        )
+        if not items:
+            return "empty_page"
+
+        new_count, filtered_count = await _persist_items(
+            session=session, run=run, subtask=subtask, keyword_row=keyword_row,
+            collector=collector, items=items, now=ctx.now(),
+        )
+        stats["fetched"] += len(items)
+        stats["new"] += new_count
+        stats["filtered"] += filtered_count
+        stats["persisted"] += new_count
+        keyword_row.fetched_count += len(items)
+        keyword_row.page_cursor += 1
+        await session.flush()
+
+        if subtask.daily_item_cap and stats["fetched"] >= subtask.daily_item_cap:
+            return "daily_cap"
+        if keyword_row.page_cursor > subtask.max_pages_per_keyword:
+            return "max_pages"
+        repeat_ratio = (len(items) - new_count) * 100 // max(len(items), 1)
+        if repeat_ratio >= subtask.stop_on_repeat_ratio:
+            return "repeat_ratio"
+        if not collector.has_next(
+            page_cursor=keyword_row.page_cursor,
+            page_item_count=len(items),
+            new_item_count=new_count,
+        ):
+            return "no_next"
+
+        await ctx.sleep(_pause_seconds(pacing))
+
+
+async def _persist_items(
+    *,
+    session: AsyncSession,
+    run: JobRun,
+    subtask: CollectSubtask,
+    keyword_row: CollectKeyword,
+    collector: Collector,
+    items: list[ParsedItem],
+    now: datetime,
+) -> tuple[int, int]:
+    """落 raw + 过滤 + 去重入基底；返回 (新增数, 被过滤数)。"""
+    new_count = 0
+    filtered_count = 0
+    for item in items:
+        fingerprint = fingerprint_for(
+            source_url=item.source_url,
+            title=item.title,
+            source_name=item.source_name,
+            published_at=item.published_at,
+        )
+        decision = apply_builtin_filters(
+            title=item.title,
+            summary=item.summary,
+            published_at=item.published_at,
+            now=now,
+        )
+        raw = CollectRawItem(
+            run_id=run.id,
+            keyword_id=keyword_row.id,
+            subtask_id=subtask.id,
+            source_url=item.source_url,
+            payload={
+                "title": item.title,
+                "summary": item.summary,
+                "author": item.author,
+                "published_at": item.published_at.isoformat() if item.published_at else None,
+                "source_name": item.source_name,
+                **item.extra,
+            },
+            fingerprint=fingerprint,
+            fingerprint_algo=FINGERPRINT_ALGO,
+            fetched_at=now,
+            filtered_by=decision.tag,
+        )
+        session.add(raw)
+        if decision.filtered:
+            filtered_count += 1
+            continue
+        if collector.spec.dedupe_kind is DedupeKind.SAMPLE:
+            continue  # 价格按时序入库，不进基底
+        if await _upsert_base(session, subtask, item, fingerprint, now):
+            new_count += 1
+    await session.flush()
+    return new_count, filtered_count
+
+
+async def _upsert_base(
+    session: AsyncSession,
+    subtask: CollectSubtask,
+    item: ParsedItem,
+    fingerprint: str,
+    now: datetime,
+) -> bool:
+    """基底 upsert：返回是否新增（已存在只更新 last_seen_at）。"""
+    existing = (
+        await session.scalars(
+            select(CollectBaseItem).where(
+                CollectBaseItem.subtask_id == subtask.id,
+                CollectBaseItem.fingerprint == fingerprint,
+            )
+        )
+    ).first()
+    if existing is not None:
+        existing.last_seen_at = now
+        return False
+    session.add(
+        CollectBaseItem(
+            subtask_id=subtask.id,
+            fingerprint=fingerprint,
+            title=item.title,
+            author=item.author,
+            published_at=item.published_at,
+            summary=item.summary,
+            source_url=item.source_url,
+            first_seen_at=now,
+            last_seen_at=now,
+        )
+    )
+    return True
+
+
+def _pause_seconds(pacing: Any) -> float:
+    """关键词间随机停顿（档位下限到上限）。"""
+    return float(random.randint(pacing.key_pause_min_seconds, pacing.key_pause_max_seconds))

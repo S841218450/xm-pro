@@ -29,6 +29,11 @@ class RiskLevel(StrEnum):
     HIGH = "high"
 
 
+class DedupeKind(StrEnum):
+    URL = "url"  # 内容幂等：政策/资讯/论坛，按指纹进基底
+    SAMPLE = "sample"  # 采样幂等：价格按时序入库，不做内容去重
+
+
 class CollectorType(StrEnum):
     HTTP_LIST = "http_list"
     HTTP_SEARCH = "http_search"
@@ -107,6 +112,7 @@ class CollectorSpec(BaseModel):
     required_fields: list[str]
     default_params: dict[str, object] = Field(default_factory=dict)
     parser_key: str
+    dedupe_kind: DedupeKind = DedupeKind.URL
     notes: str = ""
     enabled: bool = True
 

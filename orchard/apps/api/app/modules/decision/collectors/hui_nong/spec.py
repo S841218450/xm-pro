@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
 
 
 class HuiNongParams(BaseModel):
@@ -24,5 +24,6 @@ SPEC = CollectorSpec(
     required_fields=["region", "variety", "price", "sample_date", "source_url"],
     default_params={"regions": ["武鸣区"], "varieties": ["沃柑"], "page_size": 20},
     parser_key="hui_nong_list",
+    dedupe_kind=DedupeKind.SAMPLE,
     notes="卖家挂牌价，UI 需标注口径",
 )

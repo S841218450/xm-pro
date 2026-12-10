@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
 
 
 class JdDetailParams(BaseModel):
@@ -22,5 +22,6 @@ SPEC = CollectorSpec(
     required_fields=["goods_name", "price", "sample_at", "source_url"],
     default_params={"goods_ids": []},
     parser_key="jd_detail",
+    dedupe_kind=DedupeKind.SAMPLE,
     notes="不逆向签名、不绕验证码",
 )
