@@ -9,6 +9,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import close_redis
+from app.core.routing import CommitOnSuccessRoute
 from app.db.engine import engine_lifespan
 from app.modules.auth.router import router as auth_router
 from app.modules.masterdata.router import router as masterdata_router
@@ -32,6 +33,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     """应用工厂：日志、数据库、中间件、异常处理、路由统一在这里装配。"""
     app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+    # 事务在响应发出前提交（见 core/routing.py）；必须在 include_router 之前设置
+    app.router.route_class = CommitOnSuccessRoute
 
     # 请求 ID + 访问日志（内层）
     app.add_middleware(RequestContextMiddleware, header_name=settings.request_id_header)
