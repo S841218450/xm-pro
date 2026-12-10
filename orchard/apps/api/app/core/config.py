@@ -35,11 +35,18 @@ class Settings(BaseSettings):
     # 会员/溯源码等防枚举场景在 .env 中覆盖为 rand，不进 .env.example
     snowflake_seq_mode: str = "inc"
 
-    # 认证（员工 JWT）：生产必须改 JWT_SECRET；会话/吊销后续接 Redis 后再启用
+    # 认证（员工 JWT）：生产必须改 JWT_SECRET
     # 密码散列固定 Argon2id（见 modules/auth/security.py），无强度旋钮可配
     jwt_secret: str = "dev-orchard-jwt-secret-change-me"
     jwt_algorithm: str = "HS256"
-    access_token_expire_seconds: int = 12 * 3600
+    # access token 短 TTL（前端静默续期）；refresh token 长 TTL 且可吊销
+    access_token_expire_seconds: int = 30 * 60
+    refresh_token_expire_days: int = 30
+    # refresh cookie：子路径部署时 path=/orchard/api，域名就绪后 SESSION_COOKIE_SECURE=1
+    session_cookie_name: str = "orchard_refresh"
+    session_cookie_path: str = "/api"
+    session_cookie_secure: bool = False
+    session_key_prefix: str = "orchard:session:"
 
     @property
     def allowed_origins(self) -> list[str]:

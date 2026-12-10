@@ -1,11 +1,17 @@
-"""auth 模块路由：员工登录、当前用户、登出。
+"""auth 模块路由：员工登录、续期、当前用户、登出。
 
-路径前缀 /api/admin/auth/*；信封约定与错误码注册表见 core。
+路径前缀 /api/admin/auth/*；会话口径（D2=B）：
+- access token 走 Authorization 头，短 TTL；
+- refresh token 走 HttpOnly Cookie，续期即轮换，登出吊销。
 """
 
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, Request, Response
+
+from app.core.config import settings
 from app.core.response import Envelope, ok
+from app.core.session_store import SessionStore, get_session_store
 from app.db.session import SessionDep
 
 from . import service
@@ -14,11 +20,47 @@ from .schemas import LoginIn, TokenOut, UserOut
 
 router = APIRouter(prefix="/admin/auth", tags=["auth"])
 
+StoreDep = Annotated[SessionStore, Depends(get_session_store)]
+
+
+def _set_refresh_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=settings.session_cookie_name,
+        value=token,
+        max_age=settings.refresh_token_expire_days * 86400,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="lax",
+        path=settings.session_cookie_path,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(key=settings.session_cookie_name, path=settings.session_cookie_path)
+
 
 @router.post("/login", response_model=Envelope[TokenOut], summary="员工登录")
-async def login(payload: LoginIn, session: SessionDep) -> Envelope[TokenOut]:
-    """账号密码换 JWT；失败返回 1101/1104 业务码（HTTP 200 信封）。"""
-    return ok(await service.login(session, payload))
+async def login(
+    payload: LoginIn, session: SessionDep, store: StoreDep, response: Response
+) -> Envelope[TokenOut]:
+    """账号密码换 access token，refresh token 写入 HttpOnly Cookie。
+
+    失败返回 1101/1104 业务码（HTTP 200 信封）。
+    """
+    result = await service.login(session, payload, store)
+    _set_refresh_cookie(response, result.refresh_token)
+    return ok(result.tokens)
+
+
+@router.post("/refresh", response_model=Envelope[TokenOut], summary="续期（轮换）")
+async def refresh(
+    request: Request, session: SessionDep, store: StoreDep, response: Response
+) -> Envelope[TokenOut]:
+    """用 Cookie 里的 refresh token 换新 access token，并轮换 refresh。"""
+    token = request.cookies.get(settings.session_cookie_name)
+    result = await service.refresh(session, store, token)
+    _set_refresh_cookie(response, result.refresh_token)
+    return ok(result.tokens)
 
 
 @router.get("/me", response_model=Envelope[UserOut], summary="当前登录员工")
@@ -28,6 +70,8 @@ async def me(user: CurrentUser) -> Envelope[UserOut]:
 
 
 @router.post("/logout", response_model=Envelope[None], summary="登出")
-async def logout() -> Envelope[None]:
-    """JWT 无状态登出：客户端丢弃令牌即可；服务端吊销待 Redis 会话接入后实现。"""
+async def logout(request: Request, store: StoreDep, response: Response) -> Envelope[None]:
+    """吊销 refresh token 并清 Cookie；access token 短 TTL 自然过期。"""
+    await service.logout(store, request.cookies.get(settings.session_cookie_name))
+    _clear_refresh_cookie(response)
     return ok(None, msg="已登出")

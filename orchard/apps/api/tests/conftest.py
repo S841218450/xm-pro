@@ -9,6 +9,7 @@
 from collections.abc import AsyncIterator
 
 import httpx
+import pytest
 import pytest_asyncio
 from argon2 import PasswordHasher
 from loguru import logger
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.db.models  # noqa: F401  注册全部模型，保证 create_all 建全表
 from app.core.permissions import MASTERDATA_READ
+from app.core.session_store import InMemorySessionStore, get_session_store
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
@@ -24,6 +26,12 @@ from app.modules.auth.models import Role, SysUser
 from app.modules.auth.security import hash_password
 
 TEST_PASSWORD = "Passw0rd!2026"
+
+
+@pytest.fixture
+def admin_password() -> str:
+    """预置管理员密码（会话类测试需要自行登录拿 cookie）。"""
+    return TEST_PASSWORD
 
 
 @pytest_asyncio.fixture
@@ -49,6 +57,9 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
                 raise
 
     app.dependency_overrides[get_session] = override_session
+    # 会话存储用内存实现，测试不依赖 Redis
+    store = InMemorySessionStore()
+    app.dependency_overrides[get_session_store] = lambda: store
 
     async with factory() as session:
         roles = {
