@@ -1,0 +1,146 @@
+"""采集域 ORM：计划 → 子任务 → 关键词 → 原始行 → 基底 → 过滤规则。
+
+口径：[采集链路与 PG 队列](../../../../docs/决策/2026-12-10-采集链路与PG队列.md)。
+- run 由 `job_run(type='collect')` 承载，本文件不建 run 表；
+- 价格不做内容去重（按时序入 `goods_price_snapshot`，本批未建）；
+- 政策/资讯/论坛按指纹去重进 `collect_base_item`。
+"""
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.snowflake import SnowflakeModule
+from app.db.base import Base, IdTimestampMixin
+
+JSON_VARIANT = JSON().with_variant(JSONB(), "postgresql")
+
+# 计划模式
+PLAN_CONTINUOUS = "continuous"  # 持续跟进：定时增量，从上一轮最早时间点重叠重扫
+PLAN_BACKFILL = "backfill"  # 周期补全：一次性补漏，完成或达重试上限即终态
+
+
+class CollectPlan(Base, IdTimestampMixin):
+    """采集计划：采集器集 + 关键词集 + 模式 + 过滤规则。"""
+
+    __tablename__ = "collect_plan"
+    __snowflake_module__ = SnowflakeModule.COLLECT_PLAN
+
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    mode: Mapped[str] = mapped_column(String(20), default=PLAN_CONTINUOUS)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    interval_seconds: Mapped[int] = mapped_column(Integer, default=24 * 3600)
+    retry_cap: Mapped[int] = mapped_column(Integer, default=3)
+    # 采集窗口（本地时区 HH:MM），scheduler 在窗口内随机时刻入队
+    window_from: Mapped[str] = mapped_column(String(5), default="04:00")
+    window_to: Mapped[str] = mapped_column(String(5), default="07:00")
+    skip_probability: Mapped[int] = mapped_column(Integer, default=0)  # 0-100
+    filter_rule_id: Mapped[str | None] = mapped_column(String(32))
+    remark: Mapped[str | None] = mapped_column(String(255))
+
+
+class CollectSubtask(Base, IdTimestampMixin):
+    """计划 × 采集器：风控与并发单位（`collector_code` 即 job_run.scope_key）。"""
+
+    __tablename__ = "collect_subtask"
+    __snowflake_module__ = SnowflakeModule.COLLECT_SUBTASK
+
+    plan_id: Mapped[str] = mapped_column(ForeignKey("collect_plan.id"), index=True)
+    collector_code: Mapped[str] = mapped_column(String(32), index=True)
+    collector_type: Mapped[str] = mapped_column(String(20))
+    risk_level: Mapped[str] = mapped_column(String(10))
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+    keywords: Mapped[list[str]] = mapped_column(JSON_VARIANT, default=list)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, default=dict)
+    fields: Mapped[list[str]] = mapped_column(JSON_VARIANT, default=list)
+    spec_version: Mapped[str] = mapped_column(String(16), default="1")
+    # 风控覆盖：只允许比档位更保守（见 collectors/base.py 校验）
+    risk_override: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT)
+
+    page_size: Mapped[int] = mapped_column(Integer, default=20)
+    max_pages_per_keyword: Mapped[int] = mapped_column(Integer, default=10)
+    stop_on_repeat_ratio: Mapped[int] = mapped_column(Integer, default=80)  # 连续重复占比阈值 %
+    daily_item_cap: Mapped[int] = mapped_column(Integer, default=500)
+
+    # 水位：上一轮覆盖到的最早/最晚发布时间（continuous 从 from 往前重叠重扫）
+    watermark_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    watermark_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("plan_id", "collector_code", name="uq_collect_subtask_plan_collector"),
+    )
+
+
+class CollectKeyword(Base, IdTimestampMixin):
+    """run 内的关键词步骤：顺序执行、可断点续跑（分页游标）。"""
+
+    __tablename__ = "collect_keyword"
+    __snowflake_module__ = SnowflakeModule.COLLECT_KEYWORD
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("job_run.id"), index=True)
+    subtask_id: Mapped[str] = mapped_column(ForeignKey("collect_subtask.id"), index=True)
+    keyword: Mapped[str] = mapped_column(String(64))
+    seq: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    page_cursor: Mapped[int] = mapped_column(Integer, default=1)
+    fetched_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    __table_args__ = (Index("ix_collect_keyword_run_seq", "run_id", "seq"),)
+
+
+class CollectRawItem(Base, IdTimestampMixin):
+    """原始抽取行：原样保留（90 天），供重跑解析、排查与规则调参。"""
+
+    __tablename__ = "collect_raw_item"
+    __snowflake_module__ = SnowflakeModule.COLLECT_RAW_ITEM
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("job_run.id"), index=True)
+    keyword_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    subtask_id: Mapped[str] = mapped_column(String(32), index=True)
+    source_url: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, default=dict)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    fingerprint_algo: Mapped[str] = mapped_column(String(32), default="v1")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    filtered_by: Mapped[str | None] = mapped_column(String(64))
+
+    __table_args__ = (Index("ix_collect_raw_item_sub_fp", "subtask_id", "fingerprint"),)
+
+
+class CollectBaseItem(Base, IdTimestampMixin):
+    """基底：指纹去重后的当前态（政策/资讯/论坛）。价格不入此表。"""
+
+    __tablename__ = "collect_base_item"
+    __snowflake_module__ = SnowflakeModule.COLLECT_BASE_ITEM
+
+    subtask_id: Mapped[str] = mapped_column(String(32), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    author: Mapped[str | None] = mapped_column(String(128))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    summary: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("subtask_id", "fingerprint", name="uq_collect_base_item_sub_fp"),
+    )
+
+
+class CollectFilterRule(Base, IdTimestampMixin):
+    """过滤规则（用户配置）；内置规则在代码层，带 rule_code + version。"""
+
+    __tablename__ = "collect_filter_rule"
+    __snowflake_module__ = SnowflakeModule.COLLECT_FILTER_RULE
+
+    name: Mapped[str] = mapped_column(String(64))
+    rule_code: Mapped[str] = mapped_column(String(32), index=True)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, default=dict)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)

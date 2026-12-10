@@ -99,6 +99,14 @@ class SnowflakeModule(StrEnum):
     JOB_RUN = "8008"       # 队列执行（通用任务事实）
     JOB_EVENT = "8009"     # 执行事件（链路追踪）
 
+    # ---- 90xx 决策辅助模块（采集） ----
+    COLLECT_PLAN = "9006"         # 采集计划
+    COLLECT_SUBTASK = "9007"      # 计划 × 采集器（平台）
+    COLLECT_KEYWORD = "9008"      # run 内关键词步骤
+    COLLECT_RAW_ITEM = "9009"     # 原始抽取行
+    COLLECT_BASE_ITEM = "9010"    # 指纹去重后基底
+    COLLECT_FILTER_RULE = "9011"  # 过滤规则
+
 
 _lock = threading.Lock()
 _last_ms = 0

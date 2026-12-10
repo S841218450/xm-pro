@@ -1,0 +1,221 @@
+"""采集器能力声明与子任务校验。
+
+分工（见[采集链路与 PG 队列](../../../../../docs/决策/2026-12-10-采集链路与PG队列.md)）：
+- **代码侧**声明能力：采集方式、风险档、分页方式、支持的参数、可采字段；
+- **库侧**只存用户选择（`params`/`fields`/`risk_override`）与 `spec_version`；
+- 用户只能把风控**调保守**，不能调激进；关键词数量按采集器类型限额。
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from app.core.error_codes import (
+    COLLECT_COLLECTOR_NOT_FOUND,
+    COLLECT_FIELD_INVALID,
+    COLLECT_PARAM_INVALID,
+    COLLECT_RISK_TOO_AGGRESSIVE,
+)
+from app.core.exceptions import BizError
+
+
+class RiskLevel(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class CollectorType(StrEnum):
+    HTTP_LIST = "http_list"
+    HTTP_SEARCH = "http_search"
+    BROWSER_DETAIL = "browser_detail"
+
+
+class PaginationKind(StrEnum):
+    PAGE = "page"
+    CURSOR = "cursor"
+    NONE = "none"
+
+
+class PacingProfile(BaseModel):
+    """风险档对应的礼貌参数下限/上限（用户只能更保守）。"""
+
+    key_pause_min_seconds: int
+    key_pause_max_seconds: int
+    page_pause_min_seconds: int
+    page_pause_max_seconds: int
+    daily_runs: int
+    daily_items: int
+    cooldown_minutes: int
+    max_concurrency: int
+    max_keywords: int
+
+
+PACING: dict[RiskLevel, PacingProfile] = {
+    RiskLevel.LOW: PacingProfile(
+        key_pause_min_seconds=0,
+        key_pause_max_seconds=2,
+        page_pause_min_seconds=0,
+        page_pause_max_seconds=1,
+        daily_runs=24,
+        daily_items=0,  # 0 = 不限
+        cooldown_minutes=30,
+        max_concurrency=2,
+        max_keywords=10,
+    ),
+    RiskLevel.MEDIUM: PacingProfile(
+        key_pause_min_seconds=15,
+        key_pause_max_seconds=30,
+        page_pause_min_seconds=2,
+        page_pause_max_seconds=5,
+        daily_runs=6,
+        daily_items=500,
+        cooldown_minutes=360,
+        max_concurrency=1,
+        max_keywords=10,
+    ),
+    RiskLevel.HIGH: PacingProfile(
+        key_pause_min_seconds=120,
+        key_pause_max_seconds=420,
+        page_pause_min_seconds=5,
+        page_pause_max_seconds=15,
+        daily_runs=2,
+        daily_items=200,
+        cooldown_minutes=2880,
+        max_concurrency=1,
+        max_keywords=3,
+    ),
+}
+
+
+class CollectorSpec(BaseModel):
+    """采集器声明：新增平台 = 加一个 spec + 解析器，不改库结构。"""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    code: str
+    name: str
+    collector_type: CollectorType
+    risk_level: RiskLevel
+    pagination_kind: PaginationKind
+    params_schema: type[BaseModel]
+    available_fields: list[str]
+    required_fields: list[str]
+    default_params: dict[str, object] = Field(default_factory=dict)
+    parser_key: str
+    notes: str = ""
+    enabled: bool = True
+
+
+class SubTaskConfig(BaseModel):
+    """校验通过后的子任务配置（可直接落 `collect_subtask`）。"""
+
+    collector_code: str
+    collector_type: CollectorType
+    risk_level: RiskLevel
+    params: dict[str, object]
+    fields: list[str]
+    pacing: PacingProfile
+    daily_item_cap: int
+    spec_version: str
+
+
+def pacing_for(spec: CollectorSpec) -> PacingProfile:
+    return PACING[spec.risk_level]
+
+
+def _validate_params(spec: CollectorSpec, params: dict[str, object]) -> dict[str, object]:
+    try:
+        parsed = spec.params_schema.model_validate(params)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        location = ".".join(str(part) for part in first["loc"]) or "(根)"
+        raise BizError(
+            COLLECT_PARAM_INVALID, f"采集参数不合法：{location} {first['msg']}"
+        ) from exc
+    return parsed.model_dump()
+
+
+def _validate_fields(spec: CollectorSpec, fields: list[str]) -> list[str]:
+    if not fields:
+        raise BizError(COLLECT_FIELD_INVALID, "至少要选择一个采集字段")
+    unknown = sorted(set(fields) - set(spec.available_fields))
+    if unknown:
+        raise BizError(COLLECT_FIELD_INVALID, f"该采集器不支持这些字段：{'、'.join(unknown)}")
+    missing = sorted(set(spec.required_fields) - set(fields))
+    if missing:
+        raise BizError(
+            COLLECT_FIELD_INVALID, f"缺少必需字段：{'、'.join(missing)}（否则无法入基底表）"
+        )
+    return fields
+
+
+def _validate_risk_override(
+    pacing: PacingProfile, override: dict[str, object] | None
+) -> None:
+    """只允许更保守：停顿调大、每日次数/条目调小。"""
+    if not override:
+        return
+    floor_keys = ("key_pause_min_seconds", "page_pause_min_seconds", "daily_runs", "daily_items")
+    for key, value in override.items():
+        if key not in floor_keys:
+            raise BizError(COLLECT_RISK_TOO_AGGRESSIVE, f"不支持覆盖该风控项：{key}")
+        if not isinstance(value, int):
+            raise BizError(COLLECT_RISK_TOO_AGGRESSIVE, f"风控项 {key} 必须是整数")
+        base = getattr(pacing, key)
+        more_conservative = value >= base if key.endswith("_seconds") else value <= base
+        if not more_conservative:
+            raise BizError(
+                COLLECT_RISK_TOO_AGGRESSIVE,
+                f"风控只能调保守：{key} 默认 {base}，不允许设为 {value}",
+            )
+
+
+def validate_subtask(
+    *,
+    collector_code: str,
+    params: dict[str, object] | None,
+    fields: list[str],
+    keywords: list[str],
+    risk_override: dict[str, object] | None = None,
+    daily_item_cap: int | None = None,
+) -> SubTaskConfig:
+    """把用户输入校验成可落库的配置；不合法一律抛 BizError（20xx）。"""
+    from .registry import get_collector
+
+    spec = get_collector(collector_code)
+    if spec is None or not spec.enabled:
+        raise BizError(COLLECT_COLLECTOR_NOT_FOUND, f"采集器不存在或已停用：{collector_code}")
+
+    pacing = pacing_for(spec)
+    validated_params = _validate_params(spec, params or spec.default_params)
+    validated_fields = _validate_fields(spec, fields)
+    _validate_risk_override(pacing, risk_override)
+
+    if not keywords:
+        raise BizError(COLLECT_PARAM_INVALID, "至少填一个关键词")
+    if len(keywords) > pacing.max_keywords:
+        raise BizError(
+            COLLECT_PARAM_INVALID,
+            f"{spec.name} 最多 {pacing.max_keywords} 个关键词（当前 {len(keywords)}）",
+        )
+
+    cap = daily_item_cap if daily_item_cap is not None else pacing.daily_items
+    if pacing.daily_items and cap > pacing.daily_items:
+        raise BizError(
+            COLLECT_RISK_TOO_AGGRESSIVE,
+            f"{spec.name} 每日条目上限不能超过 {pacing.daily_items}（当前 {cap}）",
+        )
+
+    return SubTaskConfig(
+        collector_code=spec.code,
+        collector_type=spec.collector_type,
+        risk_level=spec.risk_level,
+        params=validated_params,
+        fields=validated_fields,
+        pacing=pacing,
+        daily_item_cap=cap,
+        spec_version="1",
+    )

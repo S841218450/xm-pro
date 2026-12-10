@@ -19,6 +19,12 @@ AUTH_TOKEN_INVALID = 1102  # 令牌缺失/无效/已过期（HTTP 401）
 AUTH_FORBIDDEN = 1103  # 权限不足（HTTP 403）
 AUTH_USER_DISABLED = 1104  # 账号已禁用
 
+# ---- 20xx 决策辅助 / 采集 ----
+COLLECT_COLLECTOR_NOT_FOUND = 2001  # 采集器不存在或已停用
+COLLECT_PARAM_INVALID = 2002  # 采集参数不合法（含关键词数量超限）
+COLLECT_FIELD_INVALID = 2003  # 采集字段不合法或缺少必需字段
+COLLECT_RISK_TOO_AGGRESSIVE = 2004  # 风险档只允许比默认更保守
+
 # ---- 12xx 主数据 ----
 MD_NOT_FOUND = 1201  # 目标不存在（含软删后）
 MD_NAME_EXISTS = 1202  # 同类目下名称重复
