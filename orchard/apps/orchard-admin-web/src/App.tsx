@@ -14,6 +14,7 @@ import { VarietyListPage } from "@/features/masterdata/varieties/VarietyListPage
 import { CollectMonitorPage } from "@/features/dashboards/collect/CollectMonitorPage";
 import { MarketDashboardPage } from "@/features/dashboards/market/MarketDashboardPage";
 import { ProductionDashboardPage } from "@/features/dashboards/ProductionDashboardPage";
+import { CollectPlansPage } from "@/features/insight/collect-plans/CollectPlansPage";
 import { PolicyNewsPage } from "@/features/insight/policy-news/PolicyNewsPage";
 import { PriceTrendPage } from "@/features/insight/PriceTrendPage";
 import { AiConfigPage } from "@/features/sysadmin/ai-config/AiConfigPage";
@@ -45,6 +46,7 @@ export default function App() {
           {/* ② 市场洞察 */}
           <Route path="/insight/prices" element={<PriceTrendPage />} />
           <Route path="/insight/policy-news" element={<PolicyNewsPage />} />
+          <Route path="/insight/collect-plans" element={<CollectPlansPage />} />
           {/* ③ AI 助手 */}
           <Route path="/assistant" element={<AssistantPage />} />
           {/* ④ 数据展示 */}

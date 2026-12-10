@@ -10,6 +10,7 @@ import {
   Leaf,
   LogOut,
   PanelLeft,
+  Radar,
   Search,
   Send,
   Sprout,
@@ -75,6 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: "/insight/prices", label: "价格趋势", icon: TrendingUp },
       { key: "/insight/policy-news", label: "政策资讯", icon: FileText },
+      { key: "/insight/collect-plans", label: "采集计划", icon: Radar },
     ],
   },
   {

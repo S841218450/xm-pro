@@ -1,0 +1,235 @@
+@use "@/assets/styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.hint {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding-bottom: $space-2;
+    border-bottom: 1px solid $color-border;
+    color: $color-text;
+    font-size: $font-size-title;
+    font-weight: 600;
+  }
+
+  &__extra {
+    margin-left: auto;
+    font-weight: 400;
+  }
+}
+
+.row {
+  display: flex;
+  gap: $space-3;
+}
+
+.col {
+  flex: 1;
+  min-width: 0;
+}
+
+.subtask {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3;
+  border: 1px solid $color-border;
+  border-radius: $radius-card;
+  background: $color-bg-page;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  &__title {
+    color: $color-text;
+    font-size: $font-size-base;
+    font-weight: 600;
+  }
+
+  &__push {
+    flex: 1;
+  }
+
+  &__pacing {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__notes {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__field {
+    display: flex;
+    gap: $space-3;
+  }
+
+  &__label {
+    flex: 0 0 96px;
+    padding-top: $space-1;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__control {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+  }
+
+  &__empty {
+    padding: $space-4;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+}
+
+.required {
+  margin-left: 2px;
+  color: $color-red;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-3;
+}
+
+.statCell {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  padding: $space-3;
+  border: 1px solid $color-border;
+  border-radius: $radius-card;
+  background: $color-bg-page;
+
+  &__label {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__value {
+    color: $color-text;
+    font-size: $font-size-title;
+    font-weight: 600;
+  }
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  &__item {
+    display: flex;
+    gap: $space-3;
+    padding: $space-2 0;
+    border-bottom: 1px dashed $color-border;
+  }
+
+  &__seq {
+    flex: 0 0 44px;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  &__stage {
+    color: $color-text;
+    font-size: $font-size-base;
+  }
+
+  &__msg {
+    color: $color-text;
+    font-size: $font-size-base;
+    word-break: break-word;
+  }
+
+  &__payload {
+    margin: 0;
+    padding: $space-2;
+    border-radius: $radius-base;
+    background: $color-bg-page;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  &__time {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-bottom: $space-3;
+}
+
+.runMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-3;
+  padding: $space-3;
+  border: 1px solid $color-border;
+  border-radius: $radius-card;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+}
