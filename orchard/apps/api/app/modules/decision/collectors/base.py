@@ -8,7 +8,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -219,3 +221,34 @@ def validate_subtask(
         daily_item_cap=cap,
         spec_version="1",
     )
+
+
+@dataclass(frozen=True)
+class FetchTarget:
+    """一次抓取目标：公共流程按它发请求，采集器只负责"抓什么"。"""
+
+    url: str
+    method: str = "GET"
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+class Collector(Protocol):
+    """采集器实现契约（窄接口）。
+
+    公共流程负责：run 生命周期、关键词顺序、限速停顿、重试退避、埋点、
+    指纹、去重、过滤、统计；采集器只负责下列三件事。
+    """
+
+    spec: CollectorSpec
+
+    async def build_targets(
+        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+    ) -> list[FetchTarget]:
+        """给出「第 page_cursor 页 / 该关键词」要抓的 URL 列表。"""
+        ...
+
+    def has_next(
+        self, *, page_cursor: int, page_item_count: int, new_item_count: int
+    ) -> bool:
+        """本轮之后是否继续翻页（空页、重复率过高、到上限都由流程另行判断）。"""
+        ...

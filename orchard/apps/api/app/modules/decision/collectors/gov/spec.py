@@ -1,0 +1,29 @@
+"""广西涉农政务站群：同一 CMS（TRS）的自治区/市/区县三级站点。"""
+
+from pydantic import BaseModel, Field
+
+from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+
+
+class GovParams(BaseModel):
+    """政务站群：同 CMS 多站点列表，加 `sites` 即可扩站，不需写新采集器。"""
+
+    model_config = {"extra": "forbid"}
+
+    sites: list[str] = Field(min_length=1, max_length=20, description="站点域名或栏目 URL")
+    page_size: int = Field(default=20, ge=10, le=50)
+
+
+SPEC = CollectorSpec(
+    code="gx_gov",
+    name="广西涉农政务站群",
+    collector_type=CollectorType.HTTP_LIST,
+    risk_level=RiskLevel.LOW,
+    pagination_kind=PaginationKind.PAGE,
+    params_schema=GovParams,
+    available_fields=["title", "publish_time", "source_name", "summary", "source_url"],
+    required_fields=["title", "source_url"],
+    default_params={"sites": ["http://nynct.gxzf.gov.cn"], "page_size": 20},
+    parser_key="gov_trs",
+    notes="TRS 纯静态，一个通用解析器覆盖；只存摘要不存原文",
+)

@@ -1,5 +1,8 @@
 """采集器能力声明测试：注册、参数/字段校验、风控只能调保守、关键词限额。"""
 
+import importlib
+from pathlib import Path
+
 import pytest
 
 from app.core.error_codes import (
@@ -14,6 +17,22 @@ from app.modules.decision.collectors import get_collector, list_collectors, vali
 
 def _code(exc_info: pytest.ExceptionInfo[BizError]) -> int:
     return exc_info.value.code
+
+
+def test_each_collector_owns_a_package() -> None:
+    """一采集器一目录：每个子包里必须有 spec.py，且其 SPEC 已注册。"""
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "decision" / "collectors"
+    packages = sorted(
+        p.name
+        for p in root.iterdir()
+        if p.is_dir() and not p.name.startswith("__") and (p / "spec.py").is_file()
+    )
+
+    assert packages == ["gov", "hui_nong", "jd", "pfsc", "weather"]
+    specs = {spec.code for spec in list_collectors(enabled_only=False)}
+    for name in packages:
+        module = importlib.import_module(f"app.modules.decision.collectors.{name}.spec")
+        assert module.SPEC.code in specs
 
 
 def test_enabled_collectors_registered() -> None:

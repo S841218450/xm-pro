@@ -2,8 +2,10 @@
 
 from .base import (
     PACING,
+    Collector,
     CollectorSpec,
     CollectorType,
+    FetchTarget,
     PacingProfile,
     PaginationKind,
     RiskLevel,
@@ -11,19 +13,29 @@ from .base import (
     pacing_for,
     validate_subtask,
 )
-from .registry import get_collector, list_collectors, register
+from .registry import (
+    get_collector,
+    get_collector_impl,
+    list_collectors,
+    register,
+    register_impl,
+)
 
 __all__ = [
     "PACING",
+    "Collector",
     "CollectorSpec",
+    "FetchTarget",
     "CollectorType",
     "PacingProfile",
     "PaginationKind",
     "RiskLevel",
     "SubTaskConfig",
     "get_collector",
+    "get_collector_impl",
     "list_collectors",
     "pacing_for",
     "register",
+    "register_impl",
     "validate_subtask",
 ]

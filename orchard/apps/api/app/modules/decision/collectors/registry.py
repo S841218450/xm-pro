@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from .base import CollectorSpec
+from .base import Collector, CollectorSpec
 
 _REGISTRY: dict[str, CollectorSpec] = {}
+_IMPLS: dict[str, Collector] = {}
 
 
 def register(spec: CollectorSpec) -> CollectorSpec:
@@ -19,6 +20,20 @@ def get_collector(code: str) -> CollectorSpec | None:
     return _REGISTRY.get(code)
 
 
+def register_impl(collector: Collector) -> Collector:
+    """注册采集器实现（与 spec 分开：能力声明可以先行，实现随批次到位）。"""
+    code = collector.spec.code
+    if code in _IMPLS:
+        raise RuntimeError(f"采集器实现重复注册：{code}")
+    _IMPLS[code] = collector
+    return collector
+
+
+def get_collector_impl(code: str) -> Collector | None:
+    _ensure_loaded()
+    return _IMPLS.get(code)
+
+
 def list_collectors(*, enabled_only: bool = True) -> list[CollectorSpec]:
     _ensure_loaded()
     specs = sorted(_REGISTRY.values(), key=lambda s: s.code)
@@ -26,7 +41,7 @@ def list_collectors(*, enabled_only: bool = True) -> list[CollectorSpec]:
 
 
 def _ensure_loaded() -> None:
-    """惰性加载内置采集器（避免 import 期副作用与循环依赖）。"""
+    """惰性加载各采集器包（一采集器一目录，导入即注册 spec）。"""
     if _REGISTRY:
         return
-    from . import builtin  # noqa: F401  导入即注册
+    from . import gov, hui_nong, jd, pfsc, weather  # noqa: F401

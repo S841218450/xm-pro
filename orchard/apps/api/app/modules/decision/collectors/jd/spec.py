@@ -1,0 +1,26 @@
+"""京东商品详情：已知 URL 低频渲染，仅用于农资价格兜底。"""
+
+from pydantic import BaseModel, Field
+
+from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+
+
+class JdDetailParams(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    goods_ids: list[str] = Field(min_length=1, max_length=50)
+
+
+SPEC = CollectorSpec(
+    code="jd_detail",
+    name="京东商品详情（浏览器兜底）",
+    collector_type=CollectorType.BROWSER_DETAIL,
+    risk_level=RiskLevel.HIGH,
+    pagination_kind=PaginationKind.NONE,
+    params_schema=JdDetailParams,
+    available_fields=["goods_name", "spec", "price", "sample_at", "source_url"],
+    required_fields=["goods_name", "price", "sample_at", "source_url"],
+    default_params={"goods_ids": []},
+    parser_key="jd_detail",
+    notes="不逆向签名、不绕验证码",
+)
