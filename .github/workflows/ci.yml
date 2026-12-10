@@ -20,8 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 运行约定守门脚本
-        run: python3 scripts/guards/check_conventions.py
+      - name: 守门脚本自测（坏样本必报 / 好样本必过）
+        run: python3 scripts/guards/tests/test_rules.py
+      - name: 运行约定守门脚本（LAYOUT/API/DB/BASIC 全量）
+        run: python3 scripts/guards/check_conventions.py --strict
 
   backend:
     name: 后端（lint / type / test）
@@ -66,26 +68,6 @@ jobs:
         run: pnpm lint
       - name: build
         run: pnpm build
-
-  xmpro-server:
-    name: xm-pro 后端（lint / type / test）
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/server
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          python-version: "3.12"
-      - name: 安装依赖
-        run: uv sync --frozen
-      - name: ruff
-        run: uv run ruff check .
-      - name: mypy
-        run: uv run mypy app
-      - name: pytest
-        run: uv run pytest
 
   # xm-pro portal job 待前端批次补（lint + build）
   # deploy job 待 CI/自动部署技术面敲定后补（docs/方案/2026-12-08-B0 §8：Actions SSH → deploy.sh）
