@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     session_cookie_path: str = "/api"
     session_cookie_secure: bool = False
     session_key_prefix: str = "orchard:session:"
+    # 幂等键：只缓存首次成功的 JSON 响应，默认 24 小时
+    idempotency_key_prefix: str = "orchard:idem:"
+    idempotency_ttl_seconds: int = 24 * 3600
 
     @property
     def allowed_origins(self) -> list[str]:
