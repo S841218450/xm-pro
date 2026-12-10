@@ -25,6 +25,7 @@ from app.main import app
 from app.modules.auth import security
 from app.modules.auth.models import Role, SysUser
 from app.modules.auth.security import hash_password
+from app.modules.decision.cooldown import InMemoryCooldownStore, get_cooldown_store
 
 TEST_PASSWORD = "Passw0rd!2026"
 
@@ -63,6 +64,8 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
     app.dependency_overrides[get_session_store] = lambda: store
     # 幂等存储同样用内存实现，测试不依赖 Redis
     app.state.idempotency_store = InMemoryIdempotencyStore()
+    # 平台冷却同样用内存实现，测试不依赖 Redis
+    app.dependency_overrides[get_cooldown_store] = lambda: InMemoryCooldownStore()
 
     async with factory() as session:
         roles = {

@@ -24,6 +24,9 @@ COLLECT_COLLECTOR_NOT_FOUND = 2001  # 采集器不存在或已停用
 COLLECT_PARAM_INVALID = 2002  # 采集参数不合法（含关键词数量超限）
 COLLECT_FIELD_INVALID = 2003  # 采集字段不合法或缺少必需字段
 COLLECT_RISK_TOO_AGGRESSIVE = 2004  # 风险档只允许比默认更保守
+DECISION_PLAN_NOT_FOUND = 2005  # 采集计划不存在
+DECISION_RUN_NOT_FOUND = 2006  # 执行记录不存在
+DECISION_COOLDOWN_ACTIVE = 2007  # 平台冷却中，本轮不入队
 
 # ---- 12xx 主数据 ----
 MD_NOT_FOUND = 1201  # 目标不存在（含软删后）

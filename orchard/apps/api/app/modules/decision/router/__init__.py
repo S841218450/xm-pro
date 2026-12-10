@@ -1,0 +1,14 @@
+"""采集模块路由聚合：plans / collectors / runs。"""
+
+from fastapi import APIRouter
+
+from .collectors import router as collectors_router
+from .plans import router as plans_router
+from .runs import router as runs_router
+
+router = APIRouter(prefix="/admin/decision", tags=["decision"])
+router.include_router(plans_router)
+router.include_router(collectors_router)
+router.include_router(runs_router)
+
+__all__ = ["router"]

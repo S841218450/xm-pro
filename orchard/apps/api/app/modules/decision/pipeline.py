@@ -100,6 +100,7 @@ async def execute_run(
     stats: dict[str, Any] = {
         "fetched": 0,
         "new": 0,
+        "duplicate": 0,
         "filtered": 0,
         "persisted": 0,
         "terminated_by": "completed",
@@ -219,11 +220,12 @@ async def _run_pages(
                 )
             )
 
+        label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
         await queue.add_event(
             session,
             run.id,
             "fetch_page",
-            f"「{keyword_row.keyword}」第 {keyword_row.page_cursor} 页：{len(items)} 条",
+            f"{label} 第 {keyword_row.page_cursor} 页：{len(items)} 条",
             payload={
                 "keyword": keyword_row.keyword,
                 "page": keyword_row.page_cursor,
@@ -233,7 +235,7 @@ async def _run_pages(
         if not items:
             return "empty_page"
 
-        new_count, filtered_count = await _persist_items(
+        new_count, filtered_count, duplicate_count = await _persist_items(
             session=session,
             run=run,
             subtask=subtask,
@@ -245,6 +247,7 @@ async def _run_pages(
         )
         stats["fetched"] += len(items)
         stats["new"] += new_count
+        stats["duplicate"] += duplicate_count
         stats["filtered"] += filtered_count
         stats["persisted"] += new_count
         keyword_row.fetched_count += len(items)
@@ -255,7 +258,9 @@ async def _run_pages(
             return "daily_cap"
         if keyword_row.page_cursor > subtask.max_pages_per_keyword:
             return "max_pages"
-        repeat_ratio = (len(items) - new_count) * 100 // max(len(items), 1)
+        # 重复率只看「指纹已存在」的条数：被关键词/规则过滤掉的不算重复，
+        # 否则一个关键词不命中的页面会让翻页立刻停在第 1 页。
+        repeat_ratio = duplicate_count * 100 // max(len(items), 1)
         if repeat_ratio >= subtask.stop_on_repeat_ratio:
             return "repeat_ratio"
         if not collector.has_next(
@@ -278,14 +283,17 @@ async def _persist_items(
     items: list[ParsedItem],
     now: datetime,
     match_keywords: list[str] | None = None,
-) -> tuple[int, int]:
+) -> tuple[int, int, int]:
     """落 raw + 过滤 + 去重入基底；返回 (新增数, 被过滤数)。
 
     `match_keywords` 非空时（列表型采集器），标题/摘要不含任一关键词的条目
     记为 `keyword_miss` 过滤，避免把整站无关公告灌进基底。
+
+    返回 (新增, 被过滤, 重复)；重复只统计指纹已在基底里的条目。
     """
     new_count = 0
     filtered_count = 0
+    duplicate_count = 0
     for item in items:
         fingerprint = fingerprint_for(
             source_url=item.source_url,
@@ -328,8 +336,10 @@ async def _persist_items(
             continue  # 价格按时序入库，不进基底
         if await _upsert_base(session, subtask, item, fingerprint, now):
             new_count += 1
+        else:
+            duplicate_count += 1
     await session.flush()
-    return new_count, filtered_count
+    return new_count, filtered_count, duplicate_count
 
 
 async def _upsert_base(

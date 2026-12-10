@@ -9,5 +9,9 @@
 MASTERDATA_READ = "masterdata:read"
 MASTERDATA_WRITE = "masterdata:write"
 
+# decision：采集计划 / 执行记录 / 采集器能力
+DECISION_READ = "decision:read"
+DECISION_WRITE = "decision:write"
+
 # 通配权限（仅 super_admin 角色持有）
 ALL_PERMISSIONS = "*"

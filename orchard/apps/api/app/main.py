@@ -13,6 +13,7 @@ from app.core.redis import close_redis
 from app.core.routing import CommitOnSuccessRoute
 from app.db.engine import engine_lifespan
 from app.modules.auth.router import router as auth_router
+from app.modules.decision.router import router as decision_router
 from app.modules.masterdata.router import router as masterdata_router
 from app.routers.health import router as health_router
 
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(auth_router, prefix=settings.api_prefix)
     app.include_router(masterdata_router, prefix=settings.api_prefix)
+    app.include_router(decision_router, prefix=settings.api_prefix)
     return app
 
 
