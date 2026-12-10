@@ -5,7 +5,7 @@ orchard 是共享主机上的**租户之一**：边缘由 1Panel nginx 承担，
 ## 计划结构（待建）
 
 ```text
-api         # FastAPI，容器内 8000，发布到宿主 127.0.0.1:8100
+api         # FastAPI + Node（采集解析桥），容器内 8000，发布到宿主 127.0.0.1:8100
 worker      # ARQ + APScheduler，无端口
 scheduler   # 视内存决定是否独立（内存紧张时并入 worker）
 # 以下是主机的（1Panel 管理），不是 orchard 的：
@@ -42,6 +42,7 @@ location /orchard/ {
 }
 ```
 
+- **镜像需装 Node ≥ 20**：`packages/extractor/run_parser.mjs` 由 Python 子进程调用，缺失会抛 `ParserUnavailable`。
 - 前端按子路径构建：`base: "/orchard/"`、`basename="/orchard"`、`VITE_API_BASE="/orchard/api"`。
 - api 只绑宿主回环，不暴露公网；TLS 由 1Panel 统一签发。
 - 域名就绪后绑定域名 + 强制 HTTPS，只改 nginx 与 cookie `Secure` 开关。
