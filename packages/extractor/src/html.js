@@ -24,9 +24,10 @@ export function absoluteUrl(href, base) {
   }
 }
 
-/** 在文本块里找第一个日期（支持 2026-12-10 / 2026年12月10日 / 2026/12/10）。 */
+/** 在文本块里找第一个日期（支持 2026-12-10 / 2026.12.08 / 2026年12月10日 / 2026/12/10）。 */
 export function findDate(text) {
-  const m = text.match(/(\d{4})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})/);
+  // 真实 TRS 站群用点号分隔（2026.12.08），最初实现漏了这种写法
+  const m = text.match(/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
   if (!m) return null;
   const [, y, mo, d] = m;
   const iso = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));

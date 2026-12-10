@@ -316,6 +316,7 @@ async def test_list_collector_fetches_once_per_page_and_filters_keywords(
     assert stats["fetched"] == 2
     assert stats["persisted"] == 1
     assert stats["filtered"] == 1
+    assert stats["terminated_by"] == "empty_page"  # 关键词未命中不算重复，不能提前停页
     assert len(collector.requests) == 2  # 两页各一次，与关键词个数无关
     tags = set((await session.scalars(select(CollectRawItem.filtered_by))).all())
     assert tags == {"keyword_miss@1", None}
@@ -338,3 +339,25 @@ async def test_list_cursor_is_single_pseudo_keyword(session: AsyncSession) -> No
         (await session.scalars(select(CollectKeyword).where(CollectKeyword.run_id == run.id))).all()
     )
     assert [row.keyword for row in rows] == ["*"]
+
+
+async def test_keyword_miss_does_not_trigger_repeat_ratio(session: AsyncSession) -> None:
+    """列表型：整页都没命中关键词时，不能因为「非新增」就停止翻页。"""
+    spec = get_collector("gx_gov")
+    assert spec is not None
+    subtask = await _subtask(session, spec=spec, keywords=["补贴"], max_pages=3)
+    run = await _run(session, subtask)
+    collector = FakeCollector(spec)
+    pages = {
+        "*": [
+            [_item("关于开展冬季病虫害统防统治的通知", "http://g/1")],
+            [_item("关于耕地地力保护补贴的通知", "http://g/2")],
+            [],
+        ]
+    }
+
+    stats = await _execute(session, run, subtask, collector, pages)
+
+    assert stats["duplicate"] == 0
+    assert stats["persisted"] == 1  # 第 2 页才命中关键词
+    assert len(collector.requests) == 3

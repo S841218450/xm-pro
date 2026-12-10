@@ -25,18 +25,20 @@ def test_runner_path_resolves() -> None:
 
 @needs_node
 async def test_gov_trs_golden() -> None:
-    """固定样本 → 3 条（无链接的 li 被丢弃，相对链接补全，中文日期解析）。"""
+    """固定样本 → 4 条（无链接的 li 被丢弃，相对链接补全，中文与点号日期都能解析）。"""
     html = FIXTURE.read_text(encoding="utf-8")
 
     items = await NodeParser().parse(parser_key="gov_trs", html=html, url=PAGE_URL)
 
-    assert len(items) == 3
+    assert len(items) == 4
     first = items[0]
     assert first.title == "关于做好2027年耕地地力保护补贴工作的通知"
     assert first.source_url.endswith("/zwgk/tzgg/t20261210_12345.shtml")
     assert first.source_name == "nynct.gxzf.gov.cn"
     assert first.published_at is not None and first.published_at.year == 2026
     assert items[2].published_at is not None and items[2].published_at.month == 11
+    # 真实 TRS 用点号分隔日期（2026.12.08），回归覆盖
+    assert items[3].published_at is not None and items[3].published_at.day == 8
 
 
 @needs_node
