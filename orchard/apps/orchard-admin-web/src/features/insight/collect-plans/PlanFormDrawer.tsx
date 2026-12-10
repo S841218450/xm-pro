@@ -320,6 +320,7 @@ export function PlanFormDrawer({
   }
 
   function buildPayload(values: PlanBaseValues): PlanIn {
+    const remark = (values.remark ?? "").trim();
     return {
       name: values.name.trim(),
       mode: values.mode,
@@ -328,7 +329,7 @@ export function PlanFormDrawer({
       window_from: values.window_from,
       window_to: values.window_to,
       skip_probability: values.skip_probability,
-      remark: values.remark.trim() === "" ? undefined : values.remark.trim(),
+      remark: remark === "" ? undefined : remark,
       subtasks: drafts.map((draft) => ({
         collector_code: draft.collector_code,
         keywords: draft.keywords,
@@ -374,7 +375,18 @@ export function PlanFormDrawer({
             <Form.Item
               field="name"
               label="计划名称"
-              rules={[{ required: true, message: "请输入计划名称" }]}
+              rules={[
+                { required: true, message: "请输入计划名称" },
+                {
+                  validator: (value, callback) => {
+                    if (typeof value === "string" && value.trim() !== "") {
+                      callback();
+                      return;
+                    }
+                    if (value !== undefined) callback("计划名称不能为空");
+                  },
+                },
+              ]}
             >
               <Input placeholder="如：政务站群政策周巡检" maxLength={64} showWordLimit />
             </Form.Item>
@@ -433,6 +445,7 @@ export function PlanFormDrawer({
               子任务
               <span className={styles.section__extra}>
                 <Select
+                  key={drafts.length}
                   placeholder="选择采集器添加"
                   value={undefined}
                   disabled={collectorsLoading}
@@ -446,6 +459,9 @@ export function PlanFormDrawer({
               </span>
             </div>
             {collectorsLoading && <div className={styles.hint}>采集器能力加载中…</div>}
+            {!collectorsLoading && addable.length === 0 && (
+              <div className={styles.hint}>可用采集器已全部添加，保存后可继续新增计划</div>
+            )}
             {drafts.length === 0 && (
               <div className={styles.subtask__empty}>还没有子任务，先选择采集器</div>
             )}

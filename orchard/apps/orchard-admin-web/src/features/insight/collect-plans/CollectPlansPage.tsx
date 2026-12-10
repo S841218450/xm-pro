@@ -338,6 +338,7 @@ export function CollectPlansPage() {
                 }}
               />
               <Select
+                placeholder="全部状态"
                 style={{ width: 130 }}
                 value={runStatus}
                 options={RUN_STATUS_OPTIONS}
