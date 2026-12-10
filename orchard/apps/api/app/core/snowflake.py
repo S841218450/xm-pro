@@ -96,6 +96,8 @@ class SnowflakeModule(StrEnum):
     AUDIT_LOG = "8003"     # 审计日志
     FILE_ASSET = "8004"    # 文件资产
     NOTIFICATION = "8005"  # 通知
+    JOB_RUN = "8008"       # 队列执行（通用任务事实）
+    JOB_EVENT = "8009"     # 执行事件（链路追踪）
 
 
 _lock = threading.Lock()
