@@ -1,49 +1,59 @@
-"""ARQ worker：default 队列的进程入口（含自己的 DB/Redis/调度器生命周期）。
+"""worker 进程入口：PG 队列消费循环 + 调度器 + 进程生命周期。
 
-队列口径：default（并发 2）+ APScheduler 同进程只入队不执行；
-业务任务接入后在 functions 注册，并在 startup 里复用本进程的会话工厂。
+启动顺序：日志 → 调度器（只入队）→ 消费循环；退出顺序：停调度器 → 关 Redis → 关连接池。
 """
 
-from typing import Any
+from __future__ import annotations
 
-from arq.connections import RedisSettings
+import asyncio
+import os
+
 from loguru import logger
 
 from app.core.config import settings
+from app.core.logging import setup_logging
 from app.core.redis import close_redis
 from app.db.engine import engine
 from app.db.session import session_factory
+from app.modules.decision.cooldown import get_cooldown_store
+from app.modules.decision.execution.http_fetcher import HttpxFetcher
+from app.modules.decision.execution.js_parser import NodeParser
+from app.modules.decision.jobs import COLLECT_TYPE, CollectDeps, make_collect_handler
 from app.scheduler import reload_schedule, shutdown_scheduler, start_scheduler
+from app.worker.consumer import ConsumerConfig, JobConsumer
+
+WORKER_ID = os.environ.get("ORCHARD_WORKER_ID", "worker-1")
 
 
-async def startup(ctx: dict[str, Any]) -> None:
-    """worker 启动：调度器 + 会话工厂进 ctx（任务函数不要自己建连接）。"""
+def build_consumer() -> JobConsumer:
+    """装配真实依赖：httpx 抓取 + Node 解析 + Redis 冷却。"""
+    deps = CollectDeps(
+        fetcher=HttpxFetcher(),
+        parser=NodeParser(),
+        sleep=asyncio.sleep,
+        cooldown=get_cooldown_store(),
+    )
+    config = ConsumerConfig(worker_id=WORKER_ID, max_concurrent=2)
+    return JobConsumer(
+        session_factory=session_factory,
+        config=config,
+        handlers={COLLECT_TYPE: make_collect_handler(session_factory, deps)},
+    )
+
+
+async def main() -> None:
+    setup_logging(level=settings.log_level, log_to_file=settings.log_to_file)
     start_scheduler()
     await reload_schedule()
-    ctx["session_factory"] = session_factory
-    logger.bind(component="worker").info("worker 已启动")
+    logger.bind(component="worker").info("worker 启动 id={}", WORKER_ID)
+    try:
+        await build_consumer().run_forever()
+    finally:
+        shutdown_scheduler()
+        await close_redis()
+        await engine.dispose()
+        logger.bind(component="worker").info("worker 已退出")
 
 
-async def shutdown(ctx: dict[str, Any]) -> None:
-    """worker 退出：停调度器、释放 Redis 连接池与数据库连接。"""
-    shutdown_scheduler()
-    await close_redis()
-    await engine.dispose()
-    logger.bind(component="worker").info("worker 已停止")
-
-
-async def noop(ctx: dict[str, Any]) -> None:
-    """占位任务：用于验证队列链路可用。"""
-    return None
-
-
-class WorkerSettings:
-    """ARQ 配置：队列并发 2、超时 300 秒、结果保留 1 小时。"""
-
-    functions = [noop]
-    on_startup = startup
-    on_shutdown = shutdown
-    redis_settings = RedisSettings.from_dsn(settings.redis_url)
-    max_jobs = 2
-    job_timeout = 300
-    keep_result = 3600
+if __name__ == "__main__":
+    asyncio.run(main())
