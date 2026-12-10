@@ -45,11 +45,13 @@ class SnowflakeIdMixin:
 
     # 时间戳：Python 侧默认值（UTC）保证 flush 后属性可用、不触发异步懒加载；
     # server_default 仅作 DDL 层兜底（裸 SQL 写入时由库补时间）。
+    # created_at 建索引：列表默认按时间倒序（数据库规范 §5.1，DB-008 要求排序列有索引）。
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=utc_now,
         server_default=func.now(),
+        index=True,
         sort_order=999,
     )
     updated_at: Mapped[datetime] = mapped_column(
