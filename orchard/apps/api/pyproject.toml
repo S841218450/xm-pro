@@ -43,6 +43,11 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+# 固定首方包判定：否则从仓库根跑（pre-commit 钩子）与从 apps/api 跑
+# 会得出不同的 import 排序结论，I001 时过时不过。
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
