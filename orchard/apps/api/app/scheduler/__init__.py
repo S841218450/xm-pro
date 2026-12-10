@@ -1,19 +1,49 @@
-"""APScheduler：随 worker 同进程，只入队不执行。
+"""APScheduler：随 worker 同进程，只入队不执行（架构原则：调度不执行业务）。
 
-启动时从表重建定时任务；业务表落地前先留入口。
+生命周期约定（对齐后端规范 1.4：不在模块 import 时做有副作用的全局操作）：
+- 调度器惰性创建，`start_scheduler()` 才真正启动；
+- `reload_schedule()` 从 DB 重建任务，当前无调度表，返回 0 并记日志（不假装成功）；
+- `shutdown_scheduler()` 停表并释放单例。
 """
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from loguru import logger
 
-_scheduler = AsyncIOScheduler()
+_scheduler: AsyncIOScheduler | None = None
+
+
+def get_scheduler() -> AsyncIOScheduler:
+    """取当前进程的调度器（首次调用时创建，不启动）。"""
+    global _scheduler
+    if _scheduler is None:
+        _scheduler = AsyncIOScheduler()
+    return _scheduler
 
 
 def start_scheduler() -> None:
-    """业务定时任务落地后从 DB 构建 job。"""
-    if not _scheduler.running:
-        _scheduler.start()
+    """启动调度器（幂等）。"""
+    scheduler = get_scheduler()
+    if scheduler.running:
+        return
+    scheduler.start()
+    logger.bind(component="scheduler").info("调度器已启动")
 
 
-def reload_schedule() -> None:
-    """表变更后刷新 job；scheduler 无内存依赖状态，重启也能自动重建。"""
-    return None
+def shutdown_scheduler() -> None:
+    """停止调度器并释放单例（worker 退出时调用）。"""
+    global _scheduler
+    if _scheduler is not None and _scheduler.running:
+        _scheduler.shutdown(wait=False)
+        logger.bind(component="scheduler").info("调度器已停止")
+    _scheduler = None
+
+
+async def reload_schedule() -> int:
+    """从 DB 重建定时任务，返回任务数。
+
+    当前还没有需要调度的业务表（M1 起才有），因此恒为 0；等 `work_task`
+    提醒/采集窗口接入时在这里按表构建，不在别处偷偷 add_job。
+    """
+    count = 0
+    logger.bind(component="scheduler").info("调度重建完成，任务数={}", count)
+    return count
