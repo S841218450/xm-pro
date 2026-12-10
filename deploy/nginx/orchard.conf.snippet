@@ -1,0 +1,26 @@
+# orchard nginx 配置片段（追加到 /etc/nginx/conf.d/default.conf 的 server 块内）
+# 前缀 /orchard/api/ 剥离 → FastAPI 内部保持 /api/... 规范路由
+# 口径依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
+# 实施：1Panel/手工编辑 → nginx -t → reload；本文件仅作仓库内追溯
+
+# orchard API（含 SSE 不缓冲）
+# 用 rewrite 剥 /orchard 前缀（决策推荐方式，比 proxy_pass 尾斜杠更显式）
+location ^~ /orchard/api/ {
+    rewrite ^/orchard(/api/.*)$ $1 break;
+    proxy_pass http://127.0.0.1:8100;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}
+
+# orchard admin 静态产物
+location ^~ /orchard/ {
+    alias /home/www/orchard/admin/;
+    index index.html;
+    try_files $uri $uri/ /orchard/index.html;
+}

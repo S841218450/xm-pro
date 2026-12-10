@@ -1,0 +1,59 @@
+# orchard 部署 compose（api + worker）
+# 口径依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
+# 数据层复用主机 1Panel PG/Redis（独立库 + 独立 redis db index），本 compose 不自带。
+
+name: orchard
+
+networks:
+  1panel-network:
+    external: true
+
+services:
+  api:
+    build:
+      context: ../orchard/apps/api
+      dockerfile: ../../deploy/server.Dockerfile
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-api
+    # 只绑回环，由 1Panel nginx 反代 /orchard/api/
+    ports:
+      - "127.0.0.1:8100:8000"
+    env_file: .env
+    environment:
+      - APP_ENV=production
+    networks: [1panel-network]
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; r=u.urlopen('http://127.0.0.1:8000/api/health', timeout=3); exit(0 if r.status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  worker:
+    build:
+      context: ../orchard/apps/api
+      dockerfile: ../../deploy/server.Dockerfile
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-worker
+    command: ["arq", "app.worker.main.WorkerSettings"]
+    env_file: .env
+    environment:
+      - APP_ENV=production
+    networks: [1panel-network]
+    mem_limit: 384m
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "arq --check app.worker.main.WorkerSettings || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging: *logging
