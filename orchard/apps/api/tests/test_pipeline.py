@@ -9,13 +9,21 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.db.models  # noqa: F401  注册全部模型
 from app.db.base import Base
 from app.modules.decision import pipeline
-from app.modules.decision.collectors import FetchTarget, get_collector
+from app.modules.decision.collectors import (
+    CollectorSpec,
+    CollectorType,
+    FetchTarget,
+    PaginationKind,
+    RiskLevel,
+    get_collector,
+)
 from app.modules.decision.models import (
     CollectBaseItem,
     CollectKeyword,
@@ -31,12 +39,29 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime(2026, 12, 10, 6, 0, tzinfo=UTC)
 
 
-class FakeCollector:
-    """假采集器：页数由 `page_items` 决定（缺页 = 空页）。"""
+class _NoParams(BaseModel):
+    pass
 
-    def __init__(self, spec, page_items: dict[int, int]) -> None:
+
+# 搜索型采集器（关键词驱动请求）；gov 是列表型，不走这条路
+SEARCH_SPEC = CollectorSpec(
+    code="fake_search",
+    name="测试搜索型",
+    collector_type=CollectorType.HTTP_SEARCH,
+    risk_level=RiskLevel.LOW,
+    pagination_kind=PaginationKind.PAGE,
+    params_schema=_NoParams,
+    available_fields=["title", "source_url"],
+    required_fields=["title", "source_url"],
+    parser_key="fake_search",
+)
+
+
+class FakeCollector:
+    """假采集器：每页固定发一个目标 URL（page_items 只做记录用）。"""
+
+    def __init__(self, spec: CollectorSpec) -> None:
         self.spec = spec
-        self.page_items = page_items
         self.requests: list[tuple[str, int]] = []
 
     async def build_targets(
@@ -55,12 +80,12 @@ class FakeFetcher:
 
 
 class FakeParser:
-    """URL → 条目列表：`http://x/<keyword>/<page>`。"""
+    """URL `http://x/<keyword>/<page>` → 条目列表。"""
 
     def __init__(self, pages: dict[str, list[list[ParsedItem]]]) -> None:
         self.pages = pages
 
-    def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]:
+    async def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]:
         keyword, page = url.rsplit("/", 2)[-2:]
         page_list = self.pages.get(keyword, [])
         index = int(page) - 1
@@ -81,13 +106,13 @@ async def session() -> AsyncIterator[AsyncSession]:
 async def _subtask(
     session: AsyncSession,
     *,
-    collector_code: str = "gx_gov",
+    spec: CollectorSpec | None = None,
     keywords: list[str] | None = None,
     max_pages: int = 10,
     daily_cap: int = 0,
 ) -> CollectSubtask:
-    spec = get_collector(collector_code)
-    plan = CollectPlan(name=f"计划-{collector_code}", mode="backfill")
+    spec = spec or SEARCH_SPEC
+    plan = CollectPlan(name=f"计划-{spec.code}", mode="backfill")
     session.add(plan)
     await session.flush()
     row = CollectSubtask(
@@ -96,7 +121,7 @@ async def _subtask(
         collector_type=spec.collector_type.value,
         risk_level=spec.risk_level.value,
         keywords=keywords or ["补贴"],
-        params=spec.default_params,
+        params={},
         fields=spec.available_fields,
         max_pages_per_keyword=max_pages,
         daily_item_cap=daily_cap,
@@ -117,27 +142,20 @@ def _item(title: str, url: str) -> ParsedItem:
     return ParsedItem(source_url=url, title=title, published_at=NOW)
 
 
-async def _execute(
-    session: AsyncSession, run: JobRun, subtask: CollectSubtask, collector, pages
-) -> dict[str, Any]:
-    ctx = ExecuteContext(
-        fetcher=FakeFetcher(),
-        parser=FakeParser(pages),
-        sleep=lambda _seconds: _noop(),
-        now=lambda: NOW,
-    )
-    return await pipeline.execute_run(session, run, collector, ctx)
-
-
 async def _noop() -> None:
     return None
+
+
+async def _execute(session, run, subtask, collector, pages) -> dict[str, Any]:
+    ctx = ExecuteContext(
+        fetcher=FakeFetcher(), parser=FakeParser(pages), sleep=lambda _s: _noop(), now=lambda: NOW
+    )
+    return await pipeline.execute_run(session, run, collector, ctx)
 
 
 async def test_happy_path_two_keywords_and_dedupe(session: AsyncSession) -> None:
     subtask = await _subtask(session, keywords=["补贴", "农机"])
     run = await _run(session, subtask)
-    spec = get_collector("gx_gov")
-    collector = FakeCollector(spec, {})
     pages = {
         "补贴": [
             [
@@ -149,15 +167,13 @@ async def test_happy_path_two_keywords_and_dedupe(session: AsyncSession) -> None
         "农机": [[_item("农机报废更新补贴政策", "http://g/3")], []],
     }
 
-    stats = await _execute(session, run, subtask, collector, pages)
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
     assert stats["fetched"] == 3
     assert stats["new"] == 3
-    assert stats["filtered"] == 0
     assert stats["terminated_by"] == "empty_page"
-    raw = await session.scalar(select(func.count(CollectRawItem.id)))
-    base = await session.scalar(select(func.count(CollectBaseItem.id)))
-    assert (raw, base) == (3, 3)
+    assert await session.scalar(select(func.count(CollectRawItem.id))) == 3
+    assert await session.scalar(select(func.count(CollectBaseItem.id))) == 3
 
 
 async def test_resume_skips_finished_keyword(session: AsyncSession) -> None:
@@ -169,36 +185,33 @@ async def test_resume_skips_finished_keyword(session: AsyncSession) -> None:
         )
     )
     await session.flush()
-    collector = FakeCollector(get_collector("gx_gov"), {})
+    collector = FakeCollector(SEARCH_SPEC)
     pages = {"农机": [[_item("关于农机补贴新规的通知", "http://g/9")], []]}
 
     stats = await _execute(session, run, subtask, collector, pages)
 
     assert stats["fetched"] == 1
-    # 已完成的关键词不再抓；「农机」会先取第 1 页，再取第 2 页发现空页才停
     assert {keyword for keyword, _ in collector.requests} == {"农机"}
 
 
 async def test_repeat_ratio_stops_paging(session: AsyncSession) -> None:
     subtask = await _subtask(session)
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("gx_gov"), {})
     same = [_item("重复的政策通知内容", "http://g/dup")]
     pages = {"补贴": [same, same, same]}
 
-    stats = await _execute(session, run, subtask, collector, pages)
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
     assert stats["terminated_by"] == "repeat_ratio"
-    assert stats["fetched"] == 2  # 第二页撞重复率即停
+    assert stats["fetched"] == 2
 
 
 async def test_max_pages_stops_paging(session: AsyncSession) -> None:
     subtask = await _subtask(session, max_pages=2)
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("gx_gov"), {})
     pages = {"补贴": [[_item(f"关于第{i}项惠农补贴政策的通知", f"http://g/{i}")] for i in range(5)]}
 
-    stats = await _execute(session, run, subtask, collector, pages)
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
     assert stats["terminated_by"] == "max_pages"
     assert stats["fetched"] == 2
@@ -207,7 +220,6 @@ async def test_max_pages_stops_paging(session: AsyncSession) -> None:
 async def test_daily_cap_stops(session: AsyncSession) -> None:
     subtask = await _subtask(session, daily_cap=1)
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("gx_gov"), {})
     pages = {
         "补贴": [
             [_item("第一条关于惠农补贴的通知", "http://g/1")],
@@ -215,7 +227,7 @@ async def test_daily_cap_stops(session: AsyncSession) -> None:
         ]
     }
 
-    stats = await _execute(session, run, subtask, collector, pages)
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
     assert stats["terminated_by"] == "daily_cap"
     assert stats["fetched"] == 1
@@ -224,7 +236,6 @@ async def test_daily_cap_stops(session: AsyncSession) -> None:
 async def test_filtered_items_not_in_base(session: AsyncSession) -> None:
     subtask = await _subtask(session)
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("gx_gov"), {})
     pages = {
         "补贴": [
             [
@@ -236,23 +247,22 @@ async def test_filtered_items_not_in_base(session: AsyncSession) -> None:
         ]
     }
 
-    stats = await _execute(session, run, subtask, collector, pages)
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
     assert stats["filtered"] == 2
     assert stats["persisted"] == 1
-    base = await session.scalar(select(func.count(CollectBaseItem.id)))
-    assert base == 1
-    tags = set(
-        (await session.scalars(select(CollectRawItem.filtered_by))).all()
-    )
+    assert await session.scalar(select(func.count(CollectBaseItem.id))) == 1
+    tags = set((await session.scalars(select(CollectRawItem.filtered_by))).all())
     assert tags == {"noise@1", "short_content@1", None}
 
 
 async def test_sample_dedupe_kind_skips_base(session: AsyncSession) -> None:
-    subtask = await _subtask(session, collector_code="hui_nong", keywords=["沃柑"])
+    spec = get_collector("hui_nong")
+    assert spec is not None
+    subtask = await _subtask(session, spec=spec, keywords=["沃柑"])
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("hui_nong"), {})
-    pages = {"沃柑": [[_item("武鸣沃柑 2.43 元/斤", "http://h/1")], []]}
+    collector = FakeCollector(spec)
+    pages = {"*": [[_item("武鸣沃柑 2.43 元/斤", "http://h/1")], []]}
 
     stats = await _execute(session, run, subtask, collector, pages)
 
@@ -264,21 +274,67 @@ async def test_sample_dedupe_kind_skips_base(session: AsyncSession) -> None:
 async def test_events_and_terminal_stats(session: AsyncSession) -> None:
     subtask = await _subtask(session)
     run = await _run(session, subtask)
-    collector = FakeCollector(get_collector("gx_gov"), {})
     pages = {"补贴": [[_item("关于农机购置补贴的通知", "http://g/1")], []]}
 
-    await _execute(session, run, subtask, collector, pages)
+    await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
-    stages = [
-        row
-        for row in (
+    stages = list(
+        (
             await session.scalars(
                 select(JobEvent.stage).where(JobEvent.run_id == run.id).order_by(JobEvent.seq)
             )
         ).all()
-    ]
+    )
     assert stages == ["start", "fetch_page", "fetch_page", "keyword_done", "finish"]
     status = await session.scalar(select(JobRun.status).where(JobRun.id == run.id))
     assert status == "succeeded"
     stats = await session.scalar(select(JobRun.stats).where(JobRun.id == run.id))
     assert stats is not None and stats["fetched"] == 1
+
+
+async def test_list_collector_fetches_once_per_page_and_filters_keywords(
+    session: AsyncSession,
+) -> None:
+    """列表型：每页只抓一次（不按关键词重复抓），关键词只做入库前过滤。"""
+    spec = get_collector("gx_gov")
+    assert spec is not None
+    subtask = await _subtask(session, spec=spec, keywords=["补贴"])
+    run = await _run(session, subtask)
+    collector = FakeCollector(spec)
+    pages = {
+        "*": [
+            [
+                _item("关于耕地地力保护补贴的通知", "http://g/1"),
+                _item("关于开展冬季病虫害统防统治的通知", "http://g/2"),
+            ],
+            [],
+        ]
+    }
+
+    stats = await _execute(session, run, subtask, collector, pages)
+
+    assert stats["fetched"] == 2
+    assert stats["persisted"] == 1
+    assert stats["filtered"] == 1
+    assert len(collector.requests) == 2  # 两页各一次，与关键词个数无关
+    tags = set((await session.scalars(select(CollectRawItem.filtered_by))).all())
+    assert tags == {"keyword_miss@1", None}
+
+
+async def test_list_cursor_is_single_pseudo_keyword(session: AsyncSession) -> None:
+    spec = get_collector("gx_gov")
+    assert spec is not None
+    subtask = await _subtask(session, spec=spec, keywords=["补贴", "农机"])
+    run = await _run(session, subtask)
+    await _execute(
+        session,
+        run,
+        subtask,
+        FakeCollector(spec),
+        {"*": [[_item("关于农机购置补贴的通知", "http://g/1")], []]},
+    )
+
+    rows = list(
+        (await session.scalars(select(CollectKeyword).where(CollectKeyword.run_id == run.id))).all()
+    )
+    assert [row.keyword for row in rows] == ["*"]

@@ -6,6 +6,9 @@ from .base import Collector, CollectorSpec
 
 _REGISTRY: dict[str, CollectorSpec] = {}
 _IMPLS: dict[str, Collector] = {}
+# 显式加载标志：不能用「注册表非空」判断，否则先导入某个采集器包后
+# 其余包永远不会被加载（会静默只剩一个采集器）。
+_LOADED = False
 
 
 def register(spec: CollectorSpec) -> CollectorSpec:
@@ -42,6 +45,8 @@ def list_collectors(*, enabled_only: bool = True) -> list[CollectorSpec]:
 
 def _ensure_loaded() -> None:
     """惰性加载各采集器包（一采集器一目录，导入即注册 spec）。"""
-    if _REGISTRY:
+    global _LOADED
+    if _LOADED:
         return
+    _LOADED = True
     from . import gov, hui_nong, jd, pfsc, weather  # noqa: F401

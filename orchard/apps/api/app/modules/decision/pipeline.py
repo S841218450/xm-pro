@@ -26,11 +26,12 @@ from app.modules.system.models import JobRun
 from .collectors.base import (
     PACING,
     Collector,
+    CollectorType,
     DedupeKind,
     FetchTarget,
     RiskLevel,
 )
-from .filters import apply_builtin_filters
+from .filters import FilterDecision, apply_builtin_filters
 from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
 from .models import CollectBaseItem, CollectKeyword, CollectRawItem, CollectSubtask
 
@@ -59,9 +60,12 @@ class Fetcher(Protocol):
 
 
 class Parser(Protocol):
-    """解析实现：生产是 packages/extractor 的 JS 函数（经 Node 桥），测试是内存桩。"""
+    """解析实现：生产是 packages/extractor 的 JS 函数（经 Node 桥），测试是内存桩。
 
-    def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]: ...
+    异步是必须的：Node 桥走子进程，不能阻塞事件循环。
+    """
+
+    async def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]: ...
 
 
 @dataclass(frozen=True)
@@ -101,13 +105,20 @@ async def execute_run(
         "terminated_by": "completed",
     }
 
-    for keyword_row in await _ensure_keywords(session, run, subtask):
+    is_list = collector.spec.collector_type is CollectorType.HTTP_LIST
+    keyword_rows = (
+        [await _ensure_list_cursor(session, run, subtask)]
+        if is_list
+        else await _ensure_keywords(session, run, subtask)
+    )
+
+    for keyword_row in keyword_rows:
         if keyword_row.status in (KEYWORD_SUCCEEDED, "canceled"):
             continue
         keyword_row.status = KEYWORD_RUNNING
         await session.flush()
 
-        terminated = await _run_keyword(
+        terminated = await _run_pages(
             session=session,
             run=run,
             subtask=subtask,
@@ -116,14 +127,16 @@ async def execute_run(
             ctx=ctx,
             pacing=pacing,
             stats=stats,
+            match_keywords=subtask.keywords if is_list else None,
         )
         keyword_row.status = KEYWORD_SUCCEEDED
         await session.flush()
+        label = keyword_row.keyword if not is_list else "列表页"
         await queue.add_event(
             session,
             run.id,
             "keyword_done",
-            f"关键词「{keyword_row.keyword}」结束（{terminated}）",
+            f"{label}结束（{terminated}）",
             payload={"keyword": keyword_row.keyword, "terminated_by": terminated},
         )
         stats["terminated_by"] = terminated
@@ -175,7 +188,7 @@ async def _ensure_keywords(
     )
 
 
-async def _run_keyword(
+async def _run_pages(
     *,
     session: AsyncSession,
     run: JobRun,
@@ -185,8 +198,9 @@ async def _run_keyword(
     ctx: ExecuteContext,
     pacing: Any,
     stats: dict[str, Any],
+    match_keywords: list[str] | None = None,
 ) -> str:
-    """单个关键词的分页循环，返回终止原因。"""
+    """分页循环（关键词型或列表型共用），返回终止原因。"""
     while True:
         targets = await collector.build_targets(
             keyword=keyword_row.keyword,
@@ -200,7 +214,9 @@ async def _run_keyword(
         for target in targets:
             html = await ctx.fetcher.fetch(target)
             items.extend(
-                ctx.parser.parse(parser_key=collector.spec.parser_key, html=html, url=target.url)
+                await ctx.parser.parse(
+                    parser_key=collector.spec.parser_key, html=html, url=target.url
+                )
             )
 
         await queue.add_event(
@@ -218,8 +234,14 @@ async def _run_keyword(
             return "empty_page"
 
         new_count, filtered_count = await _persist_items(
-            session=session, run=run, subtask=subtask, keyword_row=keyword_row,
-            collector=collector, items=items, now=ctx.now(),
+            session=session,
+            run=run,
+            subtask=subtask,
+            keyword_row=keyword_row,
+            collector=collector,
+            items=items,
+            now=ctx.now(),
+            match_keywords=match_keywords,
         )
         stats["fetched"] += len(items)
         stats["new"] += new_count
@@ -255,8 +277,13 @@ async def _persist_items(
     collector: Collector,
     items: list[ParsedItem],
     now: datetime,
+    match_keywords: list[str] | None = None,
 ) -> tuple[int, int]:
-    """落 raw + 过滤 + 去重入基底；返回 (新增数, 被过滤数)。"""
+    """落 raw + 过滤 + 去重入基底；返回 (新增数, 被过滤数)。
+
+    `match_keywords` 非空时（列表型采集器），标题/摘要不含任一关键词的条目
+    记为 `keyword_miss` 过滤，避免把整站无关公告灌进基底。
+    """
     new_count = 0
     filtered_count = 0
     for item in items:
@@ -266,12 +293,15 @@ async def _persist_items(
             source_name=item.source_name,
             published_at=item.published_at,
         )
-        decision = apply_builtin_filters(
-            title=item.title,
-            summary=item.summary,
-            published_at=item.published_at,
-            now=now,
-        )
+        if match_keywords and not _matches_keywords(item, match_keywords):
+            decision = FilterDecision("keyword_miss", "未命中任一关键词")
+        else:
+            decision = apply_builtin_filters(
+                title=item.title,
+                summary=item.summary,
+                published_at=item.published_at,
+                now=now,
+            )
         raw = CollectRawItem(
             run_id=run.id,
             keyword_id=keyword_row.id,
@@ -340,3 +370,29 @@ async def _upsert_base(
 def _pause_seconds(pacing: Any) -> float:
     """关键词间随机停顿（档位下限到上限）。"""
     return float(random.randint(pacing.key_pause_min_seconds, pacing.key_pause_max_seconds))
+
+
+async def _ensure_list_cursor(
+    session: AsyncSession, run: JobRun, subtask: CollectSubtask
+) -> CollectKeyword:
+    """列表型采集器：用一行伪关键词承载分页游标（关键词只做过滤，不驱动请求）。"""
+    row = (
+        await session.scalars(
+            select(CollectKeyword).where(
+                CollectKeyword.run_id == run.id, CollectKeyword.keyword == "*"
+            )
+        )
+    ).first()
+    if row is not None:
+        return row
+    row = CollectKeyword(
+        run_id=run.id, subtask_id=subtask.id, keyword="*", seq=0, status=KEYWORD_PENDING
+    )
+    session.add(row)
+    await session.flush()
+    return row
+
+
+def _matches_keywords(item: ParsedItem, keywords: list[str]) -> bool:
+    haystack = f"{item.title} {item.summary or ''}"
+    return any(keyword in haystack for keyword in keywords)
