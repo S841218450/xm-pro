@@ -7,12 +7,11 @@ masterdata:write 权限码（见 core/permissions.py）。
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pagination import PageData, page_data
 from app.core.permissions import MASTERDATA_READ, MASTERDATA_WRITE
 from app.core.response import Envelope, ok
-from app.db.session import get_session
+from app.db.session import SessionDep
 from app.modules.auth.deps import AuthedUser, require_permission
 
 from . import service
@@ -33,7 +32,6 @@ from .schemas import (
 
 router = APIRouter(prefix="/admin/masterdata", tags=["masterdata"])
 
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
 CanRead = Annotated[AuthedUser, Depends(require_permission(MASTERDATA_READ))]
 CanWrite = Annotated[AuthedUser, Depends(require_permission(MASTERDATA_WRITE))]
 

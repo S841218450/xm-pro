@@ -1,5 +1,7 @@
 from collections.abc import AsyncIterator
+from typing import Annotated
 
+from fastapi import Depends
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -25,3 +27,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
             # 预期内异常（401/403/BizError）不打印 traceback；500 由全局 handler 记录
             logger.bind(error_type=type(exc).__name__).debug("事务回滚")
             raise
+
+
+# 路由/依赖统一从这里取会话，禁止各模块各自声明 Annotated[AsyncSession, Depends(...)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]

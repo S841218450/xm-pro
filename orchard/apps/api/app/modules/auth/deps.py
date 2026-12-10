@@ -17,18 +17,16 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import AUTH_FORBIDDEN, AUTH_TOKEN_INVALID
 from app.core.exceptions import BizError
-from app.db.session import get_session
+from app.db.session import SessionDep
 
 from . import service
 from .schemas import AuthedUser as AuthedUser
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/admin/auth/login", auto_error=False)
 
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
 TokenDep = Annotated[str | None, Depends(oauth2_scheme)]
 
 

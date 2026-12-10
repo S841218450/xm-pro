@@ -4,7 +4,6 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import CropVariety, Farm, Plot
-from .schemas import FarmQuery, PlotQuery, VarietyQuery
 
 
 async def farm_name_exists(
@@ -24,17 +23,19 @@ async def get_farm(session: AsyncSession, farm_id: str) -> Farm | None:
     ).first()
 
 
-async def list_farms(session: AsyncSession, q: FarmQuery) -> tuple[list[Farm], int]:
+async def list_farms(
+    session: AsyncSession, *, keyword: str | None, limit: int, offset: int
+) -> tuple[list[Farm], int]:
     conditions: list[ColumnElement[bool]] = [Farm.deleted_at.is_(None)]
-    if q.keyword:
-        conditions.append(Farm.name.icontains(q.keyword))
+    if keyword:
+        conditions.append(Farm.name.icontains(keyword))
     total = (await session.scalar(select(func.count(Farm.id)).where(*conditions))) or 0
     stmt = (
         select(Farm)
         .where(*conditions)
         .order_by(Farm.created_at.desc(), Farm.id.desc())
-        .limit(q.page_size)
-        .offset(q.offset)
+        .limit(limit)
+        .offset(offset)
     )
     return list((await session.scalars(stmt)).all()), total
 
@@ -72,19 +73,26 @@ async def get_plot(session: AsyncSession, plot_id: str) -> Plot | None:
     ).first()
 
 
-async def list_plots(session: AsyncSession, q: PlotQuery) -> tuple[list[Plot], int]:
+async def list_plots(
+    session: AsyncSession,
+    *,
+    keyword: str | None,
+    farm_id: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[Plot], int]:
     conditions: list[ColumnElement[bool]] = [Plot.deleted_at.is_(None)]
-    if q.keyword:
-        conditions.append(Plot.name.icontains(q.keyword))
-    if q.farm_id:
-        conditions.append(Plot.farm_id == q.farm_id)
+    if keyword:
+        conditions.append(Plot.name.icontains(keyword))
+    if farm_id:
+        conditions.append(Plot.farm_id == farm_id)
     total = (await session.scalar(select(func.count(Plot.id)).where(*conditions))) or 0
     stmt = (
         select(Plot)
         .where(*conditions)
         .order_by(Plot.created_at.desc(), Plot.id.desc())
-        .limit(q.page_size)
-        .offset(q.offset)
+        .limit(limit)
+        .offset(offset)
     )
     return list((await session.scalars(stmt)).all()), total
 
@@ -114,19 +122,17 @@ async def get_variety(session: AsyncSession, variety_id: str) -> CropVariety | N
 
 
 async def list_varieties(
-    session: AsyncSession, q: VarietyQuery
+    session: AsyncSession, *, keyword: str | None, limit: int, offset: int
 ) -> tuple[list[CropVariety], int]:
     conditions: list[ColumnElement[bool]] = [CropVariety.deleted_at.is_(None)]
-    if q.keyword:
-        conditions.append(
-            CropVariety.name.icontains(q.keyword)
-        )
+    if keyword:
+        conditions.append(CropVariety.name.icontains(keyword))
     total = (await session.scalar(select(func.count(CropVariety.id)).where(*conditions))) or 0
     stmt = (
         select(CropVariety)
         .where(*conditions)
         .order_by(CropVariety.created_at.desc(), CropVariety.id.desc())
-        .limit(q.page_size)
-        .offset(q.offset)
+        .limit(limit)
+        .offset(offset)
     )
     return list((await session.scalars(stmt)).all()), total

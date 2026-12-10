@@ -3,13 +3,10 @@
 路径前缀 /api/admin/auth/*；信封约定与错误码注册表见 core。
 """
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter
 
 from app.core.response import Envelope, ok
-from app.db.session import get_session
+from app.db.session import SessionDep
 
 from . import service
 from .deps import CurrentUser
@@ -19,9 +16,7 @@ router = APIRouter(prefix="/admin/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=Envelope[TokenOut], summary="员工登录")
-async def login(
-    payload: LoginIn, session: Annotated[AsyncSession, Depends(get_session)]
-) -> Envelope[TokenOut]:
+async def login(payload: LoginIn, session: SessionDep) -> Envelope[TokenOut]:
     """账号密码换 JWT；失败返回 1101/1104 业务码（HTTP 200 信封）。"""
     return ok(await service.login(session, payload))
 

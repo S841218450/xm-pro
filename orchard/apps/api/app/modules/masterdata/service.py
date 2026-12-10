@@ -38,7 +38,9 @@ def _not_found(entity: str) -> BizError:
 
 
 async def list_farms(session: AsyncSession, q: FarmQuery) -> tuple[list[Farm], int]:
-    return await repo.list_farms(session, q)
+    return await repo.list_farms(
+        session, keyword=q.keyword, limit=q.page_size, offset=q.offset
+    )
 
 
 async def create_farm(session: AsyncSession, payload: FarmIn) -> Farm:
@@ -81,7 +83,9 @@ async def delete_farm(session: AsyncSession, farm_id: str) -> None:
 
 
 async def list_plots(session: AsyncSession, q: PlotQuery) -> tuple[list[Plot], int]:
-    return await repo.list_plots(session, q)
+    return await repo.list_plots(
+        session, keyword=q.keyword, farm_id=q.farm_id, limit=q.page_size, offset=q.offset
+    )
 
 
 async def create_plot(session: AsyncSession, payload: PlotIn) -> Plot:
@@ -126,7 +130,9 @@ async def delete_plot(session: AsyncSession, plot_id: str) -> None:
 async def list_varieties(
     session: AsyncSession, q: VarietyQuery
 ) -> tuple[list[CropVariety], int]:
-    return await repo.list_varieties(session, q)
+    return await repo.list_varieties(
+        session, keyword=q.keyword, limit=q.page_size, offset=q.offset
+    )
 
 
 async def create_variety(session: AsyncSession, payload: VarietyIn) -> CropVariety:
