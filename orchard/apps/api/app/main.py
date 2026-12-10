@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.redis import close_redis
 from app.db.engine import engine_lifespan
 from app.modules.auth.router import router as auth_router
 from app.modules.masterdata.router import router as masterdata_router
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(engine_lifespan())
+        stack.push_async_callback(close_redis)
         yield
 
 

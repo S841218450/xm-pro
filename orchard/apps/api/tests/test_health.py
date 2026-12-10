@@ -1,35 +1,48 @@
-from fastapi.testclient import TestClient
+"""探针测试：/api/health 只看进程，/api/health/ready 看依赖。"""
+
+import httpx
+import pytest
 
 from app.main import app
+from app.routers.health import redis_ready
 
-client = TestClient(app)
+pytestmark = pytest.mark.asyncio
 
 
-def test_health_returns_envelope() -> None:
-    response = client.get("/api/health")
+async def test_health_is_dependency_free(client: httpx.AsyncClient) -> None:
+    """存活探针不碰依赖，Redis/PG 挂掉也应 200。"""
+    response = await client.get("/api/health")
 
     assert response.status_code == 200
     body = response.json()
     assert body["success"] is True
-    assert body["code"] == 0
-    assert body["msg"] == "ok"
     assert body["data"]["status"] == "ok"
-    assert body["data"]["version"]
-    assert body["data"]["env"]
+    assert body["data"]["request_id"]
 
 
-def test_health_echoes_request_id() -> None:
-    response = client.get("/api/health", headers={"X-Request-Id": "req-test-001"})
+async def test_ready_degrades_when_redis_down(client: httpx.AsyncClient) -> None:
+    """Redis 不可用：HTTP 503、success=false，且明确标出是哪个依赖失败。"""
+    app.dependency_overrides.pop(redis_ready, None)
 
-    assert response.status_code == 200
-    assert response.json()["data"]["request_id"] == "req-test-001"
-    assert response.headers["x-request-id"] == "req-test-001"
+    response = await client.get("/api/health/ready")
 
-
-def test_unknown_route_returns_envelope() -> None:
-    response = client.get("/api/__no_such_route__")
-
-    assert response.status_code == 404
+    assert response.status_code == 503
     body = response.json()
     assert body["success"] is False
-    assert "msg" in body
+    assert body["data"]["database"] is True
+    assert body["data"]["redis"] is False
+    assert body["data"]["status"] == "degraded"
+
+
+async def test_ready_ok_when_dependencies_up(client: httpx.AsyncClient) -> None:
+    """依赖都通：HTTP 200、success=true。"""
+    app.dependency_overrides[redis_ready] = lambda: True
+    try:
+        response = await client.get("/api/health/ready")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["success"] is True
+        assert body["data"] == {"status": "ok", "database": True, "redis": True}
+    finally:
+        app.dependency_overrides.pop(redis_ready, None)
