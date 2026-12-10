@@ -1,154 +1,119 @@
 #!/usr/bin/env python3
-"""约定守门脚本：扫描仓库内违反规范硬性红线的代码。
+"""约定守门脚本：一次跑完所有静态约束扫描，用退出码给结论。
 
-规则来源：
-- BizError 错误码必须用 core/error_codes.py 常量（接口规范 §错误码）
-- 路由必须标 response_model=Envelope[...]（接口规范 §1/§2，/api/health 豁免）
-- 数据库禁用 CHECK 约束（数据库规范 §2/§3.1，值域校验收敛应用层）
-- TS 禁用 enum（工程规范 §2，用 as const）
+规则来源（每条规则 ID 都能在规范里查到）：
+- LAYOUT-*：docs/规范/后端规范.md §4/§9（文件行数、目录收集、分层方向）
+- API-*：docs/规范/接口规范.md §8/§9（信封、分页、返回体、分层泄漏、错误码）
+- DB-*：docs/规范/数据库规范.md §9（外键索引、时区、浮点、无界查询、拼 SQL）
+- BASIC-*：数据库规范 CHECK 约束、工程规范 TS enum
 
-退出码：0 无违规 / 1 存在违规 / 2 前置缺失。
+用法：
+    python3 scripts/guards/check_conventions.py            # error 判失败，warn 只提示
+    python3 scripts/guards/check_conventions.py --strict   # warn 也判失败
+    python3 scripts/guards/check_conventions.py --list     # 只列规则清单
+
+退出码：0 通过 / 1 存在违规 / 2 前置缺失。
 """
 
-import re
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import check_api_contract  # noqa: E402
+import check_backend_layout  # noqa: E402
+import check_basics  # noqa: E402
+import check_db_schema  # noqa: E402
+from _common import LEVEL_ERROR, LEVEL_WARN, Violation  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-API_APP = REPO_ROOT / "orchard" / "apps" / "api" / "app"
-API_MIGRATIONS = REPO_ROOT / "orchard" / "apps" / "api" / "migrations"
+API_ROOT = REPO_ROOT / "orchard" / "apps" / "api"
+API_APP = API_ROOT / "app"
+API_MIGRATIONS = API_ROOT / "migrations"
 WEB_SRC = REPO_ROOT / "orchard" / "apps" / "orchard-admin-web" / "src"
 
-SKIP_DIRS = {
-    ".git",
-    ".venv",
-    ".temp",
-    "__pycache__",
-    ".mypy_cache",
-    "node_modules",
-    "dist",
+RULES: dict[str, str] = {
+    "LAYOUT-001": "任意源码 > 1500 行",
+    "LAYOUT-002": "任意源码 > 600 行（warn）",
+    "LAYOUT-003": "模块层文件超上限（service/repo/router 200，schemas/models 400）",
+    "LAYOUT-004": "repo 依赖 schemas",
+    "LAYOUT-005": "core 依赖 modules",
+    "LAYOUT-006": "模块根平铺 *_service.py 等",
+    "LAYOUT-007": "service.py 与 service/ 并存",
+    "LAYOUT-008": "模块根 .py 文件过多（warn）",
+    "API-001": "路由缺 response_model=Envelope[...]",
+    "API-002": "list_* 路由未返回 PageData",
+    "API-003": "列表返回体嵌套集合",
+    "API-004": "service/repo/models 引入 fastapi",
+    "API-005": "router 引入 sqlalchemy",
+    "API-006": "XxxIn 含服务端字段",
+    "API-007": "BizError 魔法数字",
+    "DB-001": "外键列缺索引",
+    "DB-002": "DateTime 缺 timezone=True",
+    "DB-003": "使用 Float/REAL",
+    "DB-004": "表名非 snake_case 或疑似复数（warn）",
+    "DB-005": "list_* 查询缺 limit()",
+    "DB-006": "SELECT *",
+    "DB-007": "f-string/format 拼 SQL",
+    "DB-008": "order_by 使用无索引列（warn）",
+    "BASIC-001": "CHECK 约束",
+    "BASIC-002": "TS enum",
 }
 
-# BizError(1001, ...) 或 BizError(code=1001, ...) —— 魔法数字
-BIZERROR_MAGIC_RE = re.compile(r"BizError\(\s*(?:code\s*=\s*)?(\d{3,4})\b")
 
-# @router.get/post/put/patch/delete( 装饰器起始
-ROUTER_DECOR_RE = re.compile(r"@router\.(get|post|put|patch|delete)\s*\(")
-# 装饰器块内出现 def 视为装饰器参数区结束
-DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s")
-
-# TS enum：enum Foo { / export enum Foo {
-TS_ENUM_RE = re.compile(r"(?m)^\s*(?:export\s+)?enum\s+[A-Za-z_$]")
-
-
-def iter_files(root: Path, suffixes: set[str]):
-    if not root.exists():
-        return
-    for path in root.rglob("*"):
-        if path.is_dir():
-            continue
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        if path.suffix in suffixes:
-            yield path
+def collect() -> tuple[list[Violation], list[str]]:
+    violations: list[Violation] = []
+    exemptions: list[str] = []
+    for runner in (
+        lambda: check_backend_layout.run(API_APP, REPO_ROOT),
+        lambda: check_api_contract.run(API_APP),
+        lambda: check_db_schema.run(API_APP),
+        lambda: check_basics.run(API_APP, API_MIGRATIONS, WEB_SRC),
+    ):
+        found, exempted = runner()
+        violations += found
+        exemptions += exempted
+    return violations, exemptions
 
 
-def check_bizerror_magic() -> list[str]:
-    violations = []
-    for path in iter_files(API_APP, {".py"}):
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            m = BIZERROR_MAGIC_RE.search(line)
-            if m:
-                violations.append(
-                    f"{path.relative_to(REPO_ROOT)}:{i} "
-                    f"BizError 使用魔法数字 {m.group(1)}，须改用 core/error_codes.py 常量"
-                )
-    return violations
+def main(argv: list[str]) -> int:
+    if "--list" in argv:
+        for rule, desc in sorted(RULES.items()):
+            print(f"{rule}  {desc}")
+        return 0
 
+    strict = "--strict" in argv
 
-def check_router_envelope() -> list[str]:
-    violations = []
-    if not API_APP.exists():
-        return violations
-    for router_file in sorted(API_APP.glob("modules/*/router.py")):
-        lines = router_file.read_text(encoding="utf-8").splitlines()
-        i = 0
-        while i < len(lines):
-            if ROUTER_DECOR_RE.search(lines[i]):
-                start = i + 1
-                # 收集装饰器块：含装饰器行本身（参数可能多行），直到 def 行为止
-                j = i + 1
-                block: list[str] = [lines[i]]
-                while j < len(lines) and not DEF_RE.match(lines[j]):
-                    block.append(lines[j])
-                    j += 1
-                if not any("response_model=Envelope[" in b for b in block):
-                    rel = router_file.relative_to(REPO_ROOT)
-                    violations.append(
-                        f"{rel}:{start} @router 路由缺少 response_model=Envelope[...] 标注"
-                    )
-                i = j
-            else:
-                i += 1
-    return violations
-
-
-def check_check_constraint() -> list[str]:
-    violations = []
-    for root in (API_APP, API_MIGRATIONS):
-        for path in iter_files(root, {".py"}):
-            for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-                if re.search(r"\bCheckConstraint\b|check_constraint\s*=", line):
-                    violations.append(
-                        f"{path.relative_to(REPO_ROOT)}:{i} "
-                        "使用 CHECK 约束（数据库规范禁用，值域校验收敛在应用层）"
-                    )
-    return violations
-
-
-def check_ts_enum() -> list[str]:
-    violations = []
-    for path in iter_files(WEB_SRC, {".ts", ".tsx"}):
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if TS_ENUM_RE.search(line):
-                violations.append(
-                    f"{path.relative_to(REPO_ROOT)}:{i} 使用 TS enum，须改为 as const + 联合类型"
-                )
-    return violations
-
-
-def main() -> int:
-    missing = [
-        str(p)
-        for p, cond in [
-            (API_APP, API_APP.exists()),
-            (API_MIGRATIONS, API_MIGRATIONS.exists()),
-            (WEB_SRC, WEB_SRC.exists()),
-        ]
-        if not cond
-    ]
+    missing = [str(p) for p in (API_APP, API_MIGRATIONS, WEB_SRC) if not p.exists()]
     if missing:
-        print("前置缺失（退出码 2）：目录不存在", file=sys.stderr)
-        for p in missing:
-            print(f"  - {p}", file=sys.stderr)
+        print("前置缺失（退出码 2）：以下目录不存在", file=sys.stderr)
+        for path in missing:
+            print(f"  - {path}", file=sys.stderr)
         return 2
 
-    violations = (
-        check_bizerror_magic()
-        + check_router_envelope()
-        + check_check_constraint()
-        + check_ts_enum()
-    )
+    violations, exemptions = collect()
+    errors = [v for v in violations if v.level == LEVEL_ERROR]
+    warns = [v for v in violations if v.level == LEVEL_WARN]
 
     if violations:
-        print(f"约定守门：{len(violations)} 处违规")
-        for v in violations:
-            print(f"  - {v}")
-        return 1
+        print(f"约定守门：{len(errors)} 处违规，{len(warns)} 处预警")
+        for v in sorted(violations, key=lambda x: (x.rule, str(x.path), x.line)):
+            print(f"  - {v.render(REPO_ROOT)}")
+    if exemptions:
+        print(f"豁免（{len(exemptions)}，可审计）：")
+        for item in exemptions:
+            print(f"  ~ {item}")
 
-    print("约定守门：通过（0 违规）")
+    if errors or (strict and warns):
+        return 1
+    if not violations:
+        print("约定守门：通过（0 违规）")
+    else:
+        print(f"约定守门：通过（{len(warns)} 处预警，未阻塞；--strict 会判失败）")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

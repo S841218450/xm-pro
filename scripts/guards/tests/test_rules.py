@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""守门脚本自测：每条规则都必须「坏样本必报 / 好样本必过」。
+
+目的：规范条款是可执行断言，不是文档口号。守门脚本自身退化（漏报/误报）时，
+这里会先红，避免"规范看起来有守护、实际没守"。
+
+运行：
+    python3 scripts/guards/tests/test_rules.py
+    python3 -m unittest discover -s scripts/guards/tests -p "test_*.py"
+"""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+GUARDS_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(GUARDS_DIR))
+
+import check_api_contract  # noqa: E402
+import check_backend_layout  # noqa: E402
+import check_db_schema  # noqa: E402
+from _common import LEVEL_WARN  # noqa: E402
+
+
+def build_tree(root: Path, files: dict[str, str]) -> Path:
+    """在临时目录里造一个最小 app 树，返回 **api app 目录**（root/app）。"""
+    for rel, content in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    return root / "app"
+
+
+def rules_of(violations) -> list[str]:
+    return [v.rule for v in violations]
+
+
+def pad(lines: int, marker: str = "x = 1") -> str:
+    return "\n".join([marker] * lines) + "\n"
+
+
+MODEL_GOOD = '''
+from sqlalchemy import DateTime, ForeignKey, Numeric, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, IdTimestampMixin
+
+
+class Farm(Base, IdTimestampMixin):
+    __tablename__ = "farm"
+    name: Mapped[str] = mapped_column(String(64))
+'''
+
+ROUTER_GOOD = '''
+from fastapi import APIRouter
+
+from app.core.pagination import PageData
+from app.core.response import Envelope, ok
+from app.db.session import SessionDep
+
+router = APIRouter(prefix="/admin/x")
+
+
+@router.get("/things", response_model=Envelope[PageData[ThingOut]])
+async def list_things(session: SessionDep) -> Envelope[PageData[ThingOut]]:
+    return ok(None)
+'''
+
+SCHEMA_GOOD = '''
+from pydantic import BaseModel
+
+
+class ThingOut(BaseModel):
+    id: str
+    name: str
+
+
+class ThingIn(BaseModel):
+    name: str
+'''
+
+
+class LayoutRulesTest(unittest.TestCase):
+    """LAYOUT-*：行数硬线、目录收集、分层方向。"""
+
+    def test_big_file_blocks_over_1500(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_tree(root, {"app/modules/m/service.py": pad(1601)})
+            found = check_backend_layout.check_file_sizes(root)
+            self.assertIn("LAYOUT-001", rules_of(found))
+
+    def test_small_file_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_tree(root, {"app/modules/m/service.py": pad(120)})
+            self.assertEqual(check_backend_layout.check_file_sizes(root), [])
+
+    def test_600_lines_warns_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_tree(root, {"app/modules/m/service.py": pad(700)})
+            found = check_backend_layout.check_file_sizes(root)
+            self.assertEqual(rules_of(found), ["LAYOUT-002"])
+            self.assertEqual(found[0].level, LEVEL_WARN)
+
+    def test_layer_file_over_limit_must_split(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(Path(tmp), {"app/modules/m/service.py": pad(250)})
+            self.assertIn("LAYOUT-003", rules_of(check_backend_layout.check_layer_file_sizes(app)))
+
+    def test_layer_file_under_limit_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(Path(tmp), {"app/modules/m/service.py": pad(150)})
+            self.assertEqual(check_backend_layout.check_layer_file_sizes(app), [])
+
+    def test_repo_must_not_import_schemas(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(
+                Path(tmp),
+                {"app/modules/m/repo.py": "from .schemas import FarmQuery\n"},
+            )
+            found = check_backend_layout.check_layer_import_direction(app)
+            self.assertIn("LAYOUT-004", rules_of(found))
+
+    def test_core_must_not_import_modules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(
+                Path(tmp),
+                {"app/core/helper.py": "from app.modules.m import models\n"},
+            )
+            found = check_backend_layout.check_layer_import_direction(app)
+            self.assertIn("LAYOUT-005", rules_of(found))
+
+    def test_flat_resource_named_layer_file_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(Path(tmp), {"app/modules/m/farm_service.py": "x = 1\n"})
+            self.assertIn("LAYOUT-006", rules_of(check_backend_layout.check_flat_layer_naming(app)))
+
+    def test_flat_and_dir_cannot_coexist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = build_tree(
+                Path(tmp),
+                {"app/modules/m/service.py": "x = 1\n", "app/modules/m/service/farm.py": "x = 1\n"},
+            )
+            self.assertIn("LAYOUT-007", rules_of(check_backend_layout.check_dir_conflicts(app)))
+
+    def test_too_many_module_root_files_warns(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {f"app/modules/m/f{i}.py": "x = 1\n" for i in range(11)}
+            app = build_tree(Path(tmp), files)
+            found = check_backend_layout.check_module_root_files(app)
+            self.assertEqual(rules_of(found), ["LAYOUT-008"])
+
+
+class ApiRulesTest(unittest.TestCase):
+    """API-*：信封、分页、返回体、分层泄漏、入参字段、错误码。"""
+
+    def _app(self, files: dict[str, str]) -> Path:
+        tmp = tempfile.mkdtemp()
+        return build_tree(Path(tmp), files)
+
+    def test_missing_envelope(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/router.py": 'from fastapi import APIRouter\n'
+                "router = APIRouter()\n\n"
+                '@router.get("/things")\nasync def list_things() -> dict:\n    return {}\n'
+            }
+        )
+        self.assertIn("API-001", rules_of(check_api_contract.check_envelope(app)))
+
+    def test_envelope_passes(self) -> None:
+        app = self._app(
+            {"app/modules/m/router.py": ROUTER_GOOD, "app/modules/m/schemas.py": SCHEMA_GOOD}
+        )
+        self.assertEqual(check_api_contract.check_envelope(app), [])
+
+    def test_list_route_must_page(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/router.py": 'from fastapi import APIRouter\n'
+                "from app.core.response import Envelope\n"
+                "router = APIRouter()\n\n"
+                '@router.get("/things", response_model=Envelope[list[ThingOut]])\n'
+                "async def list_things() -> Envelope[list[ThingOut]]:\n    return None\n"
+            }
+        )
+        self.assertIn("API-002", rules_of(check_api_contract.check_list_pagination(app)))
+
+    def test_list_out_must_not_nest_collections(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/router.py": 'from fastapi import APIRouter\n'
+                "from app.core.pagination import PageData\n"
+                "from app.core.response import Envelope\n"
+                "router = APIRouter()\n\n"
+                '@router.get("/things", response_model=Envelope[PageData[ThingOut]])\n'
+                "async def list_things() -> Envelope[PageData[ThingOut]]:\n    return None\n",
+                "app/modules/m/schemas.py": "from pydantic import BaseModel\n\n\n"
+                "class ThingOut(BaseModel):\n    id: str\n    items: list[str]\n",
+            }
+        )
+        found = check_api_contract.check_list_out_no_nested_collection(app)
+        self.assertIn("API-003", rules_of(found))
+
+    def test_service_must_not_import_fastapi(self) -> None:
+        app = self._app({"app/modules/m/service.py": "from fastapi import HTTPException\n"})
+        self.assertIn("API-004", rules_of(check_api_contract.check_layer_leaks(app)))
+
+    def test_router_must_not_import_sqlalchemy(self) -> None:
+        app = self._app({"app/modules/m/router.py": "from sqlalchemy import select\n"})
+        self.assertIn("API-005", rules_of(check_api_contract.check_layer_leaks(app)))
+
+    def test_in_schema_must_not_carry_server_fields(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/schemas.py": "from pydantic import BaseModel\n\n\n"
+                "class FarmIn(BaseModel):\n    id: str\n    name: str\n"
+            }
+        )
+        self.assertIn("API-006", rules_of(check_api_contract.check_in_schema_fields(app)))
+
+    def test_bizerror_magic_number(self) -> None:
+        app = self._app({"app/modules/m/service.py": "raise BizError(1201, 'dup')\n"})
+        self.assertIn("API-007", rules_of(check_api_contract.check_bizerror_magic(app)))
+
+    def test_bizerror_constant_passes(self) -> None:
+        app = self._app({"app/modules/m/service.py": "raise BizError(MD_NOT_FOUND, 'dup')\n"})
+        self.assertEqual(check_api_contract.check_bizerror_magic(app), [])
+
+    def test_exemption_comment_suppresses(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/service.py": "# guard: allow-API-007 测试豁免\n"
+                "raise BizError(1201, 'dup')\n"
+            }
+        )
+        self.assertEqual(check_api_contract.check_bizerror_magic(app), [])
+
+
+class DbRulesTest(unittest.TestCase):
+    """DB-*：外键索引、时区、浮点、表名、无界查询、拼 SQL、排序索引。"""
+
+    def _app(self, files: dict[str, str]) -> Path:
+        tmp = tempfile.mkdtemp()
+        return build_tree(Path(tmp), files)
+
+    def test_fk_without_index(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/models.py": "from sqlalchemy import ForeignKey, String\n"
+                "from sqlalchemy.orm import Mapped, mapped_column\n"
+                "from app.db.base import Base, IdTimestampMixin\n\n\n"
+                "class Plot(Base, IdTimestampMixin):\n"
+                '    __tablename__ = "plot"\n'
+                '    farm_id: Mapped[str] = mapped_column(ForeignKey("farm.id"))\n'
+            }
+        )
+        self.assertIn("DB-001", rules_of(check_db_schema.check_fk_index(app)))
+
+    def test_fk_with_index_passes(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/models.py": MODEL_GOOD.replace(
+                    'name: Mapped[str] = mapped_column(String(64))',
+                    'farm_id: Mapped[str] = mapped_column(ForeignKey("farm.id"), index=True)',
+                )
+            }
+        )
+        self.assertEqual(check_db_schema.check_fk_index(app), [])
+
+    def test_datetime_must_be_timezone_aware(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/models.py": "from sqlalchemy import DateTime\n"
+                "from sqlalchemy.orm import Mapped, mapped_column\n"
+                "from app.db.base import Base\n\n\n"
+                "class T(Base):\n"
+                '    __tablename__ = "t"\n'
+                "    at: Mapped[object] = mapped_column(DateTime())\n"
+            }
+        )
+        self.assertIn("DB-002", rules_of(check_db_schema.check_datetime_timezone(app)))
+
+    def test_float_is_banned(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/models.py": "from sqlalchemy import Float\n"
+                "from sqlalchemy.orm import Mapped, mapped_column\n"
+                "from app.db.base import Base\n\n\n"
+                "class T(Base):\n"
+                '    __tablename__ = "t"\n'
+                "    amount: Mapped[float] = mapped_column(Float())\n"
+            }
+        )
+        self.assertIn("DB-003", rules_of(check_db_schema.check_float(app)))
+
+    def test_plural_table_name_warns(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/models.py": "from app.db.base import Base, IdTimestampMixin\n\n\n"
+                "class Farm(Base, IdTimestampMixin):\n"
+                '    __tablename__ = "farms"\n'
+            }
+        )
+        found = check_db_schema.check_table_names(app)
+        self.assertEqual(rules_of(found), ["DB-004"])
+        self.assertEqual(found[0].level, LEVEL_WARN)
+
+    def test_list_query_without_limit(self) -> None:
+        app = self._app(
+            {
+                "app/modules/m/repo.py": "async def list_farms(session):\n"
+                "    return await session.scalars(select(Farm))\n"
+            }
+        )
+        self.assertIn("DB-005", rules_of(check_db_schema.check_repo_limit(app)))
+
+    def test_select_star_banned(self) -> None:
+        app = self._app({"app/modules/m/repo.py": 'stmt = text("SELECT * FROM farm")\n'})
+        self.assertIn("DB-006", rules_of(check_db_schema.check_star_select(app)))
+
+    def test_sql_fstring_banned(self) -> None:
+        app = self._app({"app/modules/m/repo.py": 'await session.execute(f"select {x}")\n'})
+        self.assertIn("DB-007", rules_of(check_db_schema.check_sql_string_interp(app)))
+
+    def test_order_by_unindexed_column_warns(self) -> None:
+        app = self._app(
+            {
+                "app/db/base.py": "class IdTimestampMixin:\n"
+                "    created_at: object = mapped_column(index=False)\n",
+                "app/modules/m/models.py": "from app.db.base import Base, IdTimestampMixin\n\n\n"
+                "class Farm(Base, IdTimestampMixin):\n"
+                '    __tablename__ = "farm"\n'
+                "    name: object = mapped_column(index=True)\n",
+                "app/modules/m/repo.py": "stmt = select(Farm).order_by(Farm.created_at.desc())\n",
+            }
+        )
+        found = check_db_schema.check_order_by_index(app)
+        self.assertEqual(rules_of(found), ["DB-008"])
+
+    def test_order_by_indexed_column_passes(self) -> None:
+        app = self._app(
+            {
+                "app/db/base.py": "class IdTimestampMixin:\n"
+                "    created_at: object = mapped_column(index=True)\n",
+                "app/modules/m/models.py": "from app.db.base import Base, IdTimestampMixin\n\n\n"
+                "class Farm(Base, IdTimestampMixin):\n"
+                '    __tablename__ = "farm"\n',
+                "app/modules/m/repo.py": "stmt = select(Farm).order_by(Farm.created_at.desc())\n",
+            }
+        )
+        self.assertEqual(check_db_schema.check_order_by_index(app), [])
+
+
+class BasicRulesTest(unittest.TestCase):
+    """BASIC-*：CHECK 约束、TS enum（曾因缺 import 静默失效，必须有断言兜住）。"""
+
+    def test_check_constraint_detected(self) -> None:
+        import check_basics
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_tree(
+                root,
+                {"app/modules/m/models.py": "from sqlalchemy import CheckConstraint\n"},
+            )
+            found = check_basics.check_check_constraint([root / "app"])
+            self.assertEqual(rules_of(found), ["BASIC-001"])
+
+    def test_check_constraint_absent_passes(self) -> None:
+        import check_basics
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_tree(root, {"app/modules/m/models.py": MODEL_GOOD})
+            self.assertEqual(check_basics.check_check_constraint([root / "app"]), [])
+
+    def test_ts_enum_detected(self) -> None:
+        import check_basics
+
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.tsx": "enum Platform {\n  JD = 'jd',\n}\n"})
+            found = check_basics.check_ts_enum(web)
+            self.assertEqual(rules_of(found), ["BASIC-002"])
+
+    def test_ts_as_const_passes(self) -> None:
+        import check_basics
+
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.ts": "export const Platform = { JD: 'jd' } as const;\n"})
+            self.assertEqual(check_basics.check_ts_enum(web), [])
+
+
+class RealRepoTest(unittest.TestCase):
+    """集成：真实仓库必须零违规（预警允许），防止规范与代码再次漂移。"""
+
+    def test_real_repo_has_no_error_level_violation(self) -> None:
+        import check_conventions
+
+        violations, _ = check_conventions.collect()
+        errors = [v.render(REPO_ROOT) for v in violations if v.level != LEVEL_WARN]
+        self.assertEqual(errors, [], "真实仓库存在违规：\n" + "\n".join(errors))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
