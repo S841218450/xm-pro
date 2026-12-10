@@ -10,7 +10,7 @@ xm-pro 个人自用工具平台（monorepo：portal + server + extractor）。AI
 
 - 前端：React 19 + Next.js 16.4(App Router) + TypeScript strict + Arco Design 2.66 + lucide-react + ahooks + ECharts + SCSS Modules（禁 Tailwind）
 - 后端：FastAPI + uv + SQLAlchemy 2 async + Alembic + APScheduler + loguru
-- 数据与运行时：PostgreSQL（待确认）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、Caddy + Docker Compose → [技术选型补充](docs/decisions/2026-11-27-技术选型补充-数据库队列与Agent运行时.md)；数据库落地细则见 docs/规范/数据库规范.md（待建）
+- 数据与运行时：PostgreSQL（**已定**，复用主机实例）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、1Panel nginx + Docker Compose → [技术选型补充](docs/decisions/2026-11-27-技术选型补充-数据库队列与Agent运行时.md)、[部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md)；数据库落地细则见 [docs/规范/数据库规范.md](docs/规范/数据库规范.md)
 - 包管理：pnpm workspaces（JS）/ uv（Python）；Node ≥ 22 / Python 3.12
 
 ## 目录结构与当前进度
@@ -18,27 +18,20 @@ xm-pro 个人自用工具平台（monorepo：portal + server + extractor）。AI
 ```
 xm-pro/
 ├── apps/portal/        # Next.js 前端（features 模式）—— 待初始化
-├── apps/server/        # FastAPI 主服务（modules 模式）—— 待初始化
+├── orchard/apps/api/   # FastAPI 后端（modules 模式）—— 已在用，后端统一落此处
 ├── packages/extractor/ # 无依赖抽取函数 —— 待初始化
 ├── docs/               # 规范 + 架构 + 决策记录 —— 已有
 ├── extension/          # 浏览器插件 —— 规划中，勿提前创建
-└── infra/              # compose / Caddy / 备份脚本 —— 待创建
+└── deploy/             # compose / Dockerfile / nginx 片段 —— 旧 B0 口径待清理
 ```
 
-> 原 demo 已清空后，主链骨架已于 2026-12-08 初始化：`apps/server`（FastAPI 骨架：core/db/health/worker 占位，业务模块按批次落地）、`packages/extractor`（占位，B2 填充）、`infra/`（compose + Dockerfile + nginx 片段）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态与批次方案见 [docs/方案/2026-12-08-B0](docs/方案/2026-12-08-B0-Monorepo初始化与部署方案.md)。
+> 2026-12-10：原 `apps/server` B0 骨架（2026-12-08 初始化）经确认属搭建位置错误，worker/scheduler 与 arq/redis/apscheduler 依赖已并入 `orchard/apps/api`，骨架目录已删除；CI 的 xmpro-server job 同步移除。后端设计、开发与验证一律基于 `orchard/apps/api`（细则见 orchard/apps/api/AGENTS.md）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态以 [docs/决策/2026-12-10-部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md) 为准（B0 的 compose/18000 口径已被其取代）。
 > 注意：`modules/` 业务模块、`lib/request.ts`、`features/` 等按规范属"业务落地时创建"，骨架阶段不存在，不要凭空引用。
 
 ## 环境与常用命令
 
 ```bash
-# xm-pro 后端骨架（B0；业务模块按批次加入）
-cd apps/server
-uv sync
-uv run pytest && uv run ruff check . && uv run mypy app
-
-# 部署（服务器）：infra/compose.yaml（B0 仅 server+worker 两容器；复用 1panel-network 的共享 PG/Redis）
-
-# orchard 后端（细则见 orchard/apps/api/AGENTS.md）
+# 后端（orchard/api；细则见 orchard/apps/api/AGENTS.md）
 uv sync --directory orchard/apps/api
 uv run --directory orchard/apps/api pytest
 
@@ -65,12 +58,15 @@ pnpm --dir orchard/apps/orchard-admin-web install
 9. **密钥**：永不进仓库（.env gitignore，example 提交）。→ [工程规范 §5](docs/规范/工程规范.md)
 10. **迁移**：alembic autogenerate 后必须人工审查再提交。→ [工程规范 §6](docs/规范/工程规范.md)（该节 CI/备份为旧口径，勿据此新建实现）
 11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。→ [前端规范 §6.7](docs/规范/前端规范.md)
+12. **后端结构与文件边界**：模块优先（禁止全局 `services/`、`repositories/`）；同一功能多个文件必须用目录收集，只有确实单文件才允许 `service.py` 平铺；**单文件 > 1500 行 CI 直接失败**，模块层文件超上限（service/repo/router 200 行、schemas/models 400 行）必须拆目录。→ [后端规范 §2/§4](docs/规范/后端规范.md)
+13. **CRUD 与返回体**：列表必须分页且**不得内嵌明细**；状态轮询只返回状态，基础数据走详情接口；禁止全量查询、禁止冗余字段、禁止 `XxxIn` 带服务端字段、禁止 `select("*")` 与拼 SQL。→ [接口规范 §3/§5](docs/规范/接口规范.md)、[数据库规范 §5](docs/规范/数据库规范.md)
+14. **守门即契约**：规范里每条硬约束都有规则 ID（`LAYOUT-*`/`API-*`/`DB-*`/`BASIC-*`），由 `scripts/guards/check_conventions.py` 机器校验；改规范必须同批改脚本与自测，**禁止只在文档里加约束**。豁免只能写 `# guard: allow-<规则ID> <理由>`（报告可审计）。
 
 ## 其他约束（真实项目常见坑位）
 
 - **依赖纪律**：不随意新增 npm/pip 依赖；确需引入先说明理由并确认与现有栈不冲突（如日期只 dayjs、状态共享先 useState 后 Zustand）。
 - **时间**：DB 存 UTC、API 传 ISO 8601、前端 dayjs 转本地展示。
-- **分层**：router 薄、service 厚；app/ 路由壳只做组装，业务进 features/。
+- **分层**：router 薄、service 厚；app/ 路由壳只做组装，业务进 features/。后端逐层职责与文件边界见 [后端规范](docs/规范/后端规范.md)。
 - **Next.js 16.4 版本较新**：初始化 `apps/portal` 后写前端代码前先看其 `AGENTS.md` 提示（当前主链前端未初始化，本条暂不适用），必要时查阅 `node_modules/next/dist/docs/`；注意 `next lint` 已移除、`params/searchParams/cookies/headers` 异步、Turbopack 默认，勿凭记忆套用旧版 API。
 - **不改无关代码**：只做被要求的改动；不加注释/文档/兼容层除非必要。
 
@@ -81,8 +77,9 @@ pnpm --dir orchard/apps/orchard-admin-web install
 1. `orchard/apps/api`（动了后端）：`uv run pytest` / `uv run ruff check .` / `uv run mypy app`
 2. `orchard/apps/api`（改了模型或迁移）：`uv run alembic check`（检测模型与迁移 drift；需本地库已启动）
 3. `orchard/apps/orchard-admin-web`（动了前端）：`pnpm lint` + `pnpm build`
-4. 规范红线自查：`python3 scripts/guards/check_conventions.py`（0 违规；CI 也会跑）
-5. 验收结论按 [测试规范](docs/规范/测试规范.md)：只认脚本退出码与断言输出，留痕 `.temp/`，禁止主观判断
+4. 规范红线自查：`python3 scripts/guards/check_conventions.py --strict`（0 违规 0 预警；CI 也会跑）
+5. 守门脚本自测：`python3 scripts/guards/tests/test_rules.py`（每条规则「坏样本必报 / 好样本必过」，脚本改动后必跑）
+6. 验收结论按 [测试规范](docs/规范/测试规范.md)：只认脚本退出码与断言输出，留痕 `.temp/`，禁止主观判断
 
 ## 提交
 
@@ -96,6 +93,7 @@ pnpm --dir orchard/apps/orchard-admin-web install
 | [docs/规范/前端规范.md](docs/规范/前端规范.md) | 前端目录/组件/请求层/Arco 红线/Next 16 注意事项 |
 | [docs/规范/接口规范.md](docs/规范/接口规范.md) | 统一信封/错误码/分页/Schema |
 | [docs/规范/数据库规范.md](docs/规范/数据库规范.md) | PostgreSQL/扩展/命名/事务/索引/Redis/备份/迁移纪律 |
+| [docs/规范/后端规范.md](docs/规范/后端规范.md) | 后端分层/文件职责/目录收集/行数硬线/CRUD 标准/守门规则 ID |
 | [docs/规范/测试规范.md](docs/规范/测试规范.md) | 验收三件套/scripts 分类/验收纪律（只认脚本退出码）/.temp 缓存目录 |
 | [docs/规范/前端技能参考/generic/](docs/规范/前端技能参考/generic) | 技术无关的前端通用习惯（分层/编码/样式/工程配置） |
 | [docs/架构/项目架构.md](docs/架构/项目架构.md) | 运行拓扑/模块/数据模型/容量预算/实施批次 |

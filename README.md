@@ -15,11 +15,12 @@
 ```
 xm-pro/
 ├── apps/
-│   ├── portal/          # Next.js 16.4 门户与工具前端（React 19 + Arco Design + lucide-react + SCSS Modules）
-│   └── server/          # FastAPI 主服务（SQLAlchemy 2 async + Alembic + ARQ + APScheduler）
+│   └── portal/          # Next.js 16.4 门户与工具前端（React 19 + Arco Design + lucide-react + SCSS Modules）
+├── orchard/
+│   └── apps/api/        # FastAPI 后端（SQLAlchemy 2 async + Alembic + ARQ + APScheduler；后端统一落此处）
 ├── packages/
 │   └── extractor/       # 无依赖页面抽取函数（插件与 browser-worker 共用，只写一份）
-├── infra/               # compose / Caddy / 备份脚本（待创建）
+├── deploy/              # compose / Dockerfile / nginx 片段（旧 B0 口径待清理）
 ├── docs/                # 规范 + 架构 + 决策归档
 └── extension/           # 浏览器插件（规划中，WXT + MV3）
 ```
@@ -39,8 +40,8 @@ pnpm test:server                   # 后端 pytest
 pnpm lint:portal / lint:server     # 两端 lint
 ```
 
-后端首次使用：`cp apps/server/.env.example apps/server/.env`。
-数据库迁移：`uv run --directory apps/server alembic upgrade head`（当前无版本，建表时生成）。
+后端首次使用：`cp orchard/apps/api/.env.example orchard/apps/api/.env`。
+数据库迁移：`uv run --directory orchard/apps/api alembic upgrade head`。
 
 ## 规范
 
