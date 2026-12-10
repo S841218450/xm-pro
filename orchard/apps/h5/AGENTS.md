@@ -1,22 +1,15 @@
-# apps/h5 AGENTS（H5 前台约束）
+# apps/h5 AGENTS（已移出规划，目录不初始化）
 
-约束范围：本目录（app 待初始化）。继承 [orchard/AGENTS.md](../../AGENTS.md) 全局红线；本文件与其冲突时以本文件为准。
+**状态：已移出规划（2026-12-03 决策，2026-12-10 回写）**。本文件与 [README](README.md) 仅作历史留档。
 
-## 技术栈
+## 当前约束
 
-React 19 + Vite + TypeScript + antd-mobile 5.43 + lucide-react + SCSS Modules。移动优先；不需要 SSR（若后续商品页要 SEO，单独切 Next.js，API 不变）。
+1. **不要在 `apps/h5` 下创建工程或写代码**；H5 消费者前台及其依赖（商城、会员、优惠券、下单支付、采摘预约、认养、溯源公开页）已移出规划，不进入任何 M 批次。
+2. 恢复必须走新决策，并在决策里同时确认：业务模式、支付资质与 ICP/域名、会员与公开页合规。
+3. 任何"顺手补个移动端/适配 H5"的改动都视为范围越界，直接打回。
 
-## 硬性规则
+## 历史选型（若恢复时参考）
 
-1. **组件**：antd-mobile；移动优先、安全区适配、图片懒加载；不把 Arco 桌面组件塞进 H5。
-2. **工程化**：请求只经 `src/lib/request.ts`（与 PC 同构）；数据 hooks 用 ahooks `useRequest`；lint 用 oxlint。
-3. **图标**：应用图标只用 `lucide-react`（16/20）；不 import `antd-mobile-icons`。
-4. **数据边界**：会员只访问自己的数据；溯源公开页只消费字段白名单接口。
-5. **样式**：SCSS Modules + BEM（嵌套 ≤ 3 层）；移动端不引用 PC 的样式变量文件。
-
-## 完成前检查（初始化后生效）
-
-- `pnpm lint` 与 `pnpm build` 通过；新增请求只走 `lib/request.ts`。
-- 移动端体验：安全区、触控目标、图片懒加载已处理。
+React 19 + Vite + TypeScript + antd-mobile 5.43 + lucide-react + SCSS Modules；移动优先、安全区适配、图片懒加载；请求层与 PC 同构（`lib/request.ts`）；图标只用 `lucide-react`。
 
 > AI生成

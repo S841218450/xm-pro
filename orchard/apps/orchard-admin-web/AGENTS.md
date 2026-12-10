@@ -4,7 +4,13 @@
 
 ## 技术栈
 
-React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-react + ECharts + SCSS Modules。内部系统不做 SSR/SEO，静态构建由 Caddy 托管。
+React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-react + ECharts + SCSS Modules。内部系统不做 SSR/SEO，静态构建由 1Panel nginx 托管，部署在站点子路径 `/orchard/` 下。
+
+## 部署约束（与后端共享）
+
+- 生产构建按子路径：`vite.config.ts` 的 `base` 为 `/orchard/`，`BrowserRouter` 的 `basename` 为 `/orchard`，`VITE_API_BASE` 为 `/orchard/api`（M1 前完成改造，当前开发态仍是 `/api` 代理 8000）。
+- 开发态保持 `/api` → `http://localhost:8000` 代理，不要为本地开发引入跨域配置。
+- 口径见[系统架构 §6.2](../../docs/架构/系统架构.md)与[部署决策](../../docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md)。
 
 ## 硬性规则
 
