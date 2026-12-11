@@ -140,11 +140,17 @@ class RunOut(BaseModel):
 
 
 class RunStatusOut(BaseModel):
-    """状态轮询出参：只给变化字段（接口规范 §3「轮询不带基础数据」）。"""
+    """单个执行的状态轮询出参（不含 id，路径已带）。"""
 
     status: str
     attempts: int
     finished_at: datetime | None = None
+
+
+class RunStatusItemOut(RunStatusOut):
+    """批量轮询项：带上 id 用于前端按行合并，字段仍只有状态类。"""
+
+    id: str
 
 
 class RunQuery(PageParams):

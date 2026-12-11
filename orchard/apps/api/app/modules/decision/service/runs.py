@@ -8,7 +8,14 @@ from app.core.error_codes import DECISION_RUN_NOT_FOUND
 from app.core.exceptions import BizError
 
 from .. import repo
-from ..schemas import EventOut, RunDetailOut, RunOut, RunQuery, RunStatusOut
+from ..schemas import (
+    EventOut,
+    RunDetailOut,
+    RunOut,
+    RunQuery,
+    RunStatusItemOut,
+    RunStatusOut,
+)
 from ._common import run_detail_out, run_out
 
 
@@ -33,3 +40,16 @@ async def get_run_status(session: AsyncSession, run_id: str) -> RunStatusOut:
     if run is None:
         raise BizError(DECISION_RUN_NOT_FOUND, "执行记录不存在")
     return RunStatusOut(status=run.status, attempts=run.attempts, finished_at=run.finished_at)
+
+
+async def list_run_statuses(session: AsyncSession, ids: list[str]) -> list[RunStatusItemOut]:
+    """批量状态轮询：一次请求返回多行状态，避免列表轮询打 N 次接口。"""
+    if not ids:
+        return []
+    rows = await repo.list_runs_by_ids(session, ids)
+    return [
+        RunStatusItemOut(
+            id=run.id, status=run.status, attempts=run.attempts, finished_at=run.finished_at
+        )
+        for run in rows
+    ]

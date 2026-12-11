@@ -8,7 +8,7 @@ from app.core.pagination import PageData, page_data
 from app.core.response import Envelope, ok
 
 from .. import service
-from ..schemas import RunDetailOut, RunOut, RunQuery, RunStatusOut
+from ..schemas import RunDetailOut, RunOut, RunQuery, RunStatusItemOut, RunStatusOut
 from ._deps import CanRead, SessionDep
 
 router = APIRouter()
@@ -20,6 +20,24 @@ async def list_runs(
 ) -> Envelope[PageData[RunOut]]:
     items, total = await service.list_runs(session, q)
     return ok(page_data(items, total, q))
+
+
+@router.get(
+    "/runs/statuses",
+    response_model=Envelope[list[RunStatusItemOut]],
+    summary="批量执行状态（列表轮询）",
+)
+# guard: allow-API-002 批量状态按 ids 投影（≤100），不是分页资源列表
+async def list_run_statuses(
+    session: SessionDep,
+    _user: CanRead,
+    ids: str = "",
+) -> Envelope[list[RunStatusItemOut]]:
+    """一次拿多行状态（`ids=a,b,c`，最多 100 个），供列表在有进行中任务时轮询。"""
+    wanted = [item for item in (part.strip() for part in ids.split(",")) if item]
+    if len(wanted) > 100:
+        wanted = wanted[:100]
+    return ok(await service.list_run_statuses(session, wanted))
 
 
 @router.get(

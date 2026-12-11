@@ -169,3 +169,9 @@ async def list_price_varieties(
             (str(variety), int(samples), str(latest.price), latest_at, latest.unit, regions)
         )
     return result
+
+
+async def list_runs_by_ids(session: AsyncSession, ids: list[str]) -> list[JobRun]:
+    """按 id 批量取执行记录（批量状态轮询用，上限由调用方控制）。"""
+    stmt = select(JobRun).where(JobRun.type == "collect", JobRun.id.in_(ids)).limit(len(ids))
+    return list((await session.scalars(stmt)).all())
