@@ -7,9 +7,20 @@
 """
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -130,6 +141,33 @@ class CollectBaseItem(Base, IdTimestampMixin):
 
     __table_args__ = (
         UniqueConstraint("subtask_id", "fingerprint", name="uq_collect_base_item_sub_fp"),
+    )
+
+
+class GoodsPriceSnapshot(Base, IdTimestampMixin):
+    """产地行情快照（价格类**不做内容去重**，按时序留档）。
+
+    同一采样时刻幂等：唯一键 `(source, region, variety, sample_at)`；
+    不同时刻的价格变化全部保留，趋势由查询聚合。
+    """
+
+    __tablename__ = "goods_price_snapshot"
+    __snowflake_module__ = SnowflakeModule.GOODS_PRICE_SNAPSHOT
+
+    source: Mapped[str] = mapped_column(String(32), index=True)
+    region: Mapped[str] = mapped_column(String(64))
+    variety: Mapped[str] = mapped_column(String(64))
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    unit: Mapped[str] = mapped_column(String(16), default="元/斤")
+    sample_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    source_url: Mapped[str] = mapped_column(Text)
+    raw: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "source", "region", "variety", "sample_at", name="uq_price_source_region_variety_at"
+        ),
+        Index("ix_price_variety_sample_at", "variety", "sample_at"),
     )
 
 

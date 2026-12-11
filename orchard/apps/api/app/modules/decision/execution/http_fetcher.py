@@ -1,7 +1,10 @@
 """HTTP 抓取：实现 pipeline.Fetcher 协议。
 
-风控约定：403/429/401 视为被封禁 → `FetchBlocked`（上层据此冷却平台）；
+风控约定：401/403/429/503 视为被封禁 → `FetchBlocked`（上层据此冷却平台）；
 其余 4xx/5xx、超时、超大响应 → `FetchError`（按普通失败重试）。
+
+为什么把 503 也算封禁：惠农网实测在连续请求后会返回 503 + 869 字节拦截页，
+与"服务端临时不可用"难以区分；宁可冷却一轮（medium 档 6h），也不要在风控期重试加码。
 """
 
 from __future__ import annotations
@@ -10,7 +13,7 @@ import httpx
 
 from ..collectors import FetchTarget
 
-BLOCKED_STATUS = {401, 403, 429}
+BLOCKED_STATUS = {401, 403, 429, 503}
 DEFAULT_UA = "Mozilla/5.0 (compatible; orchard-collector/0.1; +self-hosted)"
 
 
@@ -36,18 +39,22 @@ class HttpxFetcher:
         max_bytes: int = 2_000_000,
         user_agent: str = DEFAULT_UA,
         referer: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._timeout = timeout_seconds
         self._max_bytes = max_bytes
         self._ua = user_agent
         self._referer = referer
+        self._transport = transport  # 测试注入 MockTransport
 
     async def fetch(self, target: FetchTarget) -> str:
         headers = {"User-Agent": self._ua, **target.headers}
         if self._referer and "Referer" not in headers:
             headers["Referer"] = self._referer
         try:
-            async with httpx.AsyncClient(timeout=self._timeout, follow_redirects=True) as client:
+            async with httpx.AsyncClient(
+                timeout=self._timeout, follow_redirects=True, transport=self._transport
+            ) as client:
                 response = await client.request(target.method, target.url, headers=headers)
         except httpx.HTTPError as exc:
             raise FetchError(f"请求失败：{target.url}（{exc.__class__.__name__}）") from exc

@@ -45,8 +45,8 @@ def test_enabled_collectors_registered() -> None:
 def test_validate_returns_pacing_and_cap() -> None:
     config = validate_subtask(
         collector_code="hui_nong",
-        params={"regions": ["武鸣区"], "varieties": ["沃柑"]},
-        fields=["region", "variety", "price", "sample_date", "source_url"],
+        params={"list_urls": ["https://www.cnhnb.com/hangqing/cdlist-0-0-0-0-0-1/"]},
+        fields=["region", "variety", "price", "unit", "sample_date", "source_url"],
         keywords=["沃柑"],
     )
 
@@ -128,8 +128,8 @@ def test_risk_override_cannot_be_aggressive() -> None:
     with pytest.raises(BizError) as exc:
         validate_subtask(
             collector_code="hui_nong",
-            params={"regions": ["武鸣区"], "varieties": ["沃柑"]},
-            fields=["region", "variety", "price", "sample_date", "source_url"],
+            params={"list_urls": ["https://www.cnhnb.com/hangqing/cdlist-0-0-0-0-0-1/"]},
+            fields=["region", "variety", "price", "unit", "sample_date", "source_url"],
             keywords=["沃柑"],
             risk_override={"key_pause_min_seconds": 1},  # 默认 15，调小 = 更激进
         )
@@ -140,8 +140,8 @@ def test_risk_override_cannot_be_aggressive() -> None:
 def test_risk_override_more_conservative_ok() -> None:
     config = validate_subtask(
         collector_code="hui_nong",
-        params={"regions": ["武鸣区"], "varieties": ["沃柑"]},
-        fields=["region", "variety", "price", "sample_date", "source_url"],
+        params={"list_urls": ["https://www.cnhnb.com/hangqing/cdlist-0-0-0-0-0-1/"]},
+        fields=["region", "variety", "price", "unit", "sample_date", "source_url"],
         keywords=["沃柑"],
         risk_override={"key_pause_min_seconds": 60, "daily_runs": 3},
     )
@@ -165,8 +165,8 @@ def test_daily_item_cap_cannot_exceed_profile() -> None:
     with pytest.raises(BizError) as exc:
         validate_subtask(
             collector_code="hui_nong",
-            params={"regions": ["武鸣区"], "varieties": ["沃柑"]},
-            fields=["region", "variety", "price", "sample_date", "source_url"],
+            params={"list_urls": ["https://www.cnhnb.com/hangqing/cdlist-0-0-0-0-0-1/"]},
+            fields=["region", "variety", "price", "unit", "sample_date", "source_url"],
             keywords=["沃柑"],
             daily_item_cap=501,
         )

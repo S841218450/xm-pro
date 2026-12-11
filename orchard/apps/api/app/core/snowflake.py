@@ -100,6 +100,7 @@ class SnowflakeModule(StrEnum):
     JOB_EVENT = "8009"     # 执行事件（链路追踪）
 
     # ---- 90xx 决策辅助模块（采集） ----
+    GOODS_PRICE_SNAPSHOT = "9001"  # 产地行情价格快照（时序）
     COLLECT_PLAN = "9006"         # 采集计划
     COLLECT_SUBTASK = "9007"      # 计划 × 采集器（平台）
     COLLECT_KEYWORD = "9008"      # run 内关键词步骤

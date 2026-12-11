@@ -21,17 +21,22 @@ async def test_health_is_dependency_free(client: httpx.AsyncClient) -> None:
 
 
 async def test_ready_degrades_when_redis_down(client: httpx.AsyncClient) -> None:
-    """Redis 不可用：HTTP 503、success=false，且明确标出是哪个依赖失败。"""
-    app.dependency_overrides.pop(redis_ready, None)
+    """Redis 不可用：HTTP 503、success=false，且明确标出是哪个依赖失败。
 
-    response = await client.get("/api/health/ready")
+    显式覆盖探针，不依赖「本机恰好没有 Redis」——否则开发机接了真 Redis 时用例会误报。
+    """
+    app.dependency_overrides[redis_ready] = lambda: False
+    try:
+        response = await client.get("/api/health/ready")
 
-    assert response.status_code == 503
-    body = response.json()
-    assert body["success"] is False
-    assert body["data"]["database"] is True
-    assert body["data"]["redis"] is False
-    assert body["data"]["status"] == "degraded"
+        assert response.status_code == 503
+        body = response.json()
+        assert body["success"] is False
+        assert body["data"]["database"] is True
+        assert body["data"]["redis"] is False
+        assert body["data"]["status"] == "degraded"
+    finally:
+        app.dependency_overrides.pop(redis_ready, None)
 
 
 async def test_ready_ok_when_dependencies_up(client: httpx.AsyncClient) -> None:

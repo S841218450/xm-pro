@@ -14,6 +14,7 @@ import random
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
 
 from sqlalchemy import select
@@ -33,7 +34,13 @@ from .collectors.base import (
 )
 from .filters import FilterDecision, apply_builtin_filters
 from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
-from .models import CollectBaseItem, CollectKeyword, CollectRawItem, CollectSubtask
+from .models import (
+    CollectBaseItem,
+    CollectKeyword,
+    CollectRawItem,
+    CollectSubtask,
+    GoodsPriceSnapshot,
+)
 
 KEYWORD_SUCCEEDED = "succeeded"
 KEYWORD_RUNNING = "running"
@@ -333,7 +340,17 @@ async def _persist_items(
             filtered_count += 1
             continue
         if collector.spec.dedupe_kind is DedupeKind.SAMPLE:
-            continue  # 价格按时序入库，不进基底
+            created, incomplete = await _upsert_price(
+                session, collector.spec.code, item, fingerprint, now
+            )
+            if incomplete:
+                raw.filtered_by = "price_incomplete@1"
+                filtered_count += 1
+            elif created:
+                new_count += 1
+            else:
+                duplicate_count += 1
+            continue
         if await _upsert_base(session, subtask, item, fingerprint, now):
             new_count += 1
         else:
@@ -406,3 +423,53 @@ async def _ensure_list_cursor(
 def _matches_keywords(item: ParsedItem, keywords: list[str]) -> bool:
     haystack = f"{item.title} {item.summary or ''}"
     return any(keyword in haystack for keyword in keywords)
+
+
+async def _upsert_price(
+    session: AsyncSession,
+    source: str,
+    item: ParsedItem,
+    fingerprint: str,
+    now: datetime,
+) -> tuple[bool, bool]:
+    """价格落时序表：返回 (是否新增, 是否因字段缺失跳过)。
+
+    价格**不做内容去重**：同一采样时刻幂等，不同时刻全部保留；
+    缺 region/variety/price/sample_at 任一项则不入库（记为不完整）。
+    """
+    region = str(item.extra.get("region") or "").strip()
+    variety = str(item.extra.get("variety") or "").strip()
+    sample_at = item.published_at
+    try:
+        price = Decimal(str(item.extra.get("price")))
+    except (InvalidOperation, TypeError, ValueError):
+        return False, True
+    if not region or not variety or sample_at is None:
+        return False, True
+
+    existing = (
+        await session.scalars(
+            select(GoodsPriceSnapshot.id).where(
+                GoodsPriceSnapshot.source == source,
+                GoodsPriceSnapshot.region == region,
+                GoodsPriceSnapshot.variety == variety,
+                GoodsPriceSnapshot.sample_at == sample_at,
+            )
+        )
+    ).first()
+    if existing is not None:
+        return False, False
+
+    session.add(
+        GoodsPriceSnapshot(
+            source=source,
+            region=region,
+            variety=variety,
+            price=price,
+            unit=str(item.extra.get("unit") or "元/斤"),
+            sample_at=sample_at,
+            source_url=item.source_url,
+            raw={**item.extra, "fingerprint": fingerprint},
+        )
+    )
+    return True, False

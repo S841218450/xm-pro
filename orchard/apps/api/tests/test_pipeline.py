@@ -30,6 +30,7 @@ from app.modules.decision.models import (
     CollectPlan,
     CollectRawItem,
     CollectSubtask,
+    GoodsPriceSnapshot,
 )
 from app.modules.decision.pipeline import ExecuteContext, ParsedItem
 from app.modules.system import queue
@@ -262,13 +263,20 @@ async def test_sample_dedupe_kind_skips_base(session: AsyncSession) -> None:
     subtask = await _subtask(session, spec=spec, keywords=["沃柑"])
     run = await _run(session, subtask)
     collector = FakeCollector(spec)
-    pages = {"*": [[_item("武鸣沃柑 2.43 元/斤", "http://h/1")], []]}
+    price_item = ParsedItem(
+        source_url="http://h/1",
+        title="广西南宁市武鸣区 沃柑",
+        published_at=NOW,
+        extra={"region": "广西南宁市武鸣区", "variety": "沃柑", "price": 2.43, "unit": "元/斤"},
+    )
+    pages = {"*": [[price_item], []]}
 
     stats = await _execute(session, run, subtask, collector, pages)
 
     assert stats["fetched"] == 1
-    assert await session.scalar(select(func.count(CollectBaseItem.id))) == 0
-    assert await session.scalar(select(func.count(CollectRawItem.id))) == 1
+    assert stats["new"] == 1
+    assert await session.scalar(select(func.count(CollectBaseItem.id))) == 0  # 价格不进基底
+    assert await session.scalar(select(func.count(GoodsPriceSnapshot.id))) == 1
 
 
 async def test_events_and_terminal_stats(session: AsyncSession) -> None:
@@ -361,3 +369,26 @@ async def test_keyword_miss_does_not_trigger_repeat_ratio(session: AsyncSession)
     assert stats["duplicate"] == 0
     assert stats["persisted"] == 1  # 第 2 页才命中关键词
     assert len(collector.requests) == 3
+
+
+async def test_price_is_idempotent_per_sample_time(session: AsyncSession) -> None:
+    """价格不做内容去重：同采样时刻幂等，不同时刻各留一条。"""
+    spec = get_collector("hui_nong")
+    assert spec is not None
+    subtask = await _subtask(session, spec=spec, keywords=["沃柑"])
+    collector = FakeCollector(spec)
+    item = ParsedItem(
+        source_url="http://h/1",
+        title="广西南宁市武鸣区 沃柑",
+        published_at=NOW,
+        extra={"region": "广西南宁市武鸣区", "variety": "沃柑", "price": 2.43, "unit": "元/斤"},
+    )
+
+    first_run = await _run(session, subtask)
+    await _execute(session, first_run, subtask, collector, {"*": [[item], []]})
+    second_run = await _run(session, subtask)
+    stats = await _execute(session, second_run, subtask, collector, {"*": [[item], []]})
+
+    assert stats["new"] == 0
+    assert stats["duplicate"] == 1  # 同采样时刻幂等
+    assert await session.scalar(select(func.count(GoodsPriceSnapshot.id))) == 1
