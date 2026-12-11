@@ -39,6 +39,13 @@ const RUN_STATUS_META: Record<string, { label: string; color: string }> = {
   canceled: { label: "已取消", color: "gray" },
 };
 
+/** 轮询阶梯（毫秒）：3s → 5s → 8s → 13s → 20s，上限 30s。 */
+const POLL_STEPS: readonly number[] = [3000, 5000, 8000, 13000, 20000];
+const POLL_MAX_DELAY = 30000;
+/** 抖动系数在模块加载时定一次：每个标签页不同，避免多开时同一秒一起打接口。
+ *  不在 render 里调 Math.random（渲染必须纯净）。 */
+const POLL_JITTER = 0.85 + Math.random() * 0.3;
+
 const RUN_STATUS_OPTIONS = [
   { label: "全部状态", value: "" },
   { label: "排队中", value: "pending" },
@@ -102,10 +109,30 @@ export function CollectPlansPage() {
     [runRows],
   );
   const activeKey = activeIds.join(",");
+  // 分段退避：短任务 3s 够快，长任务（采集分钟级）没必要 3s 打一次；失败跳档更快。
+  // 档位带上 activeKey：活动集合一变就自动回到第一档（纯派生，不用 effect 重置）。
+  const [poll, setPoll] = useState<{ key: string; step: number }>({
+    key: activeKey,
+    step: 0,
+  });
+  const pollStep = poll.key === activeKey ? poll.step : 0;
+  const pollDelay =
+    POLL_STEPS[Math.min(pollStep, POLL_STEPS.length - 1)] ?? POLL_MAX_DELAY;
   const { data: liveStatuses } = useRequest(() => listRunStatuses(activeIds), {
     refreshDeps: [activeKey],
-    pollingInterval: activeIds.length > 0 ? 3000 : undefined,
+    // 抖动 ±15%：多标签页/多会话不会在同一秒一起打接口
+    pollingInterval: activeIds.length > 0 ? Math.round(pollDelay * POLL_JITTER) : undefined,
     pollingWhenHidden: false,
+    onSuccess: () =>
+      setPoll((prev) => ({
+        key: activeKey,
+        step: (prev.key === activeKey ? prev.step : 0) + 1,
+      })),
+    onError: () =>
+      setPoll((prev) => ({
+        key: activeKey,
+        step: Math.min((prev.key === activeKey ? prev.step : 0) + 2, POLL_STEPS.length - 1),
+      })),
   });
   const statusById = useMemo<Map<string, RunStatusItem>>(
     () => new Map((liveStatuses ?? []).map((item) => [item.id, item])),
