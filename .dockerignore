@@ -1,0 +1,14 @@
+# 镜像只需要后端代码与解析器；排除依赖目录与本地缓存，避免把 node_modules/.venv 送进构建上下文
+.git
+.gitignore
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.temp
+**/dist
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+docs
+*.md

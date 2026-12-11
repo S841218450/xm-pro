@@ -1,8 +1,13 @@
 # orchard 部署 compose（api + worker）
 # 口径依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
 # 数据层复用主机 1Panel PG/Redis（独立库 + 独立 redis db index），本 compose 不自带。
+# 构建上下文是仓库根：镜像需要同时带上 orchard/apps/api 与 packages/extractor。
 
 name: orchard
+
+x-build: &orchard-build
+  context: ..
+  dockerfile: deploy/server.Dockerfile
 
 networks:
   1panel-network:
@@ -10,9 +15,7 @@ networks:
 
 services:
   api:
-    build:
-      context: ../orchard/apps/api
-      dockerfile: ../../deploy/server.Dockerfile
+    build: *orchard-build
     image: orchard-api:${IMAGE_TAG:-local}
     container_name: orchard-api
     # 只绑回环，由 1Panel nginx 反代 /orchard/api/
@@ -35,23 +38,25 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   worker:
-    build:
-      context: ../orchard/apps/api
-      dockerfile: ../../deploy/server.Dockerfile
+    build: *orchard-build
     image: orchard-api:${IMAGE_TAG:-local}
     container_name: orchard-worker
-    command: ["arq", "app.worker.main.WorkerSettings"]
+    # PG 表即队列：worker = claim 循环 + APScheduler tick（不再用 ARQ）
+    command: ["python", "-m", "app.worker.main"]
     env_file: .env
     environment:
       - APP_ENV=production
+      - ORCHARD_WORKER_ID=worker-1
     networks: [1panel-network]
     mem_limit: 384m
     restart: unless-stopped
+    # 停调度器 → 关 Redis → 关连接池，留出收尾时间
+    stop_grace_period: 30s
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "arq --check app.worker.main.WorkerSettings || exit 1"]
+      test: ["CMD-SHELL", "grep -q app.worker.main /proc/1/cmdline"]
       interval: 30s
       timeout: 10s
       retries: 3
