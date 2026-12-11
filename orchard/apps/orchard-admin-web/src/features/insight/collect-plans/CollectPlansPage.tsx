@@ -3,7 +3,7 @@ import type { TableProps } from "@arco-design/web-react";
 import { useRequest } from "ahooks";
 import dayjs from "dayjs";
 import { Ban, History, Pencil, Play, Plus, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
 
@@ -16,11 +16,12 @@ import {
   getPlanDetail,
   listCollectors,
   listPlans,
+  listRunStatuses,
   listRuns,
   triggerPlan,
   updatePlan,
 } from "./services";
-import type { PlanDetailOut, PlanIn, PlanOut, RunOut } from "./types";
+import type { PlanDetailOut, PlanIn, PlanOut, RunOut, RunStatusItem } from "./types";
 
 const PAGE_SIZE = 10;
 const RUN_PAGE_SIZE = 10;
@@ -89,6 +90,44 @@ export function CollectPlansPage() {
         page_size: RUN_PAGE_SIZE,
       }),
     { refreshDeps: [runPlanId, runStatus, runPage] },
+  );
+
+  // 列表状态反馈：只在有进行中任务时轮询「批量状态」，不全表轮询
+  const runRows = useMemo(() => runs?.list ?? [], [runs]);
+  const activeIds = useMemo(
+    () =>
+      runRows
+        .filter((row) => row.status === "pending" || row.status === "running")
+        .map((row) => row.id),
+    [runRows],
+  );
+  const activeKey = activeIds.join(",");
+  const { data: liveStatuses } = useRequest(() => listRunStatuses(activeIds), {
+    refreshDeps: [activeKey],
+    pollingInterval: activeIds.length > 0 ? 3000 : undefined,
+    pollingWhenHidden: false,
+  });
+  const statusById = useMemo<Map<string, RunStatusItem>>(
+    () => new Map((liveStatuses ?? []).map((item) => [item.id, item])),
+    [liveStatuses],
+  );
+  // 全部进入终态时刷新一次整表，把 stats 补上
+  const prevActive = useRef<string[]>([]);
+  useEffect(() => {
+    if (prevActive.current.length > 0 && activeIds.length === 0) {
+      refreshRuns();
+    }
+    prevActive.current = activeIds;
+  }, [activeIds, refreshRuns]);
+  const mergedRuns = useMemo(
+    () =>
+      runRows.map((row) => {
+        const live = statusById.get(row.id);
+        return live
+          ? { ...row, status: live.status, attempts: live.attempts, finished_at: live.finished_at }
+          : row;
+      }),
+    [runRows, statusById],
   );
 
   const { runAsync: fetchDetail } = useRequest(getPlanDetail, { manual: true });
@@ -358,7 +397,7 @@ export function CollectPlansPage() {
             size="small"
             loading={runsLoading}
             columns={runColumns}
-            data={runs?.list ?? []}
+            data={mergedRuns}
             noDataElement={<Empty description="暂无执行记录" />}
             onRow={(record: RunOut) => ({
               onClick: () => setRunDetailId(record.id),

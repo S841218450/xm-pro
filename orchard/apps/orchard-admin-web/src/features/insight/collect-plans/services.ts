@@ -8,6 +8,7 @@ import type {
   PlanOut,
   RunDetailOut,
   RunOut,
+  RunStatusItem,
   TriggerResult,
 } from "./types";
 
@@ -70,4 +71,10 @@ export function listRuns(params: {
 
 export function getRunDetail(id: string): Promise<RunDetailOut> {
   return get<RunDetailOut>(`${BASE}/runs/${id}`);
+}
+
+/** 批量状态轮询：1 次请求拿多行状态（列表只在有进行中任务时调用）。 */
+export function listRunStatuses(ids: string[]): Promise<RunStatusItem[]> {
+  if (ids.length === 0) return Promise.resolve([]);
+  return get<RunStatusItem[]>(`${BASE}/runs/statuses?ids=${ids.join(",")}`);
 }

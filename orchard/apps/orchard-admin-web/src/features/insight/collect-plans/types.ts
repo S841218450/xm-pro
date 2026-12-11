@@ -153,6 +153,11 @@ export interface RunStatusOut {
   finished_at?: string | null;
 }
 
+/** 批量轮询项：多一个 id，用于按行合并。 */
+export interface RunStatusItem extends RunStatusOut {
+  id: string;
+}
+
 export interface RunEvent {
   seq: number;
   stage: string;
