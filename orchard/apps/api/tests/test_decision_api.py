@@ -39,7 +39,7 @@ async def test_collectors_catalog(client: httpx.AsyncClient, admin_headers: dict
 
     assert response.status_code == 200
     codes = [item["code"] for item in response.json()["data"]]
-    assert codes == ["gx_gov", "hui_nong", "jd_detail", "pfsc_meta"]
+    assert codes == ["gx_gov", "hui_nong"]  # 未实现/高风控采集器不下发
     gov = response.json()["data"][0]
     assert gov["risk_level"] == "low"
     assert "sites" in gov["params_schema"]["properties"]

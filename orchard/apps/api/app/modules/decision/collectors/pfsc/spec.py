@@ -25,5 +25,6 @@ SPEC = CollectorSpec(
     required_fields=["market_name", "variety", "source_url"],
     default_params={"markets": []},
     parser_key="pfsc_meta",
-    notes="价格有验证码不自动采；仅元数据",
+    notes="仅元数据，暂无实现；价格有验证码不自动采",
+    enabled=False,
 )

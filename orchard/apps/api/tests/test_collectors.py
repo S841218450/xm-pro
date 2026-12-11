@@ -38,8 +38,9 @@ def test_each_collector_owns_a_package() -> None:
 def test_enabled_collectors_registered() -> None:
     codes = [spec.code for spec in list_collectors()]
 
-    assert codes == ["gx_gov", "hui_nong", "jd_detail", "pfsc_meta"]
-    assert get_collector("weather_alarm") is not None  # 存在但默认停用
+    assert codes == ["gx_gov", "hui_nong"]  # 只有已实现的采集器可建计划
+    for code in ("jd_detail", "pfsc_meta", "weather_alarm"):
+        assert get_collector(code) is not None  # 能力声明保留，默认停用
 
 
 def test_validate_returns_pacing_and_cap() -> None:
@@ -149,13 +150,13 @@ def test_risk_override_more_conservative_ok() -> None:
     assert config.collector_code == "hui_nong"
 
 
-def test_keyword_limit_by_collector_type() -> None:
+def test_keyword_limit_for_http_list() -> None:
     with pytest.raises(BizError) as exc:
         validate_subtask(
-            collector_code="jd_detail",
-            params={"goods_ids": ["100012043978"]},
-            fields=["goods_name", "price", "sample_at", "source_url"],
-            keywords=["a", "b", "c", "d"],  # 浏览器型上限 3
+            collector_code="gx_gov",
+            params={"sites": ["http://nynct.gxzf.gov.cn"]},
+            fields=["title", "source_url"],
+            keywords=[str(i) for i in range(11)],  # HTTP 列表型上限 10
         )
 
     assert _code(exc) == COLLECT_PARAM_INVALID
@@ -186,13 +187,14 @@ def test_list_collector_allows_empty_keywords() -> None:
     assert config.collector_code == "hui_nong"
 
 
-def test_search_collector_still_requires_keywords() -> None:
-    with pytest.raises(BizError) as exc:
-        validate_subtask(
-            collector_code="jd_detail",
-            params={"goods_ids": ["100012043978"]},
-            fields=["goods_name", "price", "sample_at", "source_url"],
-            keywords=[],
-        )
-
-    assert _code(exc) == COLLECT_PARAM_INVALID
+def test_disabled_collector_cannot_be_planned() -> None:
+    """未实现/停用的采集器（jd/pfsc/weather）不能建子任务，避免必然失败的 run。"""
+    for code in ("jd_detail", "pfsc_meta", "weather_alarm"):
+        with pytest.raises(BizError) as exc:
+            validate_subtask(
+                collector_code=code,
+                params={},
+                fields=[],
+                keywords=[],
+            )
+        assert _code(exc) == COLLECT_COLLECTOR_NOT_FOUND

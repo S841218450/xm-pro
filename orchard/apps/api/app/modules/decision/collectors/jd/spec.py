@@ -23,5 +23,6 @@ SPEC = CollectorSpec(
     default_params={"goods_ids": []},
     parser_key="jd_detail",
     dedupe_kind=DedupeKind.SAMPLE,
-    notes="不逆向签名、不绕验证码",
+    notes="高风控电商，暂不排期（不逆向签名、不绕验证码）",
+    enabled=False,
 )
