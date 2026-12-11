@@ -346,7 +346,9 @@ def check_order_by_index(api_app: Path) -> list[Violation]:
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or call_name(node) != "order_by":
                 continue
-            for arg in ast.walk(node):
+            # 只看 order_by 的实参：链路调用（.where(...)）里出现的列不是排序键，
+            # 早先写法对整棵 Call 树遍历，会把 where 里的列误报成"无索引排序键"。
+            for arg in (child for a in node.args for child in ast.walk(a)):
                 if not isinstance(arg, ast.Attribute) or not isinstance(arg.value, ast.Name):
                     continue
                 model, col = arg.value.id, arg.attr
