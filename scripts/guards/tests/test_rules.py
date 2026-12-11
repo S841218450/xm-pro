@@ -23,6 +23,7 @@ sys.path.insert(0, str(GUARDS_DIR))
 import check_api_contract  # noqa: E402
 import check_backend_layout  # noqa: E402
 import check_db_schema  # noqa: E402
+import check_frontend  # noqa: E402
 from _common import LEVEL_WARN  # noqa: E402
 
 
@@ -397,6 +398,60 @@ class BasicRulesTest(unittest.TestCase):
             web = Path(tmp) / "src"
             build_tree(web, {"a.ts": "export const Platform = { JD: 'jd' } as const;\n"})
             self.assertEqual(check_basics.check_ts_enum(web), [])
+
+
+class FrontendRulesTest(unittest.TestCase):
+    """FE-*：轮询实现方式（前端规范 §5.1）。"""
+
+    def test_set_interval_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.tsx": "useEffect(() => setInterval(refresh, 3000), []);\n"})
+            found = check_frontend.check_no_manual_timer(web)
+            self.assertEqual(rules_of(found), ["FE-001"])
+
+    def test_set_timeout_is_warning_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.tsx": "setTimeout(close, 300);\n"})
+            found = check_frontend.check_no_manual_timer(web)
+            self.assertEqual(rules_of(found), ["FE-001"])
+            self.assertEqual(found[0].level, LEVEL_WARN)
+
+    def test_fixed_polling_interval_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.tsx": "useRequest(fetch, { pollingInterval: 3000 });\n"})
+            found = check_frontend.check_no_fixed_polling(web)
+            self.assertEqual(rules_of(found), ["FE-002"])
+
+    def test_stepped_polling_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(
+                web,
+                {
+                    "a.tsx": (
+                        "useRequest(fetch, { pollingInterval: step, "
+                        "pollingWhenHidden: false });\n"
+                    )
+                },
+            )
+            self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
+
+    def test_guard_allow_comment_suppresses(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(
+                web,
+                {
+                    "a.tsx": (
+                        "# guard: allow-FE-002 演示豁免\n"
+                        "useRequest(fetch, { pollingInterval: 3000 });\n"
+                    )
+                },
+            )
+            self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
 
 
 class RealRepoTest(unittest.TestCase):

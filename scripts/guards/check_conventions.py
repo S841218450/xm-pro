@@ -6,6 +6,7 @@
 - API-*：docs/规范/接口规范.md §8/§9（信封、分页、返回体、分层泄漏、错误码）
 - DB-*：docs/规范/数据库规范.md §9（外键索引、时区、浮点、无界查询、拼 SQL）
 - BASIC-*：数据库规范 CHECK 约束、工程规范 TS enum
+- FE-*：前端规范 §5.1 轮询约束（手写定时器 / 写死间隔）
 
 用法：
     python3 scripts/guards/check_conventions.py            # error 判失败，warn 只提示
@@ -26,6 +27,7 @@ import check_api_contract  # noqa: E402
 import check_backend_layout  # noqa: E402
 import check_basics  # noqa: E402
 import check_db_schema  # noqa: E402
+import check_frontend  # noqa: E402
 from _common import LEVEL_ERROR, LEVEL_WARN, Violation  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -60,6 +62,8 @@ RULES: dict[str, str] = {
     "DB-008": "order_by 使用无索引列（warn）",
     "BASIC-001": "CHECK 约束",
     "BASIC-002": "TS enum",
+    "FE-001": "手写 setInterval/setTimeout 轮询",
+    "FE-002": "轮询间隔写死数字",
 }
 
 
@@ -71,6 +75,7 @@ def collect() -> tuple[list[Violation], list[str]]:
         lambda: check_api_contract.run(API_APP),
         lambda: check_db_schema.run(API_APP),
         lambda: check_basics.run(API_APP, API_MIGRATIONS, WEB_SRC),
+        lambda: check_frontend.run(WEB_SRC),
     ):
         found, exempted = runner()
         violations += found
