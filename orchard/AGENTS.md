@@ -8,7 +8,7 @@
 
 | 目录 | 端 | 技术栈 | 细则约束 |
 | --- | --- | --- | --- |
-| `apps/api` | 后端 | FastAPI + Python 3.12 + SQLAlchemy 2 async + 复用主机 PostgreSQL/Redis + ARQ + APScheduler | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
+| `apps/api` | 后端 | FastAPI + Python 3.12 + SQLAlchemy 2 async + 复用主机 PostgreSQL/Redis + PG 表即队列 + APScheduler | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
 | `apps/orchard-admin-web` | PC 后台 | React 19 + Vite + TS + Arco Design 2.66 + ECharts | [apps/orchard-admin-web/AGENTS.md](apps/orchard-admin-web/AGENTS.md) |
 | `packages/shared` | 共享 | OpenAPI 类型/请求封装（待建） | — |
 

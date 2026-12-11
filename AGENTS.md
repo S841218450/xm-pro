@@ -10,7 +10,7 @@ xm-pro 个人自用工具平台（monorepo：portal + server + extractor）。AI
 
 - 前端：React 19 + Next.js 16.4(App Router) + TypeScript strict + Arco Design 2.66 + lucide-react + ahooks + ECharts + SCSS Modules（禁 Tailwind）
 - 后端：FastAPI + uv + SQLAlchemy 2 async + Alembic + APScheduler + loguru
-- 数据与运行时：PostgreSQL（**已定**，复用主机实例）+ pgvector、Redis + ARQ、独立 scheduler / worker / agent-worker / browser-worker、1Panel nginx + Docker Compose → [技术选型补充](docs/decisions/2026-11-27-技术选型补充-数据库队列与Agent运行时.md)、[部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md)；数据库落地细则见 [docs/规范/数据库规范.md](docs/规范/数据库规范.md)
+- 数据与运行时：PostgreSQL（**已定**，复用主机实例）+ pgvector、Redis（缓存/会话/冷却）+ PG 表即队列（`job_run`）、独立 scheduler / worker / agent-worker / browser-worker、1Panel nginx + Docker Compose → [技术选型补充](docs/decisions/2026-11-27-技术选型补充-数据库队列与Agent运行时.md)、[部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md)；数据库落地细则见 [docs/规范/数据库规范.md](docs/规范/数据库规范.md)
 - 包管理：pnpm workspaces（JS）/ uv（Python）；Node ≥ 22 / Python 3.12
 
 ## 目录结构与当前进度
@@ -25,7 +25,7 @@ xm-pro/
 └── deploy/             # compose / Dockerfile / nginx 片段 —— 旧 B0 口径待清理
 ```
 
-> 2026-12-10：原 `apps/server` B0 骨架（2026-12-08 初始化）经确认属搭建位置错误，worker/scheduler 与 arq/redis/apscheduler 依赖已并入 `orchard/apps/api`，骨架目录已删除；CI 的 xmpro-server job 同步移除。后端设计、开发与验证一律基于 `orchard/apps/api`（细则见 orchard/apps/api/AGENTS.md）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态以 [docs/决策/2026-12-10-部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md) 为准（B0 的 compose/18000 口径已被其取代）。
+> 2026-12-10：原 `apps/server` B0 骨架（2026-12-08 初始化）经确认属搭建位置错误，worker/scheduler 与 redis/apscheduler 依赖已并入 `orchard/apps/api`（arq 已随后续 PG 队列决策移除），骨架目录已删除；CI 的 xmpro-server job 同步移除。后端设计、开发与验证一律基于 `orchard/apps/api`（细则见 orchard/apps/api/AGENTS.md）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态以 [docs/决策/2026-12-10-部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md) 为准（B0 的 compose/18000 口径已被其取代）。
 > 注意：`modules/` 业务模块、`lib/request.ts`、`features/` 等按规范属"业务落地时创建"，骨架阶段不存在，不要凭空引用。
 
 ## 环境与常用命令

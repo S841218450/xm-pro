@@ -4,7 +4,7 @@
 
 ## 技术栈
 
-FastAPI + Python 3.12 + SQLAlchemy 2 async + asyncpg + Alembic + Pydantic v2；数据库与 Redis **复用主机现有实例**（orchard 独立库 + 独立 db index，实例版本为准，当前 PG 18.7 / Redis 8.6）、ARQ、APScheduler；密码散列固定 Argon2id（argon2-cffi，参数取库默认，无配置旋钮）。
+FastAPI + Python 3.12 + SQLAlchemy 2 async + asyncpg + Alembic + Pydantic v2；数据库与 Redis **复用主机现有实例**（orchard 独立库 + 独立 db index，实例版本为准，当前 PG 18.7 / Redis 8.6）、APScheduler（队列为 PG 表 `job_run`，不用 ARQ）；密码散列固定 Argon2id（argon2-cffi，参数取库默认，无配置旋钮）。
 
 ## 硬性规则
 
