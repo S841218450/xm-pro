@@ -1,8 +1,9 @@
-"""系统模块 ORM：任务队列与执行事件（PG 表即队列，见采集链路决策 D14）。
+"""系统模块 ORM：任务队列、执行事件与文件资产（PG 表即队列，见采集链路决策 D14）。
 
 - `job_run` 既是队列行也是执行事实：状态、租约、重试、统计都在一行里；
 - `job_event` 是链路追踪：一次执行（trace_id = job_run.id）按阶段追加事件；
-- 两张表通用（采集/日报/推送共用），采集语义靠 `type` 与 `payload` 区分。
+- `file_asset` 是文件资产（采集失败快照等），本地卷存储、路径相对 asset_dir；
+- 三张表通用（采集/日报/推送共用），采集语义靠 `type` 与 `payload` 区分。
 """
 
 from datetime import datetime
@@ -74,3 +75,18 @@ class JobEvent(Base, IdTimestampMixin):
     payload: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT)
 
     __table_args__ = (Index("ix_job_event_run_seq", "run_id", "seq"),)
+
+
+class FileAsset(Base, IdTimestampMixin):
+    """文件资产：失败快照等；`path` 相对设置项 `asset_dir`，删文件与删行由清理任务成对执行。"""
+
+    __tablename__ = "file_asset"
+    __snowflake_module__ = SnowflakeModule.FILE_ASSET
+
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    path: Mapped[str] = mapped_column(String(512))
+    content_type: Mapped[str] = mapped_column(String(64), default="text/html")
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    ref_type: Mapped[str | None] = mapped_column(String(32), index=True)
+    ref_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    meta: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT)

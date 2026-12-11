@@ -32,14 +32,21 @@ class FetchBlocked(FetchError):
     """被目标站拒绝/限流（应触发平台冷却，不要重试）。
 
     `retry_after` 是站点通过 `Retry-After` 头给出的等待秒数（若提供），
-    冷却时长取它与风险档估算值的较大者。
+    冷却时长取它与风险档估算值的较大者；`body` 是被拒页面的文本片段，
+    由上层落成失败快照（`file_asset`）便于复盘。
     """
 
     def __init__(
-        self, message: str, *, status: int | None = None, retry_after: int | None = None
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        retry_after: int | None = None,
+        body: str | None = None,
     ) -> None:
         super().__init__(message, status=status)
         self.retry_after = retry_after
+        self.body = body
 
 
 def parse_retry_after(value: str | None) -> int | None:
@@ -96,6 +103,7 @@ class HttpxFetcher:
                 f"目标站拒绝：{response.status_code}",
                 status=response.status_code,
                 retry_after=retry_after,
+                body=response.text[:200_000],
             )
         if response.status_code >= 400:
             raise FetchError(

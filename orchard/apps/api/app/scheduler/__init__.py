@@ -48,12 +48,13 @@ async def reload_schedule(
 ) -> int:
     """注册采集调度 tick（幂等），返回注册的任务数。
 
-    只做「到点入队」，不执行采集；具体到期判定在 `decision.schedule` 里，
+    只做「到点入队」，不执行采集；具体到期判定在 `decision.ops.schedule` 里，
     这样调度逻辑可以被单测直接调用，不需要跑 APScheduler。
     """
     from app.core.config import settings
     from app.modules.decision.cooldown import get_cooldown_store
-    from app.modules.decision.schedule import build_tick
+    from app.modules.decision.ops.maintenance import build_retention_tick
+    from app.modules.decision.ops.schedule import build_tick
 
     tick: Callable[[], Awaitable[None]] = build_tick(
         session_factory, cooldown or get_cooldown_store()
@@ -64,6 +65,17 @@ async def reload_schedule(
         trigger="interval",
         seconds=settings.scheduler_tick_seconds,
         id="collect_tick",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    # 每日 03:30 清理过期 raw 与失败快照（保留期见 settings.collect_raw_retention_days）
+    scheduler.add_job(
+        build_retention_tick(session_factory),
+        trigger="cron",
+        hour=3,
+        minute=30,
+        id="retention_tick",
         replace_existing=True,
         max_instances=1,
         coalesce=True,

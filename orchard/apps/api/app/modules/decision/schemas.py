@@ -179,6 +179,68 @@ class RunDetailOut(RunOut):
     events: list[EventOut] = Field(default_factory=list)
 
 
+class KeywordOut(BaseModel):
+    """run 内关键词进度（列表型采集器只有一行伪关键词 `*`）。"""
+
+    id: str
+    keyword: str
+    seq: int
+    status: str
+    attempts: int
+    page_cursor: int
+    fetched_count: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RawQuery(PageParams):
+    """执行原始行的筛选（filtered=true 只看被规则挡掉的）。"""
+
+    filtered: bool | None = None
+
+
+class RawItemOut(BaseModel):
+    """原始行列表：只给排查用列，完整 payload 走详情。"""
+
+    id: str
+    title: str | None = None
+    source_url: str
+    fingerprint: str
+    filtered_by: str | None = None
+    fetched_at: datetime
+
+
+class RawDetailOut(RawItemOut):
+    run_id: str
+    keyword_id: str | None = None
+    subtask_id: str
+    fingerprint_algo: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class FilterRuleCountOut(BaseModel):
+    tag: str
+    count: int
+
+
+class FilterStatsOut(BaseModel):
+    total: int
+    filtered: int
+    passed: int
+    by_rule: list[FilterRuleCountOut] = Field(default_factory=list)
+
+
+class FileAssetOut(BaseModel):
+    """失败快照等文件资产：路径不外泄，只给元数据与文本预览。"""
+
+    id: str
+    kind: str
+    content_type: str
+    size_bytes: int
+    created_at: datetime
+    preview: str | None = None
+
+
 class InfoOut(BaseModel):
     """政策/资讯列表项（基底表投影，不含 raw/指纹等内部字段）。"""
 

@@ -14,3 +14,5 @@ logs/
 # 本地工具
 .idea/
 .DS_Store
+# 本地文件资产（失败快照等）
+data/

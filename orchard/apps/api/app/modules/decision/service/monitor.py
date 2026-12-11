@@ -17,9 +17,10 @@ from app.core.exceptions import BizError
 from app.core.utils import utc_now
 from app.modules.system import queue
 
-from .. import repo, settings
+from .. import repo
 from ..collectors import get_collector, list_collectors
 from ..cooldown import CooldownStore
+from ..ops import settings
 from ..schemas import (
     CollectSwitchIn,
     CollectSwitchOut,

@@ -15,6 +15,7 @@ import random
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
+from loguru import logger
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -244,7 +245,7 @@ async def add_event(
     level: str = "info",
     payload: dict[str, Any] | None = None,
 ) -> None:
-    """追加一条执行事件（seq 为当前最大 + 1）。"""
+    """追加一条执行事件（seq 为当前最大 + 1），并以同一 run_id/stage 写 loguru。"""
     last_seq = (
         await session.scalar(select(func.max(JobEvent.seq)).where(JobEvent.run_id == run_id))
     ) or 0
@@ -259,6 +260,8 @@ async def add_event(
         )
     )
     await session.flush()
+    # 日志与事件同源同序：trace_id=run_id，stage 固定，file sink 开启时落盘
+    logger.bind(run_id=run_id, stage=stage).log(level.upper(), message)
 
 
 def utc_now_or(value: datetime | None) -> datetime:

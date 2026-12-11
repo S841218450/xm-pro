@@ -34,6 +34,7 @@ async def test_blocked_statuses(status: int) -> None:
     with pytest.raises(FetchBlocked) as exc:
         await fetcher.fetch(FetchTarget(url="http://x"))
     assert exc.value.status == status
+    assert exc.value.body == "blocked"  # 页面片段留给失败快照
 
 
 async def test_other_errors_are_retryable() -> None:

@@ -12,7 +12,17 @@ from .plans import (
     update_plan,
 )
 from .prices import create_price, get_series, list_varieties
-from .runs import get_run_detail, get_run_status, list_run_statuses, list_runs
+from .runs import (
+    get_asset_detail,
+    get_run_detail,
+    get_run_filters,
+    get_run_keywords,
+    get_run_raw,
+    get_run_status,
+    list_run_raw,
+    list_run_statuses,
+    list_runs,
+)
 
 __all__ = [
     "create_info",
@@ -20,13 +30,18 @@ __all__ = [
     "create_price",
     "disable_plan",
     "get_info",
+    "get_asset_detail",
     "get_plan_detail",
     "get_run_detail",
+    "get_run_filters",
+    "get_run_keywords",
+    "get_run_raw",
     "get_run_status",
     "get_series",
     "list_collectors_out",
     "list_infos",
     "list_plans",
+    "list_run_raw",
     "list_run_statuses",
     "list_runs",
     "list_varieties",

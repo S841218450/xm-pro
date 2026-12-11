@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     idempotency_ttl_seconds: int = 24 * 3600
     # 采集调度 tick 间隔（秒）：只决定扫描频率，是否入队由计划窗口决定
     scheduler_tick_seconds: int = 300
+    # 采集数据保留天数：raw 原始行与失败快照超过该天数由 worker 清理任务删除
+    collect_raw_retention_days: int = 90
+    # 文件资产根目录（相对 apps/api；生产建议挂卷）
+    asset_dir: str = "data/assets"
 
     @property
     def allowed_origins(self) -> list[str]:

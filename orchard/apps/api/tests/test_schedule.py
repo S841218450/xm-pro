@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.db.models  # noqa: F401
 from app.db.base import Base
-from app.modules.decision import schedule
 from app.modules.decision.cooldown import InMemoryCooldownStore
 from app.modules.decision.models import CollectPlan, CollectSubtask
+from app.modules.decision.ops import schedule
 from app.modules.system.models import JobRun
 
 pytestmark = pytest.mark.asyncio

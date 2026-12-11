@@ -19,6 +19,7 @@ from app.modules.system import queue
 from .. import repo
 from ..cooldown import CooldownStore
 from ..models import CollectPlan
+from ..ops.settings import get_setting
 from ..schemas import (
     PlanDetailOut,
     PlanIn,
@@ -27,7 +28,6 @@ from ..schemas import (
     PlanUpdate,
     TriggerResultOut,
 )
-from ..settings import get_setting
 from ._common import build_subtask, plan_detail_out, plan_out, subtask_out
 
 COLLECT_TYPE = "collect"

@@ -9,8 +9,8 @@ from app.core.error_codes import COLLECT_COLLECTOR_NOT_FOUND
 from app.core.exceptions import BizError
 from app.core.utils import utc_now
 
-from .collectors import list_collectors
-from .models import CollectSetting
+from ..collectors import list_collectors
+from ..models import CollectSetting
 
 
 async def get_setting(session: AsyncSession) -> CollectSetting:

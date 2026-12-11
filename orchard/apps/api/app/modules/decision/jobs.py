@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.system import queue
@@ -23,9 +24,10 @@ from .cooldown import (
     plan_cooldown_seconds,
 )
 from .execution.http_fetcher import FetchBlocked
+from .execution.snapshots import save_failure_snapshot
 from .models import CollectSubtask
+from .ops.settings import is_enabled
 from .pipeline import ExecuteContext, Fetcher, Parser
-from .settings import is_enabled
 
 COLLECT_TYPE = "collect"
 # 与 queue.DEFAULT_RETRY_CAP 一致；计划级 retry_cap 接入后从 plan 读取
@@ -85,7 +87,17 @@ def make_collect_handler(
                 await _handle_blocked(session, run, subtask, deps, exc)
             except Exception as exc:
                 await queue.add_event(session, run.id, "error", str(exc)[:200], level="error")
-                await queue.fail(session, run.id, str(exc), retry_cap=DEFAULT_RETRY_CAP)
+                status = await queue.fail(
+                    session, run.id, str(exc), retry_cap=DEFAULT_RETRY_CAP
+                )
+                await queue.add_event(
+                    session,
+                    run.id,
+                    "finish",
+                    f"执行异常（{status}）",
+                    level="error",
+                    payload={"error": str(exc)[:200], "status": status},
+                )
             else:
                 await _handle_result(session, run, subtask, deps, stats)
             await session.commit()
@@ -109,6 +121,15 @@ async def _handle_blocked(
         retry_after=exc.retry_after,
     )
     await deps.cooldown.set(code, seconds)
+    asset_id: str | None = None
+    if exc.body:
+        try:
+            asset = await save_failure_snapshot(session, run, subtask, exc.body)
+            asset_id = asset.id
+        except Exception as snapshot_exc:  # 快照失败不能掩盖被封禁本身
+            logger.bind(run_id=run.id, stage="snapshot").warning(
+                "失败快照写入失败：{}", snapshot_exc
+            )
     await queue.add_event(
         session,
         run.id,
@@ -120,9 +141,18 @@ async def _handle_blocked(
             "strike": strike,
             "cooldown_seconds": seconds,
             "retry_after": exc.retry_after,
+            "asset_id": asset_id,
         },
     )
     await queue.finish(session, run.id, status="failed", error=f"blocked:{exc}")
+    await queue.add_event(
+        session,
+        run.id,
+        "finish",
+        "采集失败：平台被拒，已转入冷却",
+        level="error",
+        payload={"status": "failed"},
+    )
 
 
 async def _handle_result(

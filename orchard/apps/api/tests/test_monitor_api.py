@@ -12,7 +12,7 @@ from app.core.error_codes import (
 from app.modules.decision.cooldown import InMemoryCooldownStore
 from app.modules.decision.jobs import CollectDeps, make_collect_handler
 from app.modules.decision.models import CollectPlan, CollectSubtask
-from app.modules.decision.schedule import enqueue_due_plans
+from app.modules.decision.ops.schedule import enqueue_due_plans
 from app.modules.system import queue
 from app.modules.system.models import JobRun
 

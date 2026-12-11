@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.system import queue
 
-from .cooldown import CooldownStore
-from .models import CollectPlan
-from .repo import list_subtasks
+from ..cooldown import CooldownStore
+from ..models import CollectPlan
+from ..repo import list_subtasks
 from .settings import get_setting
 
 COLLECT_TYPE = "collect"
