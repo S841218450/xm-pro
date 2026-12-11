@@ -134,3 +134,46 @@ export function buildPlotYieldOption(data: PlotYield[]): EChartsOption {
     ],
   };
 }
+
+/** 真实价格时序：单序列、Y 轴自适应（数据量/量纲都不确定，不能写死 4.2–5.2）。 */
+export function buildLivePriceOption(
+  points: { date: string; value: number }[],
+  label: string
+): EChartsOption {
+  const values = points.map((p) => p.value);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 1;
+  const pad = Math.max((max - min) * 0.15, max * 0.02, 0.01);
+  return {
+    grid: { left: 56, right: 24, top: 32, bottom: 32 },
+    tooltip: { trigger: "axis" },
+    legend: { data: [label], right: 0, top: 0, icon: "rect", itemWidth: 14, itemHeight: 3,
+      textStyle: { color: "#4E5969", fontSize: 12 } },
+    xAxis: {
+      type: "category",
+      data: points.map((p) => p.date),
+      axisLine: { lineStyle: { color: LINE } },
+      axisTick: { show: false },
+      axisLabel: { color: TEXT_MUTED, fontSize: 10 },
+    },
+    yAxis: {
+      type: "value",
+      min: Number((min - pad).toFixed(2)),
+      max: Number((max + pad).toFixed(2)),
+      splitLine: { lineStyle: { color: LINE } },
+      axisLabel: { color: TEXT_MUTED, fontSize: 10 },
+    },
+    series: [
+      {
+        name: label,
+        type: "line",
+        data: values,
+        smooth: true,
+        symbol: "circle",
+        symbolSize: 6,
+        lineStyle: { color: GREEN, width: 2.5 },
+        itemStyle: { color: GREEN, borderColor: "#fff", borderWidth: 2 },
+      },
+    ],
+  };
+}

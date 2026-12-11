@@ -1,0 +1,33 @@
+/** 市场洞察：价格时序与品种排行的前端类型（与后端 decision.schemas 对齐）。 */
+
+export interface PricePoint {
+  sample_at: string;
+  price: string;
+  unit: string;
+}
+
+export interface PriceSummary {
+  count: number;
+  first_price: string | null;
+  latest_price: string | null;
+  min_price: string | null;
+  max_price: string | null;
+  change_pct: number | null;
+}
+
+export interface PriceSeries {
+  variety: string;
+  region: string | null;
+  unit: string | null;
+  points: PricePoint[];
+  summary: PriceSummary;
+}
+
+export interface PriceVariety {
+  variety: string;
+  regions: string[];
+  samples: number;
+  latest_price: string;
+  latest_at: string;
+  unit: string;
+}
