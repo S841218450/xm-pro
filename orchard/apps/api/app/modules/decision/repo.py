@@ -41,7 +41,7 @@ async def get_plan(session: AsyncSession, plan_id: str) -> CollectPlan | None:
 async def list_subtasks(session: AsyncSession, plan_id: str) -> list[CollectSubtask]:
     stmt = (
         select(CollectSubtask)
-        .where(CollectSubtask.plan_id == plan_id)
+        .where(CollectSubtask.plan_id == plan_id, CollectSubtask.deleted_at.is_(None))
         .order_by(CollectSubtask.created_at)
         .limit(50)  # 单计划子任务数量有上限（≤ 采集器种类数）
     )

@@ -202,8 +202,10 @@ def validate_subtask(
     validated_fields = _validate_fields(spec, fields)
     _validate_risk_override(pacing, risk_override)
 
-    if not keywords:
-        raise BizError(COLLECT_PARAM_INVALID, "至少填一个关键词")
+    # 列表型采集器：关键词只是入库前过滤，可留空表示"全量采集"（受每日条目上限约束）；
+    # 搜索型/浏览器型必须有关键词，否则请求无从发起。
+    if not keywords and spec.collector_type is not CollectorType.HTTP_LIST:
+        raise BizError(COLLECT_PARAM_INVALID, "该采集器至少填一个关键词")
     if len(keywords) > pacing.max_keywords:
         raise BizError(
             COLLECT_PARAM_INVALID,

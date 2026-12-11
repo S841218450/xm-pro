@@ -172,3 +172,27 @@ def test_daily_item_cap_cannot_exceed_profile() -> None:
         )
 
     assert _code(exc) == COLLECT_RISK_TOO_AGGRESSIVE
+
+
+def test_list_collector_allows_empty_keywords() -> None:
+    """列表型不填关键词 = 全量采集（关键词只做过滤，不是请求参数）。"""
+    config = validate_subtask(
+        collector_code="hui_nong",
+        params={"list_urls": ["https://www.cnhnb.com/hangqing/cdlist-0-0-0-0-0-1/"]},
+        fields=["region", "variety", "price", "unit", "sample_date", "source_url"],
+        keywords=[],
+    )
+
+    assert config.collector_code == "hui_nong"
+
+
+def test_search_collector_still_requires_keywords() -> None:
+    with pytest.raises(BizError) as exc:
+        validate_subtask(
+            collector_code="jd_detail",
+            params={"goods_ids": ["100012043978"]},
+            fields=["goods_name", "price", "sample_at", "source_url"],
+            keywords=[],
+        )
+
+    assert _code(exc) == COLLECT_PARAM_INVALID

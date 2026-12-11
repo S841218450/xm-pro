@@ -80,9 +80,18 @@ class CollectSubtask(Base, IdTimestampMixin):
     # 水位：上一轮覆盖到的最早/最晚发布时间（continuous 从 from 往前重叠重扫）
     watermark_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     watermark_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 软删：子任务有执行历史（collect_keyword 外键）时不能硬删，
+    # 改配置走「旧行软删 + 新行插入」，唯一性用部分索引只约束未删行。
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
-        UniqueConstraint("plan_id", "collector_code", name="uq_collect_subtask_plan_collector"),
+        Index(
+            "uq_collect_subtask_plan_collector",
+            "plan_id",
+            "collector_code",
+            unique=True,
+            postgresql_where=deleted_at.is_(None),
+        ),
     )
 
 

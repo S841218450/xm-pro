@@ -15,7 +15,13 @@ from app.modules.system import queue
 from app.modules.system.models import JobRun
 
 from . import pipeline
-from .cooldown import CooldownStore, cooldown_seconds_for
+from .cooldown import (
+    EMPTY_STREAK_THRESHOLD,
+    MAX_COOLDOWN_SECONDS,
+    CooldownStore,
+    cooldown_seconds_for,
+    plan_cooldown_seconds,
+)
 from .execution.http_fetcher import FetchBlocked
 from .models import CollectSubtask
 from .pipeline import ExecuteContext, Fetcher, Parser
@@ -64,24 +70,87 @@ def make_collect_handler(
 
             ctx = ExecuteContext(fetcher=deps.fetcher, parser=deps.parser, sleep=deps.sleep)
             try:
-                await pipeline.execute_run(session, run, collector, ctx)
+                stats = await pipeline.execute_run(session, run, collector, ctx)
             except FetchBlocked as exc:
-                seconds = cooldown_seconds_for(subtask.risk_level)
-                await deps.cooldown.set(subtask.collector_code, seconds)
-                await queue.add_event(
-                    session,
-                    run.id,
-                    "blocked",
-                    f"平台被拒（{exc.status}），冷却 {seconds // 60} 分钟",
-                    level="warning",
-                    payload={"collector": subtask.collector_code, "cooldown_seconds": seconds},
-                )
-                await queue.finish(session, run.id, status="failed", error=f"blocked:{exc}")
+                await _handle_blocked(session, run, subtask, deps, exc)
             except Exception as exc:
-                await queue.add_event(
-                    session, run.id, "error", str(exc)[:200], level="error"
-                )
+                await queue.add_event(session, run.id, "error", str(exc)[:200], level="error")
                 await queue.fail(session, run.id, str(exc), retry_cap=DEFAULT_RETRY_CAP)
+            else:
+                await _handle_result(session, run, subtask, deps, stats)
             await session.commit()
 
     return handle
+
+
+async def _handle_blocked(
+    session: AsyncSession,
+    run: JobRun,
+    subtask: CollectSubtask,
+    deps: CollectDeps,
+    exc: FetchBlocked,
+) -> None:
+    """被封禁：升级式冷却（1×/2×/4× 档位），并尊重站点 Retry-After。"""
+    code = subtask.collector_code
+    strike = await deps.cooldown.bump_strike(code)
+    seconds = plan_cooldown_seconds(
+        tier_seconds=cooldown_seconds_for(subtask.risk_level),
+        strike=strike,
+        retry_after=exc.retry_after,
+    )
+    await deps.cooldown.set(code, seconds)
+    await queue.add_event(
+        session,
+        run.id,
+        "blocked",
+        f"平台被拒（{exc.status}），第 {strike} 次，冷却 {seconds // 60} 分钟",
+        level="warning",
+        payload={
+            "collector": code,
+            "strike": strike,
+            "cooldown_seconds": seconds,
+            "retry_after": exc.retry_after,
+        },
+    )
+    await queue.finish(session, run.id, status="failed", error=f"blocked:{exc}")
+
+
+async def _handle_result(
+    session: AsyncSession,
+    run: JobRun,
+    subtask: CollectSubtask,
+    deps: CollectDeps,
+    stats: dict[str, object],
+) -> None:
+    """正常结束后的空结果熔断判定。
+
+    连续 N 轮「抓到页面但 0 条」说明选择器失效或被喂空壳页；此时直接熔断 48h，
+    避免"每天抓空"的无效循环。抓到过数据则清零计数。
+    """
+    code = subtask.collector_code
+    fetched = stats.get("fetched")
+    if isinstance(fetched, int) and fetched > 0:
+        await deps.cooldown.reset_empty_streak(code)
+        return
+
+    streak = await deps.cooldown.bump_empty_streak(code)
+    if streak < EMPTY_STREAK_THRESHOLD:
+        await queue.add_event(
+            session,
+            run.id,
+            "empty_result",
+            f"本轮 0 条（连续第 {streak} 次），下一轮仍空将熔断",
+            level="warning",
+            payload={"collector": code, "empty_streak": streak},
+        )
+        return
+
+    await deps.cooldown.set(code, MAX_COOLDOWN_SECONDS)
+    await queue.add_event(
+        session,
+        run.id,
+        "circuit_open",
+        f"连续 {streak} 轮 0 条，判定解析失效/空壳页，熔断 {MAX_COOLDOWN_SECONDS // 3600} 小时",
+        level="error",
+        payload={"collector": code, "empty_streak": streak},
+    )

@@ -392,3 +392,15 @@ async def test_price_is_idempotent_per_sample_time(session: AsyncSession) -> Non
     assert stats["new"] == 0
     assert stats["duplicate"] == 1  # 同采样时刻幂等
     assert await session.scalar(select(func.count(GoodsPriceSnapshot.id))) == 1
+
+
+async def test_empty_page_is_counted_not_silent(session: AsyncSession) -> None:
+    """抓到页面但 0 条：要计入 empty_pages 并标终止原因，不能被当成正常有数据。"""
+    subtask = await _subtask(session)
+    run = await _run(session, subtask)
+
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), {"补贴": [[]]})
+
+    assert stats["fetched"] == 0
+    assert stats["empty_pages"] == 1
+    assert stats["terminated_by"] == "empty_page"

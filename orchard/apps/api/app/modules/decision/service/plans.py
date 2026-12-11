@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import COLLECT_COLLECTOR_NOT_FOUND, DECISION_PLAN_NOT_FOUND
 from app.core.exceptions import BizError
+from app.core.utils import utc_now
 from app.modules.system import queue
 
 from .. import repo
@@ -90,8 +91,10 @@ async def update_plan(session: AsyncSession, plan_id: str, payload: PlanUpdate) 
 
     if payload.subtasks is not None:
         _assert_unique_collectors(PlanIn(name=plan.name, subtasks=payload.subtasks))
+        now = utc_now()
         for old in await repo.list_subtasks(session, plan_id):
-            await session.delete(old)
+            old.deleted_at = now  # 软删：保留历史 run 的外键引用
+            old.enabled = False
         await session.flush()
         for sub in payload.subtasks:
             session.add(build_subtask(plan.id, sub))

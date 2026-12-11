@@ -110,6 +110,7 @@ async def execute_run(
         "duplicate": 0,
         "filtered": 0,
         "persisted": 0,
+        "empty_pages": 0,
         "terminated_by": "completed",
     }
 
@@ -240,6 +241,9 @@ async def _run_pages(
             },
         )
         if not items:
+            # 抓到页面但 0 条：可能是真的没更新，也可能是选择器失效/反爬空壳。
+            # 这里只如实计数，是否熔断由 jobs 层按「连续空轮次」判定。
+            stats["empty_pages"] += 1
             return "empty_page"
 
         new_count, filtered_count, duplicate_count = await _persist_items(

@@ -9,6 +9,9 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+
 import httpx
 
 from ..collectors import FetchTarget
@@ -26,7 +29,35 @@ class FetchError(RuntimeError):
 
 
 class FetchBlocked(FetchError):
-    """被目标站拒绝/限流（应触发平台冷却，不要重试）。"""
+    """被目标站拒绝/限流（应触发平台冷却，不要重试）。
+
+    `retry_after` 是站点通过 `Retry-After` 头给出的等待秒数（若提供），
+    冷却时长取它与风险档估算值的较大者。
+    """
+
+    def __init__(
+        self, message: str, *, status: int | None = None, retry_after: int | None = None
+    ) -> None:
+        super().__init__(message, status=status)
+        self.retry_after = retry_after
+
+
+def parse_retry_after(value: str | None) -> int | None:
+    """解析 Retry-After：支持秒数与 HTTP 日期两种写法；无法解析返回 None。"""
+    if not value:
+        return None
+    raw = value.strip()
+    if raw.isdigit():
+        seconds = int(raw)
+        return seconds if seconds > 0 else None
+    try:
+        when = parsedate_to_datetime(raw)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    delta = (when - datetime.now(UTC)).total_seconds()
+    return int(delta) if delta > 0 else None
 
 
 class HttpxFetcher:
@@ -60,7 +91,12 @@ class HttpxFetcher:
             raise FetchError(f"请求失败：{target.url}（{exc.__class__.__name__}）") from exc
 
         if response.status_code in BLOCKED_STATUS:
-            raise FetchBlocked(f"目标站拒绝：{response.status_code}", status=response.status_code)
+            retry_after = parse_retry_after(response.headers.get("retry-after"))
+            raise FetchBlocked(
+                f"目标站拒绝：{response.status_code}",
+                status=response.status_code,
+                retry_after=retry_after,
+            )
         if response.status_code >= 400:
             raise FetchError(
                 f"目标站返回 {response.status_code}", status=response.status_code
