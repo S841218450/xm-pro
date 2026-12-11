@@ -1,4 +1,4 @@
-"""价格时序查询：趋势序列与品种排行（只读）。"""
+"""价格时序：趋势序列、品种排行与人工录入。"""
 
 from __future__ import annotations
 
@@ -7,17 +7,21 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import DECISION_RUN_NOT_FOUND
+from app.core.error_codes import DECISION_DUPLICATE, DECISION_RUN_NOT_FOUND
 from app.core.exceptions import BizError
 from app.core.utils import utc_now
 
 from .. import repo
+from ..models import MANUAL_PRICE_SOURCE, GoodsPriceSnapshot
 from ..schemas import (
+    PriceManualIn,
     PricePointOut,
     PriceQuery,
     PriceSeriesOut,
+    PriceSnapshotOut,
     PriceSummaryOut,
     PriceVarietyOut,
 )
@@ -110,3 +114,41 @@ def require_series(series: PriceSeriesOut) -> PriceSeriesOut:
     if not series.points:
         raise BizError(DECISION_RUN_NOT_FOUND, "暂无该品种的价格数据")
     return series
+
+
+async def create_price(session: AsyncSession, payload: PriceManualIn) -> PriceSnapshotOut:
+    """人工录入一条行情：source=manual，同一采样时刻重复录入报 2010。"""
+    existing = await repo.get_price_snapshot(
+        session,
+        source=MANUAL_PRICE_SOURCE,
+        region=payload.region,
+        variety=payload.variety,
+        sample_at=payload.sample_at,
+    )
+    if existing is not None:
+        raise BizError(DECISION_DUPLICATE, "同一品种/产地/采样时刻的价格已录入")
+
+    row = GoodsPriceSnapshot(
+        source=MANUAL_PRICE_SOURCE,
+        region=payload.region,
+        variety=payload.variety,
+        price=payload.price,
+        unit=payload.unit,
+        sample_at=payload.sample_at,
+        source_url=payload.source_url,
+        raw={"manual": True},
+    )
+    session.add(row)
+    try:
+        await session.flush()
+    except IntegrityError:
+        raise BizError(DECISION_DUPLICATE, "同一品种/产地/采样时刻的价格已录入") from None
+    return PriceSnapshotOut(
+        id=row.id,
+        source=row.source,
+        region=row.region,
+        variety=row.variety,
+        price=str(row.price),
+        unit=row.unit,
+        sample_at=row.sample_at,
+    )

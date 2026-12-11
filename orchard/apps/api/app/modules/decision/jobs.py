@@ -25,6 +25,7 @@ from .cooldown import (
 from .execution.http_fetcher import FetchBlocked
 from .models import CollectSubtask
 from .pipeline import ExecuteContext, Fetcher, Parser
+from .settings import is_enabled
 
 COLLECT_TYPE = "collect"
 # 与 queue.DEFAULT_RETRY_CAP 一致；计划级 retry_cap 接入后从 plan 读取
@@ -48,6 +49,15 @@ def make_collect_handler(
         from .collectors import get_collector_impl
 
         async with session_factory() as session:
+            # 一键关停可能发生在入队之后：worker 领取时再判一次，取消而不是继续爬
+            if not await is_enabled(session, run.scope_key):
+                await queue.add_event(
+                    session, run.id, "finish", "采集已关闭，取消本轮", level="warning"
+                )
+                await queue.finish(session, run.id, status="canceled", error="采集已关闭")
+                await session.commit()
+                return
+
             subtask_id = str(run.payload.get("subtask_id", ""))
             subtask = await session.get(CollectSubtask, subtask_id)
             if subtask is None:

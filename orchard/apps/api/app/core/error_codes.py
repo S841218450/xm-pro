@@ -28,6 +28,8 @@ DECISION_PLAN_NOT_FOUND = 2005  # 采集计划不存在
 DECISION_RUN_NOT_FOUND = 2006  # 执行记录不存在
 DECISION_COOLDOWN_ACTIVE = 2007  # 平台冷却中，本轮不入队
 DECISION_INFO_NOT_FOUND = 2008  # 政策/资讯不存在
+DECISION_COLLECT_DISABLED = 2009  # 采集已关闭（总开关或该采集器被停用）
+DECISION_DUPLICATE = 2010  # 同一业务键已存在（价格同采样时刻/资讯指纹重复）
 
 # ---- 12xx 主数据 ----
 MD_NOT_FOUND = 1201  # 目标不存在（含软删后）

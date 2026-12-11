@@ -1,9 +1,10 @@
-"""采集模块出入参：计划/子任务/采集器能力/执行记录。"""
+"""采集模块出入参：计划/子任务/采集器能力/执行记录/资讯/价格/监控。"""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.core.pagination import PageParams
 
@@ -201,6 +202,17 @@ class InfoQuery(PageParams):
     days: int = Field(default=90, ge=1, le=3650)
 
 
+class InfoIn(BaseModel):
+    """人工录入政策/资讯：写入基底表，与采集来的条目同表展示。"""
+
+    info_type: Literal["policy", "news", "alarm"]
+    title: str = Field(min_length=1, max_length=200)
+    summary: str | None = Field(default=None, max_length=2000)
+    source_url: str = Field(default="", max_length=500)
+    author: str | None = Field(default=None, max_length=128)
+    published_at: AwareDatetime | None = None
+
+
 class PricePointOut(BaseModel):
     sample_at: datetime
     price: str  # Decimal 序列化为字符串，避免前端浮点丢精度
@@ -237,6 +249,74 @@ class PriceQuery(PageParams):
     variety: str | None = Field(default=None, max_length=64)
     region: str | None = Field(default=None, max_length=64)
     days: int = Field(default=90, ge=1, le=3650)
+
+
+class PriceManualIn(BaseModel):
+    """人工录入一条产地行情（source 固定 manual，同一采样时刻幂等）。"""
+
+    variety: str = Field(min_length=1, max_length=64)
+    region: str = Field(min_length=1, max_length=64)
+    price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    unit: str = Field(default="元/斤", min_length=1, max_length=16)
+    sample_at: AwareDatetime
+    source_url: str = Field(default="", max_length=500)
+
+
+class PriceSnapshotOut(BaseModel):
+    id: str
+    source: str
+    region: str
+    variety: str
+    price: str  # Decimal 序列化为字符串，避免前端浮点丢精度
+    unit: str
+    sample_at: datetime
+
+
+class MonitorTodayOut(BaseModel):
+    runs: int = 0
+    succeeded: int = 0
+    failed: int = 0
+    running: int = 0
+
+
+class MonitorWeekOut(BaseModel):
+    runs: int = 0
+    succeeded: int = 0
+
+
+class MonitorCooldownOut(BaseModel):
+    collector_code: str
+    seconds_left: int
+
+
+class MonitorChannelOut(BaseModel):
+    collector_code: str
+    name: str
+    risk_level: str
+    enabled: bool
+    available: bool = True
+    last_status: str | None = None
+    last_run_at: datetime | None = None
+
+
+class MonitorOverviewOut(BaseModel):
+    enabled: bool
+    disabled_collectors: list[str] = Field(default_factory=list)
+    today: MonitorTodayOut = Field(default_factory=MonitorTodayOut)
+    week: MonitorWeekOut = Field(default_factory=MonitorWeekOut)
+    cooldowns: list[MonitorCooldownOut] = Field(default_factory=list)
+    channels: list[MonitorChannelOut] = Field(default_factory=list)
+
+
+class CollectSwitchIn(BaseModel):
+    enabled: bool
+    disabled_collectors: list[str] = Field(default_factory=list, max_length=20)
+
+
+class CollectSwitchOut(BaseModel):
+    enabled: bool
+    disabled_collectors: list[str] = Field(default_factory=list)
+    updated_at: datetime | None = None
 
 
 class TriggerResultOut(BaseModel):

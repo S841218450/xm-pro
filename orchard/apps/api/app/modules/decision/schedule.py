@@ -23,6 +23,7 @@ from app.modules.system import queue
 from .cooldown import CooldownStore
 from .models import CollectPlan
 from .repo import list_subtasks
+from .settings import get_setting
 
 COLLECT_TYPE = "collect"
 SCHEDULER_TZ = ZoneInfo("Asia/Shanghai")
@@ -58,6 +59,9 @@ async def enqueue_due_plans(
     current = (now or datetime.now(SCHEDULER_TZ)).astimezone(SCHEDULER_TZ)
     today: date = current.date()
     randomizer = rng or random.Random()
+    setting = await get_setting(session)
+    if not setting.enabled:
+        return []  # 一键关停：调度只入队，关停后不再产生新任务
 
     plans = list(
         (await session.scalars(select(CollectPlan).where(CollectPlan.enabled.is_(True)))).all()
@@ -68,6 +72,8 @@ async def enqueue_due_plans(
             continue
         for subtask in await list_subtasks(session, plan.id):
             if not subtask.enabled:
+                continue
+            if subtask.collector_code in setting.disabled_collectors:
                 continue
             if should_skip(plan.skip_probability, randomizer):
                 continue

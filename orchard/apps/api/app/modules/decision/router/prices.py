@@ -7,8 +7,14 @@ from fastapi import APIRouter, Depends
 from app.core.response import Envelope, ok
 
 from .. import service
-from ..schemas import PriceQuery, PriceSeriesOut, PriceVarietyOut
-from ._deps import CanRead, SessionDep
+from ..schemas import (
+    PriceManualIn,
+    PriceQuery,
+    PriceSeriesOut,
+    PriceSnapshotOut,
+    PriceVarietyOut,
+)
+from ._deps import CanRead, CanWrite, SessionDep
 
 router = APIRouter()
 
@@ -31,3 +37,15 @@ async def price_varieties(
 ) -> Envelope[list[PriceVarietyOut]]:
     """列出近 N 天有价格数据的品种（供前端选择器与涨跌榜）。"""
     return ok(await service.list_varieties(session, q))
+
+
+@router.post(
+    "/prices",
+    response_model=Envelope[PriceSnapshotOut],
+    summary="人工录入行情",
+)
+async def create_price(
+    payload: PriceManualIn, session: SessionDep, _user: CanWrite
+) -> Envelope[PriceSnapshotOut]:
+    """采集关闭时手工录一条产地行情（source=manual，同一采样时刻幂等）。"""
+    return ok(await service.create_price(session, payload), msg="已录入")

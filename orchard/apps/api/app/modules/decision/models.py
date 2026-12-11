@@ -2,8 +2,8 @@
 
 口径：[采集链路与 PG 队列](../../../../docs/决策/2026-12-10-采集链路与PG队列.md)。
 - run 由 `job_run(type='collect')` 承载，本文件不建 run 表；
-- 价格不做内容去重（按时序入 `goods_price_snapshot`，本批未建）；
-- 政策/资讯/论坛按指纹去重进 `collect_base_item`。
+- 价格不做内容去重（按时序入 `goods_price_snapshot`）；
+- 政策/资讯/论坛按指纹去重进 `collect_base_item`，手动录入同表（`subtask_id='manual'`）。
 """
 
 from datetime import datetime
@@ -32,6 +32,12 @@ JSON_VARIANT = JSON().with_variant(JSONB(), "postgresql")
 # 计划模式
 PLAN_CONTINUOUS = "continuous"  # 持续跟进：定时增量，从上一轮最早时间点重叠重扫
 PLAN_BACKFILL = "backfill"  # 周期补全：一次性补漏，完成或达重试上限即终态
+
+# 人工录入的基底行没有真实子任务：用保留 id 占位，使 (subtask_id, fingerprint)
+# 唯一约束同样挡重复录入；采集链路查询不按 subtask 过滤，两者在页面同表展示。
+MANUAL_SUBTASK_ID = "manual"
+# 人工录入价格的来源标识（唯一键含 source，不与采集来源混淆）。
+MANUAL_PRICE_SOURCE = "manual"
 
 
 class CollectPlan(Base, IdTimestampMixin):
@@ -194,3 +200,17 @@ class CollectFilterRule(Base, IdTimestampMixin):
     params: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, default=dict)
     enabled: Mapped[bool] = mapped_column(default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class CollectSetting(Base, IdTimestampMixin):
+    """采集开关（单行配置）：总开关 + 被停用的采集器 code 列表。
+
+    采集监控页「一键关停回退人工录入」的持久化位置；空表即默认（全开）。
+    """
+
+    __tablename__ = "collect_setting"
+    __snowflake_module__ = SnowflakeModule.COLLECT_SETTING
+
+    enabled: Mapped[bool] = mapped_column(default=True)
+    disabled_collectors: Mapped[list[str]] = mapped_column(JSON_VARIANT, default=list)
+

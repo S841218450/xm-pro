@@ -7,7 +7,11 @@ from uuid import uuid4
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import COLLECT_COLLECTOR_NOT_FOUND, DECISION_PLAN_NOT_FOUND
+from app.core.error_codes import (
+    COLLECT_COLLECTOR_NOT_FOUND,
+    DECISION_COLLECT_DISABLED,
+    DECISION_PLAN_NOT_FOUND,
+)
 from app.core.exceptions import BizError
 from app.core.utils import utc_now
 from app.modules.system import queue
@@ -23,6 +27,7 @@ from ..schemas import (
     PlanUpdate,
     TriggerResultOut,
 )
+from ..settings import get_setting
 from ._common import build_subtask, plan_detail_out, plan_out, subtask_out
 
 COLLECT_TYPE = "collect"
@@ -118,11 +123,17 @@ async def trigger_plan(
         raise BizError(DECISION_PLAN_NOT_FOUND, "采集计划不存在")
     if not plan.enabled:
         raise BizError(DECISION_PLAN_NOT_FOUND, "采集计划已停用")
+    setting = await get_setting(session)
+    if not setting.enabled:
+        raise BizError(DECISION_COLLECT_DISABLED, "采集已关闭：先打开采集总开关")
 
     batch = uuid4().hex[:12]
     result = TriggerResultOut()
     for subtask in await repo.list_subtasks(session, plan_id):
         if not subtask.enabled:
+            continue
+        if subtask.collector_code in setting.disabled_collectors:
+            result.skipped.append(subtask.collector_code)
             continue
         if await cooldown.active(subtask.collector_code):
             result.skipped.append(subtask.collector_code)

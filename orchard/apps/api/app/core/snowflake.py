@@ -107,6 +107,7 @@ class SnowflakeModule(StrEnum):
     COLLECT_RAW_ITEM = "9009"     # 原始抽取行
     COLLECT_BASE_ITEM = "9010"    # 指纹去重后基底
     COLLECT_FILTER_RULE = "9011"  # 过滤规则
+    COLLECT_SETTING = "9012"      # 采集开关（单行配置）
 
 
 _lock = threading.Lock()

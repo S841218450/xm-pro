@@ -10,6 +10,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..models import GoodsPriceSnapshot
 
 
+async def get_price_snapshot(
+    session: AsyncSession,
+    *,
+    source: str,
+    region: str,
+    variety: str,
+    sample_at: datetime,
+) -> GoodsPriceSnapshot | None:
+    """按唯一键取一条快照（人工录入判重用）。"""
+    stmt = select(GoodsPriceSnapshot).where(
+        GoodsPriceSnapshot.source == source,
+        GoodsPriceSnapshot.region == region,
+        GoodsPriceSnapshot.variety == variety,
+        GoodsPriceSnapshot.sample_at == sample_at,
+    )
+    return (await session.scalars(stmt)).first()
+
+
 async def list_price_points(
     session: AsyncSession,
     *,

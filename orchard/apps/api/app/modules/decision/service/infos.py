@@ -1,17 +1,20 @@
-"""政策/资讯（基底表）查询与已读标记。"""
+"""政策/资讯（基底表）：查询、已读标记与人工录入。"""
 
 from __future__ import annotations
 
 from datetime import timedelta
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import DECISION_INFO_NOT_FOUND
+from app.core.error_codes import DECISION_DUPLICATE, DECISION_INFO_NOT_FOUND
 from app.core.exceptions import BizError
 from app.core.utils import utc_now
 
 from .. import repo
-from ..schemas import InfoOut, InfoQuery
+from ..fingerprint import fingerprint_for
+from ..models import MANUAL_SUBTASK_ID, CollectBaseItem
+from ..schemas import InfoIn, InfoOut, InfoQuery
 
 
 async def list_infos(session: AsyncSession, q: InfoQuery) -> tuple[list[InfoOut], int]:
@@ -40,4 +43,40 @@ async def set_read(session: AsyncSession, info_id: str, read: bool = True) -> In
         raise BizError(DECISION_INFO_NOT_FOUND, "政策/资讯不存在")
     row.is_read = read
     await session.flush()
+    return InfoOut.model_validate(row)
+
+
+async def create_info(session: AsyncSession, payload: InfoIn) -> InfoOut:
+    """人工录入一条政策/资讯：按指纹去重，写入基底表（不存原文）。"""
+    now = utc_now()
+    fingerprint = fingerprint_for(
+        source_url=payload.source_url or None,
+        title=payload.title,
+        source_name=payload.author,
+        published_at=payload.published_at,
+    )
+    existing = await repo.get_info_by_fingerprint(
+        session, subtask_id=MANUAL_SUBTASK_ID, fingerprint=fingerprint
+    )
+    if existing is not None:
+        raise BizError(DECISION_DUPLICATE, "该政策/资讯已存在（链接或标题+日期重复）")
+
+    row = CollectBaseItem(
+        subtask_id=MANUAL_SUBTASK_ID,
+        fingerprint=fingerprint,
+        info_type=payload.info_type,
+        is_read=False,
+        title=payload.title,
+        author=payload.author,
+        published_at=payload.published_at,
+        summary=payload.summary,
+        source_url=payload.source_url,
+        first_seen_at=now,
+        last_seen_at=now,
+    )
+    session.add(row)
+    try:
+        await session.flush()
+    except IntegrityError:
+        raise BizError(DECISION_DUPLICATE, "该政策/资讯已存在（链接或标题+日期重复）") from None
     return InfoOut.model_validate(row)

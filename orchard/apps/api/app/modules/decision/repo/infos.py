@@ -41,3 +41,14 @@ async def list_infos(
 async def get_info(session: AsyncSession, info_id: str) -> CollectBaseItem | None:
     stmt = select(CollectBaseItem).where(CollectBaseItem.id == info_id)
     return (await session.scalars(stmt)).first()
+
+
+async def get_info_by_fingerprint(
+    session: AsyncSession, *, subtask_id: str, fingerprint: str
+) -> CollectBaseItem | None:
+    """按 (subtask_id, fingerprint) 取已有行（人工录入去重用）。"""
+    stmt = select(CollectBaseItem).where(
+        CollectBaseItem.subtask_id == subtask_id,
+        CollectBaseItem.fingerprint == fingerprint,
+    )
+    return (await session.scalars(stmt)).first()

@@ -36,6 +36,17 @@ async def get_plan(session: AsyncSession, plan_id: str) -> CollectPlan | None:
     return (await session.scalars(select(CollectPlan).where(CollectPlan.id == plan_id))).first()
 
 
+async def list_enabled_plans(session: AsyncSession) -> list[CollectPlan]:
+    """启用中的计划（手动按采集器触发时扫描用；计划数量有限）。"""
+    stmt = (
+        select(CollectPlan)
+        .where(CollectPlan.enabled.is_(True))
+        .order_by(CollectPlan.created_at)
+        .limit(50)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
 async def list_subtasks(session: AsyncSession, plan_id: str) -> list[CollectSubtask]:
     stmt = (
         select(CollectSubtask)

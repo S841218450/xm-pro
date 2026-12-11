@@ -8,7 +8,7 @@ from app.core.pagination import PageData, page_data
 from app.core.response import Envelope, ok
 
 from .. import service
-from ..schemas import InfoOut, InfoQuery
+from ..schemas import InfoIn, InfoOut, InfoQuery
 from ._deps import CanRead, CanWrite, SessionDep
 
 router = APIRouter()
@@ -32,3 +32,11 @@ async def set_read(
     info_id: str, session: SessionDep, _user: CanWrite, read: bool = True
 ) -> Envelope[InfoOut]:
     return ok(await service.set_read(session, info_id, read), msg="已更新")
+
+
+@router.post("/infos", response_model=Envelope[InfoOut], summary="人工录入政策/资讯")
+async def create_info(
+    payload: InfoIn, session: SessionDep, _user: CanWrite
+) -> Envelope[InfoOut]:
+    """采集关闭时手工录一条政策/资讯（按链接或标题+日期指纹去重，不存原文）。"""
+    return ok(await service.create_info(session, payload), msg="已录入")
