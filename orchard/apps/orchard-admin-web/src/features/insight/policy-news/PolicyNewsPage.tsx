@@ -1,35 +1,87 @@
+import { Empty, Pagination, Spin } from "@arco-design/web-react";
+import { useDebounce, useRequest } from "ahooks";
+import dayjs from "dayjs";
 import { ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import { policyNewsList, type InfoType } from "./mock";
+import { useArcoFeedback } from "@/components/arco-feedback";
+
 import styles from "./PolicyNewsPage.module.scss";
 import block from "../../workbench/page-blocks.module.scss";
+import { listInfos, setInfoRead } from "./services";
+import type { InfoItem, InfoType } from "./types";
 
-const TYPE_TABS = ["全部", "政策", "资讯", "预警"] as const;
+const PAGE_SIZE = 10;
 
-const TYPE_CHIP: Record<InfoType, string> = {
-  政策: block.chipBlue ?? "",
-  资讯: block.chipGreen ?? "",
-  预警: block.chipAmber ?? "",
+const TYPE_TABS = [
+  { key: "all", label: "全部" },
+  { key: "policy", label: "政策" },
+  { key: "news", label: "资讯" },
+  { key: "alarm", label: "预警" },
+] as const;
+
+const TYPE_META: Record<string, { label: string; chip: string }> = {
+  policy: { label: "政策", chip: block.chipBlue ?? "" },
+  news: { label: "资讯", chip: block.chipGreen ?? "" },
+  alarm: { label: "预警", chip: block.chipAmber ?? "" },
 };
 
-/** 市场洞察 · 政策资讯：类型筛选 + 关键词搜索 + 卡片列表（已读/未读）。mock 数据。 */
+/** 来源展示：优先作者（采集器给的来源单位），缺省用链接域名。 */
+function sourceText(item: InfoItem): string {
+  if (item.author) return item.author;
+  try {
+    return new URL(item.source_url).host;
+  } catch {
+    return item.source_url;
+  }
+}
+
+function publishedText(item: InfoItem): string {
+  const at = item.published_at ?? item.first_seen_at;
+  return dayjs(at).format("YYYY-MM-DD");
+}
+
+/** 市场洞察 · 政策资讯：真实基底数据（类型筛选 + 搜索 + 分页 + 已读标记）。 */
 export function PolicyNewsPage() {
-  const [typeTab, setTypeTab] = useState<(typeof TYPE_TABS)[number]>("全部");
+  const { message } = useArcoFeedback();
+  const [typeTab, setTypeTab] = useState<(typeof TYPE_TABS)[number]["key"]>("all");
   const [keyword, setKeyword] = useState("");
-  const [readSet, setReadSet] = useState<Set<string>>(
-    () => new Set(policyNewsList.filter((n) => n.isRead).map((n) => n.id)),
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const debouncedKeyword = useDebounce(keyword, { wait: 300 });
+
+  const { data, loading, refresh } = useRequest(
+    () =>
+      listInfos({
+        info_type: typeTab === "all" ? undefined : (typeTab as InfoType),
+        keyword: debouncedKeyword.trim() || undefined,
+        unread_only: unreadOnly,
+        page,
+        page_size: PAGE_SIZE,
+      }),
+    {
+      refreshDeps: [typeTab, debouncedKeyword, unreadOnly, page],
+      onError: (error) =>
+        message.error?.(error instanceof Error ? error.message : "加载政策资讯失败"),
+    }
   );
 
-  const filtered = policyNewsList.filter(
-    (n) =>
-      (typeTab === "全部" || n.type === typeTab) &&
-      (keyword === "" || n.title.includes(keyword) || n.summary.includes(keyword)),
-  );
-  const unreadCount = policyNewsList.length - readSet.size;
+  const { loading: marking, runAsync: runSetRead } = useRequest(setInfoRead, {
+    manual: true,
+  });
 
-  function markRead(id: string) {
-    setReadSet((prev) => new Set(prev).add(id));
+  const rows = useMemo(() => data?.list ?? [], [data]);
+  const total = data?.total ?? 0;
+  const pageUnread = rows.filter((item) => !item.is_read).length;
+
+  async function toggleRead(item: InfoItem) {
+    if (marking) return;
+    try {
+      await runSetRead(item.id, !item.is_read);
+      refresh();
+    } catch (error) {
+      message.error?.(error instanceof Error ? error.message : "更新已读状态失败");
+    }
   }
 
   return (
@@ -39,50 +91,116 @@ export function PolicyNewsPage() {
           {TYPE_TABS.map((tab) => (
             <button
               type="button"
-              key={tab}
-              className={typeTab === tab ? styles.segOn : styles.segOff}
-              onClick={() => setTypeTab(tab)}
+              key={tab.key}
+              className={typeTab === tab.key ? styles.segOn : styles.segOff}
+              onClick={() => {
+                setTypeTab(tab.key);
+                setPage(1);
+              }}
             >
-              {tab}
+              {tab.label}
             </button>
           ))}
         </div>
         <input
           className={styles.searchInput}
-          placeholder="搜索标题 / 摘要…"
+          placeholder="搜索标题…"
+          maxLength={64}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          onChange={(event) => {
+            setKeyword(event.target.value);
+            setPage(1);
+          }}
         />
+        <button
+          type="button"
+          className={unreadOnly ? styles.filterOn : styles.filterOff}
+          onClick={() => {
+            setUnreadOnly((prev) => !prev);
+            setPage(1);
+          }}
+        >
+          只看未读
+        </button>
         <span className={styles.count}>
-          {filtered.length} 条 · 未读 {unreadCount}
+          共 {total} 条 · 本页未读 {pageUnread}
         </span>
       </div>
 
-      <div className={styles.list}>
-        {filtered.map((item) => (
-          <article
-            key={item.id}
-            className={`${block.card} ${styles.card} ${readSet.has(item.id) ? "" : styles.unread}`}
-            onClick={() => markRead(item.id)}
-          >
-            <div className={styles.cardHead}>
-              <span className={`${block.chip} ${TYPE_CHIP[item.type]}`}>{item.type}</span>
-              <h3 className={styles.title}>{item.title}</h3>
-              {!readSet.has(item.id) && <span className={styles.readDot} />}
-              <button type="button" className={styles.originLink}>
-                去原文 <ExternalLink size={12} />
-              </button>
-            </div>
-            <p className={styles.summary}>{item.summary}</p>
-            <div className={styles.meta}>
-              {item.source} · {item.publishedAt}
-            </div>
-          </article>
-        ))}
-        {filtered.length === 0 && (
-          <div className={`${block.card} ${styles.emptyCard}`}>没有匹配的资讯，试试清空筛选条件</div>
-        )}
-      </div>
+      {loading && rows.length === 0 ? (
+        <div className={`${block.card} ${styles.emptyCard}`}>
+          <Spin />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className={`${block.card} ${styles.emptyCard}`}>
+          <Empty
+            description={
+              keyword || unreadOnly || typeTab !== "all"
+                ? "没有匹配的政策资讯，试试清空筛选条件"
+                : "还没有采集到政策资讯：去「采集计划」建一个政务站群计划并触发一轮"
+            }
+          />
+        </div>
+      ) : (
+        <div className={styles.list}>
+          {rows.map((item) => (
+            <article
+              key={item.id}
+              className={`${block.card} ${styles.card} ${item.is_read ? "" : styles.unread}`}
+              role="button"
+              tabIndex={0}
+              title={item.is_read ? "点击标记为未读" : "点击标记为已读"}
+              onClick={() => void toggleRead(item)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  void toggleRead(item);
+                }
+              }}
+            >
+              <div className={styles.cardHead}>
+                <span
+                  className={`${block.chip} ${
+                    TYPE_META[item.info_type]?.chip ?? block.chipGray ?? ""
+                  }`}
+                >
+                  {TYPE_META[item.info_type]?.label ?? item.info_type}
+                </span>
+                <h3 className={styles.title}>{item.title}</h3>
+                {!item.is_read && <span className={styles.readDot} />}
+                <a
+                  className={styles.originLink}
+                  href={item.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (!item.is_read) void toggleRead(item);
+                  }}
+                >
+                  去原文 <ExternalLink size={12} />
+                </a>
+              </div>
+              {item.summary ? <p className={styles.summary}>{item.summary}</p> : null}
+              <div className={styles.meta}>
+                {sourceText(item)} · {publishedText(item)}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {total > PAGE_SIZE && (
+        <div className={styles.pager}>
+          <Pagination
+            size="small"
+            current={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onChange={(next) => setPage(next)}
+          />
+        </div>
+      )}
     </div>
   );
 }

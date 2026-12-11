@@ -70,6 +70,30 @@
   font-size: 12px;
 }
 
+.filterOn {
+  padding: 5px 10px;
+  border: 1px solid $color-primary;
+  border-radius: 7px;
+  background: rgba($color-primary, 0.08);
+  color: $color-primary;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filterOff {
+  padding: 5px 10px;
+  border: 1px solid $color-border;
+  border-radius: 7px;
+  background: #fff;
+  color: $color-text-secondary;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -83,6 +107,11 @@
 
   &:hover {
     border-color: $color-primary;
+  }
+
+  &:focus-visible {
+    border-color: $color-primary;
+    outline: none;
   }
 }
 
@@ -124,6 +153,7 @@
   background: none;
   color: #86909c;
   font-size: 12px;
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {
@@ -152,4 +182,10 @@
   color: #86909c;
   font-size: 13px;
   text-align: center;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: $space-4;
 }
