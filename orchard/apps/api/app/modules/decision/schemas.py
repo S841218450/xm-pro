@@ -152,6 +152,44 @@ class RunDetailOut(RunOut):
     events: list[EventOut] = Field(default_factory=list)
 
 
+class PricePointOut(BaseModel):
+    sample_at: datetime
+    price: str  # Decimal 序列化为字符串，避免前端浮点丢精度
+    unit: str
+
+
+class PriceSummaryOut(BaseModel):
+    count: int
+    first_price: str | None = None
+    latest_price: str | None = None
+    min_price: str | None = None
+    max_price: str | None = None
+    change_pct: float | None = None
+
+
+class PriceSeriesOut(BaseModel):
+    variety: str
+    region: str | None = None
+    unit: str | None = None
+    points: list[PricePointOut] = Field(default_factory=list)
+    summary: PriceSummaryOut
+
+
+class PriceVarietyOut(BaseModel):
+    variety: str
+    regions: list[str] = Field(default_factory=list)
+    samples: int
+    latest_price: str
+    latest_at: datetime
+    unit: str
+
+
+class PriceQuery(PageParams):
+    variety: str | None = Field(default=None, max_length=64)
+    region: str | None = Field(default=None, max_length=64)
+    days: int = Field(default=90, ge=1, le=3650)
+
+
 class TriggerResultOut(BaseModel):
     run_ids: list[str] = Field(default_factory=list)
     skipped: list[str] = Field(default_factory=list)

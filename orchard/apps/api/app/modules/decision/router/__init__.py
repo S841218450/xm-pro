@@ -4,11 +4,13 @@ from fastapi import APIRouter
 
 from .collectors import router as collectors_router
 from .plans import router as plans_router
+from .prices import router as prices_router
 from .runs import router as runs_router
 
 router = APIRouter(prefix="/admin/decision", tags=["decision"])
 router.include_router(plans_router)
 router.include_router(collectors_router)
 router.include_router(runs_router)
+router.include_router(prices_router)
 
 __all__ = ["router"]
