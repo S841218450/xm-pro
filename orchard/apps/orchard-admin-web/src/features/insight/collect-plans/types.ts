@@ -103,23 +103,24 @@ export interface PlanIn {
   subtasks: SubTaskIn[];
 }
 
+/** 列表出参：只含表格列（后端已按规范裁剪，明细字段见 PlanDetailOut）。 */
 export interface PlanOut {
   id: string;
   name: string;
   mode: string;
   enabled: boolean;
-  interval_seconds: number;
-  retry_cap: number;
   window_from: string;
   window_to: string;
-  skip_probability: number;
-  remark?: string | null;
   subtask_count: number;
-  created_at: string;
   updated_at: string;
 }
 
 export interface PlanDetailOut extends PlanOut {
+  interval_seconds: number;
+  retry_cap: number;
+  skip_probability: number;
+  remark?: string | null;
+  created_at: string;
   subtasks: SubTaskOut[];
 }
 
@@ -132,18 +133,24 @@ export interface RunStats {
   terminated_by?: string;
 }
 
+/** 列表出参：不含 stats/type 等明细（明细见 RunDetailOut）。 */
 export interface RunOut {
   id: string;
-  type: string;
   status: string;
   scope_key?: string | null;
   attempts: number;
-  subtask_id?: string | null;
-  started_at?: string | null;
-  finished_at?: string | null;
   error?: string | null;
+  /** 列表里就有「抓取/新增/落库」摘要列，所以 stats 属于被消费字段 */
   stats?: RunStats | null;
+  finished_at?: string | null;
   created_at: string;
+}
+
+/** 状态轮询出参：只给变化字段。 */
+export interface RunStatusOut {
+  status: string;
+  attempts: number;
+  finished_at?: string | null;
 }
 
 export interface RunEvent {
@@ -156,6 +163,9 @@ export interface RunEvent {
 }
 
 export interface RunDetailOut extends RunOut {
+  type: string;
+  subtask_id?: string | null;
+  started_at?: string | null;
   events: RunEvent[];
 }
 
