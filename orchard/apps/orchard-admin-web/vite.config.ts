@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
       }
     },
     css: {
+      modules: { localsConvention: 'camelCaseOnly' },
       preprocessorOptions: {
         scss: {
           importers: [sassAliasImporter]
@@ -38,6 +39,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+      host: true,
+      watch: { ignored: ['**/.temp/**'] },
       // 本地开发代理：前端 /api 与后端同源，避免跨域问题
       proxy: {
         '/api': {
@@ -45,6 +48,38 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true
         }
       }
-    }
+    },
+    preview: {
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:8000',
+          changeOrigin: true
+        }
+      }
+    },
+    build: {
+      target: 'es2022',
+      sourcemap: false,
+      chunkSizeWarningLimit: 1024,
+      rollupOptions: {
+        output: {
+          // Vite 8 默认 oxc 压缩，此处覆盖以剔除生产环境的 console/debugger
+          minify: {
+            compress: { dropConsole: true, dropDebugger: true },
+            mangle: true
+          },
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined
+            if (id.includes('echarts') || id.includes('zrender')) return 'vendor-echarts'
+            if (id.includes('@arco-design')) return 'vendor-arco'
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor-react'
+            return undefined
+          },
+        }
+      }
+    },
+    envPrefix: 'VITE_',
+    clearScreen: false
   }
 })
