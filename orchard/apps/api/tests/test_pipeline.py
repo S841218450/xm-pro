@@ -266,6 +266,9 @@ async def test_filtered_items_not_in_base(session: AsyncSession) -> None:
     assert stats["filtered"] == 2
     assert stats["persisted"] == 1
     assert await session.scalar(select(func.count(CollectBaseItem.id))) == 1
+    base = (await session.scalars(select(CollectBaseItem))).first()
+    # 基底行继承采集器声明的 info_type（政务采集器为 policy）
+    assert base is not None and base.info_type == SEARCH_SPEC.info_type
     tags = set((await session.scalars(select(CollectRawItem.filtered_by))).all())
     assert tags == {"noise@1", "short_content@1", None}
 
