@@ -60,7 +60,7 @@ pnpm --dir orchard/apps/orchard-admin-web install
 11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。→ [前端规范 §6.7](docs/规范/前端规范.md)
 12. **后端结构与文件边界**：模块优先（禁止全局 `services/`、`repositories/`）；同一功能多个文件必须用目录收集，只有确实单文件才允许 `service.py` 平铺；**单文件 > 1500 行 CI 直接失败**，模块层文件超上限（service/repo/router 200 行、schemas/models 400 行）必须拆目录。→ [后端规范 §2/§4](docs/规范/后端规范.md)
 13. **CRUD 与返回体**：列表必须分页且**不得内嵌明细**；状态轮询只返回状态，基础数据走详情接口；禁止全量查询、禁止冗余字段、禁止 `XxxIn` 带服务端字段、禁止 `select("*")` 与拼 SQL。→ [接口规范 §3/§5](docs/规范/接口规范.md)、[数据库规范 §5](docs/规范/数据库规范.md)
-14. **守门即契约**：规范里每条硬约束都有规则 ID（`LAYOUT-*`/`API-*`/`DB-*`/`BASIC-*`），由 `scripts/guards/check_conventions.py` 机器校验；改规范必须同批改脚本与自测，**禁止只在文档里加约束**。豁免只能写 `# guard: allow-<规则ID> <理由>`（报告可审计）。
+14. **守门即契约**：规范里每条硬约束都有规则 ID（`LAYOUT-*`/`API-*`/`DB-*`/`BASIC-*`/`FE-*`），由 `scripts/guards/check_conventions.py` 机器校验；改规范必须同批改脚本与自测，**禁止只在文档里加约束**。豁免只能写 `# guard: allow-<规则ID> <理由>`（报告可审计）。
 
 ## 其他约束（真实项目常见坑位）
 
