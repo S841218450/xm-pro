@@ -47,6 +47,14 @@ location /orchard/ {
 - api 只绑宿主回环，不暴露公网；TLS 由 1Panel 统一签发。
 - 域名就绪后绑定域名 + 强制 HTTPS，只改 nginx 与 cookie `Secure` 开关。
 
+## 部署前置检查（踩过的坑）
+
+1. **Redis 必须带密码**：`REDIS_URL=redis://:<密码>@<host>:6379/<db>`；若有 ACL 用户则为 `redis://<用户名>:<密码>@...`。
+   密码含 `@ # / ? %` 等字符时必须 URL 编码，否则会被解析成别的主机/路径。
+   验证：`redis-cli -h <host> -a '<密码>' ping` 返回 PONG 才算通。
+2. **PG 端口**：1Panel 发布的宿主机端口可能不是 5432（本项目实测 15432），`DATABASE_URL` 要用发布端口。
+3. **接口自检**：`curl -s <host>/api/health/ready` 必须 200；503 说明数据库或 Redis 有一项不通。
+
 ## 备份
 
 - 每日 `pg_dump -Fc` **只备份 orchard 库**，本地 14 天 + 加密异机/对象存储。

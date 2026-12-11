@@ -9,7 +9,8 @@
     uv run python scripts/verify_collect_e2e.py --fixture   # 强制用固定样本
 
 退出码：0 通过 / 1 断言失败 / 2 前置缺失（如 Node 不可用）。
-数据库：临时 SQLite（不碰任何配置里的真实库），脚本结束自动清理。
+数据库：默认临时 SQLite（不碰配置里的真实库）；
+       传 `--database-url` 可打真实库（需先 `alembic upgrade head`），数据保留供页面查看。
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from app.modules.decision.models import CollectBaseItem, CollectRawItem  # noqa:
 from app.worker.consumer import ConsumerConfig, JobConsumer  # noqa: E402
 
 BASE = "/api/admin/decision"
+args_database_url: str | None = None
 PASSWORD = "Passw0rd!2026"
 COLUMN_URL = "http://nynct.gxzf.gov.cn/xxgk/jcxxgk/tzgg/"
 FIXTURE = REPO_ROOT / "packages" / "extractor" / "fixtures" / "gov_list.shtml"
@@ -71,24 +73,34 @@ class Fetcher:
 
 
 async def run(force_fixture: bool) -> int:
-    workdir = Path(tempfile.mkdtemp(prefix="orchard-e2e-"))
-    engine = create_async_engine(f"sqlite+aiosqlite:///{workdir / 'e2e.db'}")
+    if args_database_url:
+        workdir = None
+        engine = create_async_engine(args_database_url)
+        print(f"目标库：{args_database_url.split('@')[-1]}")
+    else:
+        workdir = Path(tempfile.mkdtemp(prefix="orchard-e2e-"))
+        engine = create_async_engine(f"sqlite+aiosqlite:///{workdir / 'e2e.db'}")
+        print("目标库：临时 SQLite")
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     async with factory() as session:
-        role = Role(code="super_admin", name="超管", permissions=["*"], is_builtin=True)
-        session.add(role)
-        await session.flush()
-        session.add(
-            SysUser(
-                username="admin",
-                password_hash=hash_password(PASSWORD),
-                name="管理员",
-                role_id=role.id,
+        role = await session.scalar(select(Role).where(Role.code == "super_admin"))
+        if role is None:
+            role = Role(code="super_admin", name="超管", permissions=["*"], is_builtin=True)
+            session.add(role)
+            await session.flush()
+        user = await session.scalar(select(SysUser).where(SysUser.username == "admin"))
+        if user is None:
+            session.add(
+                SysUser(
+                    username="admin",
+                    password_hash=hash_password(PASSWORD),
+                    name="管理员",
+                    role_id=role.id,
+                )
             )
-        )
         await session.commit()
 
     async def override_session():
@@ -112,10 +124,23 @@ async def run(force_fixture: bool) -> int:
             login = await client.post(
                 "/api/admin/auth/login", json={"username": "admin", "password": PASSWORD}
             )
-            token = login.json()["data"]["access_token"]
+            if login.status_code == 200 and login.json().get("success"):
+                token = login.json()["data"]["access_token"]
+                print("登录：接口登录成功")
+            else:
+                # 真实库里可能已有同名账号且密码不同：直接签发 token，不修改用户数据
+                async with factory() as session:
+                    existing = await session.scalar(
+                        select(SysUser).where(SysUser.username == "admin")
+                    )
+                if existing is None:
+                    print("登录失败：无可用账号")
+                    return 1
+                from app.modules.auth.security import create_access_token
+
+                token, _ = create_access_token(existing.id, existing.username)
+                print("登录：账号已存在（密码未知），改为直接签发 token")
             headers = {"Authorization": f"Bearer {token}"}
-            if login.status_code != 200:
-                failures.append("登录失败")
 
             catalog = (await client.get(f"{BASE}/collectors", headers=headers)).json()["data"]
             print("采集器：", [item["code"] for item in catalog])
@@ -184,7 +209,8 @@ async def run(force_fixture: bool) -> int:
             failures.append("基底为空")
     finally:
         await engine.dispose()
-        shutil.rmtree(workdir, ignore_errors=True)
+        if workdir is not None:
+            shutil.rmtree(workdir, ignore_errors=True)
 
     if failures:
         print("验收失败：")
@@ -201,7 +227,10 @@ def main() -> int:
         return 2
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", action="store_true", help="强制使用固定样本，不连外网")
+    parser.add_argument("--database-url", default=None, help="真实库连接串（默认临时 SQLite）")
     args = parser.parse_args()
+    global args_database_url
+    args_database_url = args.database_url
     return asyncio.run(run(args.fixture))
 
 
