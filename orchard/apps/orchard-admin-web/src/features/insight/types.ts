@@ -31,3 +31,23 @@ export interface PriceVariety {
   latest_at: string;
   unit: string;
 }
+
+/** 人工录入行情：价格按字符串传，避免毫厘级精度在 JSON number 里丢失。 */
+export interface PriceManualIn {
+  variety: string;
+  region: string;
+  price: string;
+  unit: string;
+  sample_at: string;
+  source_url?: string;
+}
+
+export interface PriceSnapshot {
+  id: string;
+  source: string;
+  region: string;
+  variety: string;
+  price: string;
+  unit: string;
+  sample_at: string;
+}

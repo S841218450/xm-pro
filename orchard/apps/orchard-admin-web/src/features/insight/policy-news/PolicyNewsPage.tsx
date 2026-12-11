@@ -1,11 +1,12 @@
-import { Empty, Pagination, Spin } from "@arco-design/web-react";
+import { Button, Empty, Pagination, Spin } from "@arco-design/web-react";
 import { useDebounce, useRequest } from "ahooks";
 import dayjs from "dayjs";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, PenLine } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
 
+import { InfoManualDrawer } from "./InfoManualDrawer";
 import styles from "./PolicyNewsPage.module.scss";
 import block from "../../workbench/page-blocks.module.scss";
 import { listInfos, setInfoRead } from "./services";
@@ -48,6 +49,7 @@ export function PolicyNewsPage() {
   const [keyword, setKeyword] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const [manualOpen, setManualOpen] = useState(false);
   const debouncedKeyword = useDebounce(keyword, { wait: 300 });
 
   const { data, loading, refresh } = useRequest(
@@ -122,6 +124,13 @@ export function PolicyNewsPage() {
         >
           只看未读
         </button>
+        <Button
+          size="small"
+          icon={<PenLine size={13} />}
+          onClick={() => setManualOpen(true)}
+        >
+          手工录入
+        </Button>
         <span className={styles.count}>
           共 {total} 条 · 本页未读 {pageUnread}
         </span>
@@ -201,6 +210,12 @@ export function PolicyNewsPage() {
           />
         </div>
       )}
+
+      <InfoManualDrawer
+        visible={manualOpen}
+        onClose={() => setManualOpen(false)}
+        onSaved={() => refresh()}
+      />
     </div>
   );
 }

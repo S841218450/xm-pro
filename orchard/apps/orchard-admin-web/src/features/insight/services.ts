@@ -1,6 +1,6 @@
-import { get } from "@/lib/request";
+import { get, post } from "@/lib/request";
 
-import type { PriceSeries, PriceVariety } from "./types";
+import type { PriceManualIn, PriceSeries, PriceSnapshot, PriceVariety } from "./types";
 
 const BASE = "/admin/decision/prices";
 
@@ -27,4 +27,9 @@ export function listPriceVarieties(params: PriceQuery = {}): Promise<PriceVariet
 /** 某品种的价格时序（未传品种时后端取最近有数据的一个）。 */
 export function getPriceSeries(params: PriceQuery = {}): Promise<PriceSeries> {
   return get<PriceSeries>(`${BASE}/series${withQuery(params)}`);
+}
+
+/** 人工录入一条产地行情（采集关闭时的回退路径，source=manual）。 */
+export function createManualPrice(payload: PriceManualIn): Promise<PriceSnapshot> {
+  return post<PriceSnapshot>(`${BASE}`, payload);
 }

@@ -20,3 +20,13 @@ export interface InfoPage {
   page: number;
   page_size: number;
 }
+
+/** 人工录入政策/资讯：类型 + 标题 + 来源链接（摘要可选，不存原文）。 */
+export interface InfoIn {
+  info_type: InfoType;
+  title: string;
+  summary?: string;
+  source_url?: string;
+  author?: string;
+  published_at?: string;
+}

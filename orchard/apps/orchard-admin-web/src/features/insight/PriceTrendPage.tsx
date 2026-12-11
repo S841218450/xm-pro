@@ -1,12 +1,13 @@
-import { Empty, Select, Spin } from "@arco-design/web-react";
+import { Button, Empty, Select, Spin } from "@arco-design/web-react";
 import { useRequest } from "ahooks";
 import dayjs from "dayjs";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, PenLine } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Chart } from "@/components/Chart/Chart";
 
 import { buildLivePriceOption, buildSparkOption } from "./chartOptions";
+import { PriceManualDrawer } from "./PriceManualDrawer";
 import styles from "./PriceTrendPage.module.scss";
 import block from "../workbench/page-blocks.module.scss";
 import { getPriceSeries, listPriceVarieties } from "./services";
@@ -21,14 +22,15 @@ const DAY_OPTIONS = [
 export function PriceTrendPage() {
   const [days, setDays] = useState(90);
   const [picked, setPicked] = useState<string>();
+  const [manualOpen, setManualOpen] = useState(false);
 
-  const { data: varieties, loading: loadingVarieties } = useRequest(() =>
+  const { data: varieties, loading: loadingVarieties, refresh: refreshVarieties } = useRequest(() =>
     listPriceVarieties({ days })
   );
   // 不写 useEffect 兜底：派生值 = 用户选的 || 列表第一个（默认选中最新有数据的品种）
   const variety = picked ?? varieties?.[0]?.variety;
 
-  const { data: series, loading } = useRequest(
+  const { data: series, loading, refresh: refreshSeries } = useRequest(
     () => getPriceSeries({ variety, days }),
     { refreshDeps: [variety, days], ready: Boolean(variety) }
   );
@@ -81,6 +83,14 @@ export function PriceTrendPage() {
             allowClear
           />
         </div>
+        <Button
+          size="small"
+          icon={<PenLine size={13} />}
+          style={{ marginLeft: "auto" }}
+          onClick={() => setManualOpen(true)}
+        >
+          手工录入
+        </Button>
       </div>
 
       <div className={styles.grid}>
@@ -159,6 +169,15 @@ export function PriceTrendPage() {
           </div>
         </div>
       </div>
+
+      <PriceManualDrawer
+        visible={manualOpen}
+        onClose={() => setManualOpen(false)}
+        onSaved={() => {
+          refreshVarieties();
+          refreshSeries();
+        }}
+      />
     </div>
   );
 }

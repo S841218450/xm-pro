@@ -1,6 +1,6 @@
 import { get, post } from "@/lib/request";
 
-import type { InfoItem, InfoPage, InfoType } from "./types";
+import type { InfoIn, InfoItem, InfoPage, InfoType } from "./types";
 
 const BASE = "/admin/decision/infos";
 
@@ -31,4 +31,9 @@ export function listInfos(params: InfoQuery = {}): Promise<InfoPage> {
 /** 标记已读/未读（写操作，请求层自动带幂等键）。 */
 export function setInfoRead(infoId: string, read = true): Promise<InfoItem> {
   return post<InfoItem>(`${BASE}/${encodeURIComponent(infoId)}/read?read=${read}`);
+}
+
+/** 人工录入政策/资讯（按链接或标题+日期去重，不存原文）。 */
+export function createInfo(payload: InfoIn): Promise<InfoItem> {
+  return post<InfoItem>(`${BASE}`, payload);
 }
