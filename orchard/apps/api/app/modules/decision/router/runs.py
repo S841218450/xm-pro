@@ -8,7 +8,7 @@ from app.core.pagination import PageData, page_data
 from app.core.response import Envelope, ok
 
 from .. import service
-from ..schemas import RunDetailOut, RunOut, RunQuery
+from ..schemas import RunDetailOut, RunOut, RunQuery, RunStatusOut
 from ._deps import CanRead, SessionDep
 
 router = APIRouter()
@@ -20,6 +20,16 @@ async def list_runs(
 ) -> Envelope[PageData[RunOut]]:
     items, total = await service.list_runs(session, q)
     return ok(page_data(items, total, q))
+
+
+@router.get(
+    "/runs/{run_id}/status", response_model=Envelope[RunStatusOut], summary="执行状态（轮询）"
+)
+async def get_run_status(
+    run_id: str, session: SessionDep, _user: CanRead
+) -> Envelope[RunStatusOut]:
+    """轮询专用：只返回状态/次数/完成时间，基础数据走详情接口。"""
+    return ok(await service.get_run_status(session, run_id))
 
 
 @router.get("/runs/{run_id}", response_model=Envelope[RunDetailOut], summary="执行详情")

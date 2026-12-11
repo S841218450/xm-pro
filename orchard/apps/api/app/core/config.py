@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     # 幂等键：只缓存首次成功的 JSON 响应，默认 24 小时
     idempotency_key_prefix: str = "orchard:idem:"
     idempotency_ttl_seconds: int = 24 * 3600
+    # 采集调度 tick 间隔（秒）：只决定扫描频率，是否入队由计划窗口决定
+    scheduler_tick_seconds: int = 300
 
     @property
     def allowed_origins(self) -> list[str]:

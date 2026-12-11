@@ -6,8 +6,12 @@
 - `shutdown_scheduler()` 停表并释放单例。
 """
 
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from loguru import logger
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 _scheduler: AsyncIOScheduler | None = None
 
@@ -38,12 +42,32 @@ def shutdown_scheduler() -> None:
     _scheduler = None
 
 
-async def reload_schedule() -> int:
-    """从 DB 重建定时任务，返回任务数。
+async def reload_schedule(
+    session_factory: async_sessionmaker[AsyncSession],
+    cooldown: Any | None = None,
+) -> int:
+    """注册采集调度 tick（幂等），返回注册的任务数。
 
-    当前还没有需要调度的业务表（M1 起才有），因此恒为 0；等 `work_task`
-    提醒/采集窗口接入时在这里按表构建，不在别处偷偷 add_job。
+    只做「到点入队」，不执行采集；具体到期判定在 `decision.schedule` 里，
+    这样调度逻辑可以被单测直接调用，不需要跑 APScheduler。
     """
-    count = 0
+    from app.core.config import settings
+    from app.modules.decision.cooldown import get_cooldown_store
+    from app.modules.decision.schedule import build_tick
+
+    tick: Callable[[], Awaitable[None]] = build_tick(
+        session_factory, cooldown or get_cooldown_store()
+    )
+    scheduler = get_scheduler()
+    scheduler.add_job(
+        tick,
+        trigger="interval",
+        seconds=settings.scheduler_tick_seconds,
+        id="collect_tick",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    count = len(scheduler.get_jobs())
     logger.bind(component="scheduler").info("调度重建完成，任务数={}", count)
     return count

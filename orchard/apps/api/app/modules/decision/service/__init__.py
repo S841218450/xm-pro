@@ -10,7 +10,7 @@ from .plans import (
     update_plan,
 )
 from .prices import get_series, list_varieties
-from .runs import get_run_detail, list_runs
+from .runs import get_run_detail, get_run_status, list_runs
 
 __all__ = [
     "create_plan",
@@ -19,6 +19,7 @@ __all__ = [
     "get_series",
     "list_varieties",
     "get_run_detail",
+    "get_run_status",
     "list_collectors_out",
     "list_plans",
     "list_runs",

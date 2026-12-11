@@ -1,0 +1,104 @@
+"""采集调度：把「到期计划」翻译成队列行（只入队，不执行）。
+
+口径（采集链路决策 §3/§5）：
+- 每个启用计划在**窗口内**才入队；窗口按本地时区（默认 Asia/Shanghai）比较；
+- `skip_probability` 是当日跳过概率（0–100），用于给高频站点降噪；
+- 幂等键 `collect:{subtask_id}:{date}` 保证**一个子任务一天只入队一次**（调度抖动/重启都安全）；
+- 平台冷却中直接跳过（手动触发同理，不绕冷却）。
+"""
+
+from __future__ import annotations
+
+import random
+from datetime import date, datetime, time
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.system import queue
+
+from .cooldown import CooldownStore
+from .models import CollectPlan
+from .repo import list_subtasks
+
+COLLECT_TYPE = "collect"
+SCHEDULER_TZ = ZoneInfo("Asia/Shanghai")
+
+
+def parse_hhmm(value: str) -> time:
+    hour, minute = value.split(":")
+    return time(int(hour), int(minute))
+
+
+def in_window(now: datetime, window_from: str, window_to: str) -> bool:
+    """是否落在采集窗口内；支持跨零点窗口（如 23:00–01:00）。"""
+    start, end = parse_hhmm(window_from), parse_hhmm(window_to)
+    current = now.timetz().replace(tzinfo=None)
+    if start <= end:
+        return start <= current <= end
+    return current >= start or current <= end
+
+
+def should_skip(skip_probability: int, rng: random.Random) -> bool:
+    """按百分比概率跳过本次（0=必跑，100=必跳）。"""
+    return rng.randint(1, 100) <= skip_probability
+
+
+async def enqueue_due_plans(
+    session: AsyncSession,
+    *,
+    cooldown: CooldownStore,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> list[str]:
+    """扫描启用计划，把窗口内到期的子任务入队；返回新建的 run id 列表。"""
+    current = (now or datetime.now(SCHEDULER_TZ)).astimezone(SCHEDULER_TZ)
+    today: date = current.date()
+    randomizer = rng or random.Random()
+
+    plans = list(
+        (await session.scalars(select(CollectPlan).where(CollectPlan.enabled.is_(True)))).all()
+    )
+    created: list[str] = []
+    for plan in plans:
+        if not in_window(current, plan.window_from, plan.window_to):
+            continue
+        for subtask in await list_subtasks(session, plan.id):
+            if not subtask.enabled:
+                continue
+            if should_skip(plan.skip_probability, randomizer):
+                continue
+            if await cooldown.active(subtask.collector_code):
+                continue
+            dedupe_key = f"collect:{subtask.id}:{today.isoformat()}"
+            try:
+                async with session.begin_nested():
+                    run = await queue.enqueue(
+                        session,
+                        type_=COLLECT_TYPE,
+                        payload={"subtask_id": subtask.id, "batch": today.isoformat()},
+                        scope_key=subtask.collector_code,
+                        dedupe_key=dedupe_key,
+                    )
+                created.append(run.id)
+            except IntegrityError:
+                continue  # 当天已入队
+    return created
+
+
+def build_tick(session_factory: Any, cooldown: CooldownStore) -> Any:
+    """构造 APScheduler 任务：每 tick 扫描一次到期计划。"""
+
+    async def tick() -> None:
+        async with session_factory() as session:
+            created = await enqueue_due_plans(session, cooldown=cooldown)
+            await session.commit()
+            if created:
+                from loguru import logger
+
+                logger.bind(component="scheduler").info("采集入队 {} 条：{}", len(created), created)
+
+    return tick

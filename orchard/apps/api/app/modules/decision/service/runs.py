@@ -8,8 +8,8 @@ from app.core.error_codes import DECISION_RUN_NOT_FOUND
 from app.core.exceptions import BizError
 
 from .. import repo
-from ..schemas import EventOut, RunDetailOut, RunOut, RunQuery
-from ._common import run_out
+from ..schemas import EventOut, RunDetailOut, RunOut, RunQuery, RunStatusOut
+from ._common import run_detail_out, run_out
 
 
 async def list_runs(session: AsyncSession, q: RunQuery) -> tuple[list[RunOut], int]:
@@ -23,8 +23,13 @@ async def get_run_detail(session: AsyncSession, run_id: str) -> RunDetailOut:
     run = await repo.get_run(session, run_id)
     if run is None:
         raise BizError(DECISION_RUN_NOT_FOUND, "执行记录不存在")
-    events = await repo.list_events(session, run_id)
-    return RunDetailOut(
-        **run_out(run).model_dump(),
-        events=[EventOut.model_validate(event) for event in events],
-    )
+    events = [EventOut.model_validate(event) for event in await repo.list_events(session, run_id)]
+    return run_detail_out(run, events)
+
+
+async def get_run_status(session: AsyncSession, run_id: str) -> RunStatusOut:
+    """状态轮询：只返回 status/attempts/finished_at，不带业务明细。"""
+    run = await repo.get_run(session, run_id)
+    if run is None:
+        raise BizError(DECISION_RUN_NOT_FOUND, "执行记录不存在")
+    return RunStatusOut(status=run.status, attempts=run.attempts, finished_at=run.finished_at)

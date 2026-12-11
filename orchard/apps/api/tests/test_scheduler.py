@@ -1,7 +1,14 @@
-"""调度器生命周期测试：惰性创建、可启动/停止、重建任务不假装成功。"""
+"""调度器生命周期与注册：惰性创建、可启停、tick 注册幂等。"""
+
+from collections.abc import AsyncIterator
 
 import pytest
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+import app.db.models  # noqa: F401
+from app.db.base import Base
+from app.modules.decision.cooldown import InMemoryCooldownStore
 from app.scheduler import (
     get_scheduler,
     reload_schedule,
@@ -12,12 +19,20 @@ from app.scheduler import (
 pytestmark = pytest.mark.asyncio
 
 
+@pytest_asyncio.fixture
+async def factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    engine = create_async_engine("sqlite+aiosqlite://")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
 async def test_scheduler_lifecycle() -> None:
-    shutdown_scheduler()  # 保证用例从干净状态开始
+    shutdown_scheduler()
     start_scheduler()
 
     assert get_scheduler().running is True
-    assert await reload_schedule() == 0  # 尚无调度表，返回真实任务数
 
     shutdown_scheduler()
     assert get_scheduler().running is False
@@ -30,3 +45,19 @@ async def test_start_is_idempotent() -> None:
 
     assert get_scheduler().running is True
     shutdown_scheduler()
+
+
+async def test_reload_registers_single_tick(
+    factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """重复 reload 只保留一个 tick 任务（replace_existing）。"""
+    shutdown_scheduler()
+    start_scheduler()
+    try:
+        first = await reload_schedule(factory, InMemoryCooldownStore())
+        second = await reload_schedule(factory, InMemoryCooldownStore())
+
+        assert first == second == 1
+        assert [job.id for job in get_scheduler().get_jobs()] == ["collect_tick"]
+    finally:
+        shutdown_scheduler()

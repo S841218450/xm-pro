@@ -44,7 +44,7 @@ def build_consumer() -> JobConsumer:
 async def main() -> None:
     setup_logging(level=settings.log_level, log_to_file=settings.log_to_file)
     start_scheduler()
-    await reload_schedule()
+    await reload_schedule(session_factory)
     logger.bind(component="worker").info("worker 启动 id={}", WORKER_ID)
     try:
         await build_consumer().run_forever()

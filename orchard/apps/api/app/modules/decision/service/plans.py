@@ -23,7 +23,7 @@ from ..schemas import (
     PlanUpdate,
     TriggerResultOut,
 )
-from ._common import build_subtask, plan_out, subtask_out
+from ._common import build_subtask, plan_detail_out, plan_out, subtask_out
 
 COLLECT_TYPE = "collect"
 
@@ -40,11 +40,8 @@ async def get_plan_detail(session: AsyncSession, plan_id: str) -> PlanDetailOut:
     plan = await repo.get_plan(session, plan_id)
     if plan is None:
         raise BizError(DECISION_PLAN_NOT_FOUND, "采集计划不存在")
-    subtasks = await repo.list_subtasks(session, plan_id)
-    return PlanDetailOut(
-        **plan_out(plan, len(subtasks)).model_dump(),
-        subtasks=[subtask_out(subtask) for subtask in subtasks],
-    )
+    subtasks = [subtask_out(subtask) for subtask in await repo.list_subtasks(session, plan_id)]
+    return plan_detail_out(plan, subtasks)
 
 
 async def create_plan(session: AsyncSession, payload: PlanIn) -> PlanDetailOut:

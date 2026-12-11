@@ -13,8 +13,11 @@ from ..collectors.base import pacing_for
 from ..models import CollectPlan, CollectSubtask
 from ..schemas import (
     CollectorOut,
+    EventOut,
     PacingOut,
+    PlanDetailOut,
     PlanOut,
+    RunDetailOut,
     RunOut,
     SubTaskIn,
     SubTaskOut,
@@ -44,20 +47,31 @@ def collector_out(spec: Any) -> CollectorOut:
 
 
 def plan_out(plan: CollectPlan, subtask_count: int) -> PlanOut:
+    """列表用：只填表格需要的字段。"""
     return PlanOut(
         id=plan.id,
         name=plan.name,
         mode=plan.mode,
         enabled=plan.enabled,
-        interval_seconds=plan.interval_seconds,
-        retry_cap=plan.retry_cap,
         window_from=plan.window_from,
         window_to=plan.window_to,
+        subtask_count=subtask_count,
+        updated_at=plan.updated_at,
+    )
+
+
+def plan_detail_out(
+    plan: CollectPlan, subtasks: list[SubTaskOut]
+) -> PlanDetailOut:
+    """详情用：列表字段 + 全量业务字段。"""
+    return PlanDetailOut(
+        **plan_out(plan, len(subtasks)).model_dump(),
+        interval_seconds=plan.interval_seconds,
+        retry_cap=plan.retry_cap,
         skip_probability=plan.skip_probability,
         remark=plan.remark,
-        subtask_count=subtask_count,
         created_at=plan.created_at,
-        updated_at=plan.updated_at,
+        subtasks=subtasks,
     )
 
 
@@ -109,18 +123,27 @@ def build_subtask(plan_id: str, payload: SubTaskIn) -> CollectSubtask:
 
 
 def run_out(run: JobRun) -> RunOut:
+    """列表用：只填列表列。"""
     return RunOut(
         id=run.id,
-        type=run.type,
         status=run.status,
         scope_key=run.scope_key,
         attempts=run.attempts,
-        subtask_id=str(run.payload.get("subtask_id", "")) or None,
-        started_at=run.started_at,
-        finished_at=run.finished_at,
         error=run.error,
         stats=run.stats,
         created_at=run.created_at,
+        finished_at=run.finished_at,
+    )
+
+
+def run_detail_out(run: JobRun, events: list[EventOut]) -> RunDetailOut:
+    """详情用：列表列 + 明细字段 + 事件。"""
+    return RunDetailOut(
+        **run_out(run).model_dump(),
+        type=run.type,
+        subtask_id=str(run.payload.get("subtask_id", "")) or None,
+        started_at=run.started_at,
+        events=events,
     )
 
 

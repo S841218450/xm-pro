@@ -92,24 +92,28 @@ class PlanUpdate(BaseModel):
 
 
 class PlanOut(BaseModel):
+    """列表出参：只给表格列 + 主键（接口规范 §3.4，禁止冗余字段）。"""
+
     id: str
     name: str
     mode: str
     enabled: bool
-    interval_seconds: int
-    retry_cap: int
     window_from: str
     window_to: str
-    skip_probability: int
-    remark: str | None = None
     subtask_count: int = 0
-    created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class PlanDetailOut(PlanOut):
+    """明细出参：详情/编辑才需要全量业务字段。"""
+
+    interval_seconds: int
+    retry_cap: int
+    skip_probability: int
+    remark: str | None = None
+    created_at: datetime
     subtasks: list[SubTaskOut] = Field(default_factory=list)
 
 
@@ -119,17 +123,28 @@ class PlanQuery(PageParams):
 
 
 class RunOut(BaseModel):
+    """执行记录列表出参：只给列表列。
+
+    `stats` 留在列表是因为列表里就有「抓取/新增/落库」摘要列（前端真实消费）；
+    `type`/`subtask_id`/`started_at` 只在详情用，不进列表。
+    """
+
     id: str
-    type: str
     status: str
     scope_key: str | None = None
     attempts: int
-    subtask_id: str | None = None
-    started_at: datetime | None = None
-    finished_at: datetime | None = None
     error: str | None = None
     stats: dict[str, Any] | None = None
     created_at: datetime
+    finished_at: datetime | None = None
+
+
+class RunStatusOut(BaseModel):
+    """状态轮询出参：只给变化字段（接口规范 §3「轮询不带基础数据」）。"""
+
+    status: str
+    attempts: int
+    finished_at: datetime | None = None
 
 
 class RunQuery(PageParams):
@@ -149,6 +164,11 @@ class EventOut(BaseModel):
 
 
 class RunDetailOut(RunOut):
+    """执行详情：明细字段 + 事件时间线。"""
+
+    type: str
+    subtask_id: str | None = None
+    started_at: datetime | None = None
     events: list[EventOut] = Field(default_factory=list)
 
 
