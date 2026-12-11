@@ -74,7 +74,10 @@ export function getRunDetail(id: string): Promise<RunDetailOut> {
 }
 
 /** 批量状态轮询：1 次请求拿多行状态（列表只在有进行中任务时调用）。 */
-export function listRunStatuses(ids: string[]): Promise<RunStatusItem[]> {
+export function listRunStatuses(
+  ids: string[],
+  signal?: AbortSignal,
+): Promise<RunStatusItem[]> {
   if (ids.length === 0) return Promise.resolve([]);
-  return get<RunStatusItem[]>(`${BASE}/runs/statuses?ids=${ids.join(",")}`);
+  return get<RunStatusItem[]>(`${BASE}/runs/statuses?ids=${ids.join(",")}`, { signal });
 }

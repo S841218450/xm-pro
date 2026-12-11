@@ -118,7 +118,19 @@ export function CollectPlansPage() {
   const pollStep = poll.key === activeKey ? poll.step : 0;
   const pollDelay =
     POLL_STEPS[Math.min(pollStep, POLL_STEPS.length - 1)] ?? POLL_MAX_DELAY;
-  const { data: liveStatuses } = useRequest(() => listRunStatuses(activeIds), {
+  // 卸载/切页时中止在飞的轮询请求（否则请求继续跑，白占连接）
+  const pollAbort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    pollAbort.current = controller;
+    return () => {
+      controller.abort();
+      pollAbort.current = null;
+    };
+  }, []);
+  const { data: liveStatuses } = useRequest(
+    () => listRunStatuses(activeIds, pollAbort.current?.signal),
+    {
     refreshDeps: [activeKey],
     // 抖动 ±15%：多标签页/多会话不会在同一秒一起打接口
     pollingInterval: activeIds.length > 0 ? Math.round(pollDelay * POLL_JITTER) : undefined,
@@ -133,7 +145,8 @@ export function CollectPlansPage() {
         key: activeKey,
         step: Math.min((prev.key === activeKey ? prev.step : 0) + 2, POLL_STEPS.length - 1),
       })),
-  });
+    },
+  );
   const statusById = useMemo<Map<string, RunStatusItem>>(
     () => new Map((liveStatuses ?? []).map((item) => [item.id, item])),
     [liveStatuses],
@@ -158,6 +171,10 @@ export function CollectPlansPage() {
   );
 
   const { runAsync: fetchDetail } = useRequest(getPlanDetail, { manual: true });
+  // 手动触发：用 useRequest 的 loading 防连点（幂等键按请求生成，挡不住双击）
+  const { loading: triggering, runAsync: runTrigger } = useRequest(triggerPlan, {
+    manual: true,
+  });
 
   function openCreate() {
     setEditingPlan(null);
@@ -195,8 +212,9 @@ export function CollectPlansPage() {
   }
 
   async function handleTrigger(record: PlanOut) {
+    if (triggering) return; // 双击保护：请求在飞时忽略
     try {
-      const result = await triggerPlan(record.id);
+      const result = await runTrigger(record.id);
       message.success?.(`已入队 ${result.run_ids.length} 条采集任务`);
       if (result.skipped.length > 0) {
         message.warning?.(`平台冷却中已跳过：${result.skipped.join("、")}`);
@@ -281,6 +299,7 @@ export function CollectPlansPage() {
             icon={<Play size={14} />}
             disabled={!record.enabled}
             onClick={() => void handleTrigger(record)}
+            loading={triggering}
           >
             触发
           </Button>
