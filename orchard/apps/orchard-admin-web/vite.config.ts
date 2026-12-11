@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
+    // 生产挂在 /orchard/ 子路径（1Panel nginx）；开发态仍是根路径 + /api 代理
+    base: mode === 'production' ? '/orchard/' : '/',
     plugins: [
       react(),
       babel({ presets: [reactCompilerPreset()] })

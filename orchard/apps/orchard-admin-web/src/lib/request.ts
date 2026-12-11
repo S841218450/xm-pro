@@ -1,7 +1,10 @@
 import { clearSession, getToken, setSessionToken } from "@/lib/session";
 import { toast } from "@/lib/toast";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "/api";
+// 生产：nginx 剥 /orchard 前缀后转发到 api 的 /api；开发：vite 代理 /api → 8000
+const API_BASE =
+  import.meta.env.VITE_API_BASE ??
+  (import.meta.env.PROD ? "/orchard/api" : "/api");
 /** 单请求超时：后端接口 P95 目标 500ms，15s 足够覆盖冷启动与采集详情查询。 */
 const DEFAULT_TIMEOUT_MS = 15_000;
 const REFRESH_PATH = "/admin/auth/refresh";
@@ -108,7 +111,7 @@ function redirectToLogin(): void {
   redirecting = true;
   clearSession();
   toast.warning("登录已过期，请重新登录");
-  window.location.assign("/login");
+  window.location.assign(`${import.meta.env.BASE_URL}login`);
 }
 
 /** 统一请求入口：解包信封，业务错误抛 BizError，网络错误统一 toast。 */

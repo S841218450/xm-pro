@@ -23,9 +23,12 @@ import { ParamsPage } from "@/features/sysadmin/params/ParamsPage";
 import { PushRecordsPage } from "@/features/sysadmin/push-records/PushRecordsPage";
 import { WorkbenchPage } from "@/features/workbench/WorkbenchPage";
 
+// 生产构建 base=/orchard/，BASE_URL 带尾斜杠；去掉后作为 Router basename
+const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, "")
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASENAME}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route
