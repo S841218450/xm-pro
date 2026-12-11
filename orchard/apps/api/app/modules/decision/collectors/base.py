@@ -113,6 +113,8 @@ class CollectorSpec(BaseModel):
     default_params: dict[str, object] = Field(default_factory=dict)
     parser_key: str
     dedupe_kind: DedupeKind = DedupeKind.URL
+    # 基底表的分类（政策/资讯/病虫情报）；价格类不进基底，这里仅作语义声明
+    info_type: str = "news"
     notes: str = ""
     enabled: bool = True
 

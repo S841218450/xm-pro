@@ -27,6 +27,7 @@ COLLECT_RISK_TOO_AGGRESSIVE = 2004  # 风险档只允许比默认更保守
 DECISION_PLAN_NOT_FOUND = 2005  # 采集计划不存在
 DECISION_RUN_NOT_FOUND = 2006  # 执行记录不存在
 DECISION_COOLDOWN_ACTIVE = 2007  # 平台冷却中，本轮不入队
+DECISION_INFO_NOT_FOUND = 2008  # 政策/资讯不存在
 
 # ---- 12xx 主数据 ----
 MD_NOT_FOUND = 1201  # 目标不存在（含软删后）

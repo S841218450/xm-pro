@@ -37,20 +37,27 @@ def admin_password() -> str:
 
 
 @pytest_asyncio.fixture
-async def client() -> AsyncIterator[httpx.AsyncClient]:
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """独立内存库：HTTP 客户端与测试预置数据共用同一个库（SQLite 内存单连接池）。"""
+    engine = create_async_engine("sqlite+aiosqlite://")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def client(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> AsyncIterator[httpx.AsyncClient]:
     """独立内存库 + 预置角色/账号的测试客户端。"""
     logger.remove()  # 测试静默 loguru，避免访问日志刷屏
     # 低成本 Argon2 参数加速散列（仅测试进程内生效）
     security._hasher = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1)
 
-    engine = create_async_engine("sqlite+aiosqlite://")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-
     async def override_session() -> AsyncIterator[AsyncSession]:
         """与 app.db.session.get_session 相同的 commit-on-success 语义。"""
-        async with factory() as session:
+        async with session_factory() as session:
             try:
                 yield session
                 await session.commit()
@@ -67,7 +74,7 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
     # 平台冷却同样用内存实现，测试不依赖 Redis
     app.dependency_overrides[get_cooldown_store] = lambda: InMemoryCooldownStore()
 
-    async with factory() as session:
+    async with session_factory() as session:
         roles = {
             "super_admin": Role(
                 code="super_admin", name="超级管理员", permissions=["*"], is_builtin=True
@@ -107,7 +114,6 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
         yield http
 
     app.dependency_overrides.pop(get_session, None)
-    await engine.dispose()
 
 
 async def _login(client: httpx.AsyncClient, username: str) -> dict[str, str]:

@@ -22,6 +22,7 @@ SPEC = CollectorSpec(
     required_fields=["region", "alarm_type", "published_at", "detail_url"],
     default_params={"regions": ["青秀区", "兴宾区"]},
     parser_key="weather_alarm",
+    info_type="alarm",
     notes="P2 排期，默认不启用",
     enabled=False,
 )

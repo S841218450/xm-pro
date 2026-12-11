@@ -25,5 +25,6 @@ SPEC = CollectorSpec(
     required_fields=["title", "source_url"],
     default_params={"sites": ["http://nynct.gxzf.gov.cn"], "page_size": 20},
     parser_key="gov_trs",
+    info_type="policy",
     notes="TRS 纯静态，一个通用解析器覆盖；只存摘要不存原文",
 )

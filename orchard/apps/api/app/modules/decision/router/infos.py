@@ -1,0 +1,34 @@
+"""政策/资讯路由：列表、详情、已读标记（只读为主）。"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.core.pagination import PageData, page_data
+from app.core.response import Envelope, ok
+
+from .. import service
+from ..schemas import InfoOut, InfoQuery
+from ._deps import CanRead, CanWrite, SessionDep
+
+router = APIRouter()
+
+
+@router.get("/infos", response_model=Envelope[PageData[InfoOut]], summary="政策/资讯列表")
+async def list_infos(
+    q: Annotated[InfoQuery, Depends()], session: SessionDep, _user: CanRead
+) -> Envelope[PageData[InfoOut]]:
+    items, total = await service.list_infos(session, q)
+    return ok(page_data(items, total, q))
+
+
+@router.get("/infos/{info_id}", response_model=Envelope[InfoOut], summary="政策/资讯详情")
+async def get_info(info_id: str, session: SessionDep, _user: CanRead) -> Envelope[InfoOut]:
+    return ok(await service.get_info(session, info_id))
+
+
+@router.post("/infos/{info_id}/read", response_model=Envelope[InfoOut], summary="标记已读/未读")
+async def set_read(
+    info_id: str, session: SessionDep, _user: CanWrite, read: bool = True
+) -> Envelope[InfoOut]:
+    return ok(await service.set_read(session, info_id, read), msg="已更新")

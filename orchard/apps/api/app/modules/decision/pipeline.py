@@ -305,6 +305,7 @@ async def _persist_items(
     new_count = 0
     filtered_count = 0
     duplicate_count = 0
+    info_type = collector.spec.info_type
     for item in items:
         fingerprint = fingerprint_for(
             source_url=item.source_url,
@@ -355,7 +356,7 @@ async def _persist_items(
             else:
                 duplicate_count += 1
             continue
-        if await _upsert_base(session, subtask, item, fingerprint, now):
+        if await _upsert_base(session, subtask, item, fingerprint, now, info_type):
             new_count += 1
         else:
             duplicate_count += 1
@@ -369,6 +370,7 @@ async def _upsert_base(
     item: ParsedItem,
     fingerprint: str,
     now: datetime,
+    info_type: str,
 ) -> bool:
     """基底 upsert：返回是否新增（已存在只更新 last_seen_at）。"""
     existing = (
@@ -386,6 +388,7 @@ async def _upsert_base(
         CollectBaseItem(
             subtask_id=subtask.id,
             fingerprint=fingerprint,
+            info_type=info_type,
             title=item.title,
             author=item.author,
             published_at=item.published_at,

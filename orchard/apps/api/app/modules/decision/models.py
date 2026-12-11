@@ -140,6 +140,8 @@ class CollectBaseItem(Base, IdTimestampMixin):
 
     subtask_id: Mapped[str] = mapped_column(String(32), index=True)
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    info_type: Mapped[str] = mapped_column(String(20), default="news", index=True)
+    is_read: Mapped[bool] = mapped_column(default=False)
     title: Mapped[str] = mapped_column(Text)
     author: Mapped[str | None] = mapped_column(String(128))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
@@ -150,6 +152,7 @@ class CollectBaseItem(Base, IdTimestampMixin):
 
     __table_args__ = (
         UniqueConstraint("subtask_id", "fingerprint", name="uq_collect_base_item_sub_fp"),
+        Index("ix_collect_base_item_type_pub", "info_type", "published_at"),
     )
 
 

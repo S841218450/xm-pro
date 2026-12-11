@@ -178,6 +178,29 @@ class RunDetailOut(RunOut):
     events: list[EventOut] = Field(default_factory=list)
 
 
+class InfoOut(BaseModel):
+    """政策/资讯列表项（基底表投影，不含 raw/指纹等内部字段）。"""
+
+    id: str
+    info_type: str
+    title: str
+    summary: str | None = None
+    source_url: str
+    author: str | None = None
+    published_at: datetime | None = None
+    is_read: bool
+    first_seen_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class InfoQuery(PageParams):
+    info_type: str | None = Field(default=None, max_length=20)
+    keyword: str | None = Field(default=None, max_length=64)
+    unread_only: bool = False
+    days: int = Field(default=90, ge=1, le=3650)
+
+
 class PricePointOut(BaseModel):
     sample_at: datetime
     price: str  # Decimal 序列化为字符串，避免前端浮点丢精度

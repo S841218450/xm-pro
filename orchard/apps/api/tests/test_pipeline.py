@@ -177,6 +177,19 @@ async def test_happy_path_two_keywords_and_dedupe(session: AsyncSession) -> None
     assert await session.scalar(select(func.count(CollectBaseItem.id))) == 3
 
 
+async def test_base_item_carries_collector_info_type(session: AsyncSession) -> None:
+    """基底行的分类来自采集器能力声明（政策走 policy，其余默认 news）。"""
+    policy_spec = SEARCH_SPEC.model_copy(update={"code": "fake_policy", "info_type": "policy"})
+    subtask = await _subtask(session, spec=policy_spec, keywords=["补贴"])
+    run = await _run(session, subtask)
+    pages = {"补贴": [[_item("关于农机购置补贴的通知", "http://g/p1")], []]}
+
+    await _execute(session, run, subtask, FakeCollector(policy_spec), pages)
+
+    rows = (await session.scalars(select(CollectBaseItem))).all()
+    assert [row.info_type for row in rows] == ["policy"]
+
+
 async def test_resume_skips_finished_keyword(session: AsyncSession) -> None:
     subtask = await _subtask(session, keywords=["补贴", "农机"])
     run = await _run(session, subtask)
