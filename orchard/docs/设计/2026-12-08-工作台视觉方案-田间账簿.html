@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>果园台账 · 工作台视觉方案（田间账簿）</title>
+<!--
+  设计方向：田间账簿 / FIELD LEDGER
+  - 纸感底 + 墨绿壳 + 柿漆强调色 + 黄铜细节
+  - 中文无衬线，数字与英文用高对比衬线（Instrument Serif）
+  - 标志元素：地块图谱（SVG 田块 / 等高线 / 十格进度）/ 票据印章 / 裁切角标
+  - 说明：本文件为纯静态视觉演示，数据与交互均为 demo
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#161E19;
+  --ink-2:#26312A;
+  --ink-3:#3C463E;
+  --paper:#EFEBE1;
+  --paper-2:#F5F2E9;
+  --card:#FAF8F1;
+  --line:#D9D3C4;
+  --line-soft:#E2DCCD;
+  --line-2:#C6BFAC;
+  --muted:#666C61;
+  --muted-2:#7F8479;
+  --moss:#4C6B52;
+  --moss-soft:#E2E8DC;
+  --lacquer:#B24A2C;
+  --lacquer-soft:#F2E1D9;
+  --ochre:#A87A2C;
+  --ochre-soft:#F3E8D2;
+  --good:#3E6B4A;
+  --bad:#A63E2C;
+  --water:#5F7280;
+  --brass:#A8894F;
+  --sans:"MiSans VF","MiSans","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  font-size:13px;
+  line-height:1.5;
+  color:var(--ink);
+  background:var(--paper);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+svg{display:block}
+::selection{background:var(--lacquer);color:#fff}
+:focus-visible{outline:2px solid var(--lacquer);outline-offset:2px}
+.serif{font-family:var(--serif);font-weight:400;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+
+/* 纸纹：极轻的颗粒，避免纯色底的塑料感 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.055;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* ============ 侧栏：墨绿封皮 ============ */
+.sider{
+  display:flex;flex-direction:column;flex:0 0 228px;width:228px;height:100%;
+  background:var(--ink);color:#C7C9BC;border-right:1px solid #0B120E;
+  position:relative;
+}
+.sider::after{
+  content:"";position:absolute;inset:0 0 auto 0;height:180px;pointer-events:none;
+  background:radial-gradient(120% 100% at 0% 0%,rgba(76,107,82,.22),transparent 70%);
+}
+.brand{position:relative;display:flex;align-items:center;gap:11px;padding:21px 18px 19px;border-bottom:1px solid rgba(239,235,225,.09)}
+.brand__mark{
+  display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
+  border:1px solid rgba(168,137,79,.55);border-radius:3px;color:var(--brass);
+  background:rgba(168,137,79,.05);
+}
+.brand__name{font-size:14px;font-weight:600;letter-spacing:.12em;color:#F0EDE2}
+.brand__sub{margin-top:3px;font-size:8.5px;font-weight:500;letter-spacing:.28em;color:#909887}
+.nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:13px 10px 18px;scrollbar-width:thin;scrollbar-color:rgba(239,235,225,.18) transparent}
+.nav::-webkit-scrollbar{width:3px}
+.nav::-webkit-scrollbar-thumb{background:rgba(239,235,225,.16);border-radius:3px}
+.nav__group{display:flex;align-items:center;gap:8px;padding:15px 9px 7px;font-size:9.5px;font-weight:600;letter-spacing:.18em;color:#8A9187;text-transform:uppercase}
+.nav__group:first-child{padding-top:4px}
+.nav__group::after{content:"";flex:1;height:1px;background:rgba(239,235,225,.09)}
+.nav__item{
+  position:relative;display:flex;align-items:center;gap:9px;height:29px;margin-bottom:1px;padding:0 10px;
+  border-radius:3px;color:#B6BBAD;font-size:12.5px;letter-spacing:.02em;
+  transition:background .16s ease,color .16s ease;
+}
+.nav__dot{width:3px;height:3px;border-radius:50%;background:#676F63;flex:0 0 3px;transition:background .16s ease}
+.nav__item:hover{background:rgba(239,235,225,.06);color:#F2EFE6}
+.nav__item.is-active{background:var(--card);color:var(--ink);font-weight:600}
+.nav__item.is-active::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--lacquer)}
+.nav__item.is-active .nav__dot{background:var(--lacquer)}
+.nav__badge{
+  margin-left:auto;padding:0 4px;border:1px solid rgba(178,74,44,.55);border-radius:2px;
+  font-size:9px;line-height:14px;color:#D89377;font-variant-numeric:tabular-nums;
+}
+.sider__foot{
+  display:flex;align-items:center;gap:9px;padding:12px 14px;border-top:1px solid rgba(239,235,225,.09);
+  background:rgba(0,0,0,.12);
+}
+.avatar{
+  display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:3px;
+  background:#E9E3D3;color:#413225;font-size:11.5px;font-weight:700;
+}
+.who{flex:1;min-width:0;font-size:11.5px;color:#D9D6C9;line-height:1.45;white-space:nowrap;overflow:hidden}
+.who small{display:block;font-size:9.5px;color:#8A9187;letter-spacing:.04em}
+.sider__out{display:grid;place-items:center;width:26px;height:26px;border-radius:3px;color:#8A9187}
+.sider__out:hover{background:rgba(239,235,225,.08);color:#F2EFE6}
+
+/* ============ 主区 ============ */
+.main{display:flex;flex:1;flex-direction:column;min-width:0;height:100%}
+.topbar{
+  display:flex;align-items:center;gap:16px;flex:0 0 60px;height:60px;padding:0 30px;
+  border-bottom:1px solid var(--line);background:var(--paper-2);
+}
+.crumb{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.crumb b{color:var(--ink);font-weight:600}
+.crumb i{display:block;width:1px;height:10px;background:var(--line-2)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:600;letter-spacing:.14em;color:var(--moss)}
+.live i{width:5px;height:5px;border-radius:50%;background:var(--moss);box-shadow:0 0 0 3px rgba(76,107,82,.13);animation:pulse 2.6s ease-in-out infinite}
+.topbar__right{display:flex;align-items:center;gap:18px;margin-left:auto}
+.search{display:flex;align-items:center;gap:8px;width:258px;padding:0 1px 6px;border-bottom:1px solid var(--line-2);color:var(--muted);transition:border-color .18s ease,width .18s ease}
+.search:focus-within{border-color:var(--ink);width:296px}
+.search input{flex:1;min-width:0;border:0;outline:none;background:none;font-size:11.5px;letter-spacing:.02em;color:var(--ink)}
+.search input::placeholder{color:var(--muted-2)}
+.search kbd{padding:1px 4px;border:1px solid var(--line-2);border-radius:2px;font-family:var(--sans);font-size:8.5px;color:var(--muted);letter-spacing:.04em}
+.tbtn{position:relative;display:grid;place-items:center;width:30px;height:30px;border:1px solid transparent;border-radius:3px;color:var(--ink-2);transition:background .16s,border-color .16s}
+.tbtn:hover{background:var(--card);border-color:var(--line)}
+.tbtn .dot{position:absolute;top:7px;right:8px;width:5px;height:5px;border-radius:50%;background:var(--lacquer);box-shadow:0 0 0 2px var(--paper-2)}
+.user{display:flex;align-items:center;gap:9px}
+.user__av{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line-2);border-radius:3px;background:var(--card);font-size:11px;font-weight:700;color:var(--ink)}
+.user__txt{line-height:1.35}
+.user__txt b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.02em}
+.user__txt small{display:block;font-size:9.5px;color:var(--muted);letter-spacing:.06em}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.scroll::-webkit-scrollbar{width:8px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line-2);border:2px solid var(--paper);border-radius:8px}
+.page{max-width:1480px;margin:0 auto;padding:26px 30px 34px}
+
+/* ============ 报头 Masthead ============ */
+.masthead{display:grid;grid-template-columns:auto minmax(0,1fr) 296px;column-gap:30px;align-items:start;padding:5px 0 25px}
+.masthead__date{padding-right:28px;border-right:1px solid var(--line)}
+.eyebrow{font-size:9px;font-weight:600;line-height:1.4;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+.masthead__num{font-family:var(--serif);font-size:58px;line-height:.94;letter-spacing:-.025em;margin:8px 0 6px;color:var(--ink)}
+.masthead__lunar{font-size:10px;color:var(--muted);letter-spacing:.08em}
+.masthead__say h1{margin-top:7px;font-size:27px;font-weight:600;line-height:1.3;letter-spacing:.015em}
+.masthead__say h1 .mark{display:inline-block;width:7px;height:7px;margin-left:6px;vertical-align:5px;background:var(--lacquer)}
+.masthead__say p{margin-top:9px;max-width:560px;font-size:12.5px;line-height:1.9;color:var(--ink-3)}
+.masthead__say p b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.masthead__meta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:14px;font-size:11px;color:var(--muted)}
+.masthead__meta span{display:inline-flex;align-items:center;gap:5px}
+.masthead__meta .sq{width:3px;height:3px;background:var(--brass)}
+.window{padding-left:24px;border-left:1px solid var(--line)}
+.window__title{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 14px;font-size:13px;font-weight:600;letter-spacing:.02em}
+.window__title small{font-size:9.5px;font-weight:400;color:var(--muted);letter-spacing:.08em}
+.gauge{position:relative;height:18px}
+.gauge__track{position:absolute;left:0;right:0;top:8px;height:3px;background:var(--line)}
+.gauge__fill{position:absolute;left:0;top:8px;height:3px;width:62%;background:var(--moss)}
+.gauge__today{position:absolute;left:62%;top:2px;width:1px;height:15px;background:var(--lacquer)}
+.gauge__today::after{content:"";position:absolute;left:-3px;top:-3px;width:7px;height:7px;background:var(--lacquer);border-radius:50%}
+.gauge__labels{display:flex;justify-content:space-between;margin-top:2px;font-size:8.5px;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+.window__remain{display:flex;align-items:baseline;gap:5px;margin-top:9px;color:var(--ink)}
+.window__remain b{font-family:var(--serif);font-size:22px;font-weight:400;line-height:1;letter-spacing:-.02em}
+.window__remain span{font-size:10.5px;color:var(--muted)}
+.window__note{margin-top:6px;font-size:10px;line-height:1.5;color:var(--muted);letter-spacing:.02em}
+
+/* ============ 账簿 KPI 带 ============ */
+.ledger{
+  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  margin-bottom:16px;border:1px solid var(--line);border-radius:3px;background:var(--card);
+}
+.ledger::before,.ledger::after{content:"";position:absolute;width:8px;height:8px;border-color:var(--line-2);border-style:solid;pointer-events:none}
+.ledger::before{top:-4px;left:-4px;border-width:1px 0 0 1px}
+.ledger::after{right:-4px;bottom:-4px;border-width:0 1px 1px 0}
+.kpi{position:relative;min-width:0;padding:14px 18px 15px;border-right:1px solid var(--line-soft)}
+.kpi:last-child{border-right:0}
+.kpi__label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:10px;font-weight:500;letter-spacing:.1em;color:var(--muted)}
+.kpi__label svg{flex:0 0 13px;color:var(--moss);opacity:.85}
+.kpi__value{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-family:var(--serif);font-size:36px;font-weight:400;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+.kpi__value small{font-family:var(--sans);font-size:10.5px;font-weight:400;letter-spacing:.02em;color:var(--muted)}
+.kpi__foot{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:10px;color:var(--muted);letter-spacing:.02em}
+.delta{font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.delta--up{color:var(--lacquer)}
+.delta--good{color:var(--moss)}
+.delta--flat{color:var(--muted)}
+.meter{position:relative;height:2px;background:var(--line-soft);overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--moss)}
+.kpi .meter{margin-top:9px;width:74%}
+.kpi__spark{position:absolute;right:16px;bottom:15px;width:84px;height:27px;opacity:.9}
+.stamp{
+  display:inline-flex;align-items:center;gap:4px;height:16px;padding:0 5px;margin-left:auto;
+  border:1px solid currentColor;border-radius:2px;font-size:9px;font-weight:600;line-height:1;
+  letter-spacing:.07em;white-space:nowrap;color:var(--muted);
+}
+.stamp::before{content:"";width:3px;height:3px;background:currentColor}
+.stamp--good{color:var(--good)}
+.stamp--warn{color:var(--ochre)}
+.stamp--accent{color:var(--lacquer)}
+.stamp--muted{color:var(--muted-2)}
+
+/* ============ 卡片 ============ */
+.split{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+.card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:3px;background:var(--card);overflow:hidden}
+.card__head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--line-soft)}
+.card__title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.03em;line-height:1.4}
+.card__title::before{content:"";flex:0 0 5px;width:5px;height:5px;background:var(--lacquer)}
+.card__sub{margin-top:3px;font-size:10px;letter-spacing:.09em;color:var(--muted)}
+.card__tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+.card__link{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);white-space:nowrap;transition:color .15s}
+.card__link:hover{color:var(--lacquer)}
+.card__link svg{transition:transform .15s}
+.card__link:hover svg{transform:translateX(2px)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:2px;overflow:hidden}
+.seg button{height:23px;padding:0 9px;border-right:1px solid var(--line-2);font-size:10px;letter-spacing:.04em;color:var(--muted);transition:background .15s,color .15s}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--paper-2);color:var(--ink)}
+.seg button.is-on{background:var(--ink);color:#F2EFE6}
+
+/* ============ 地块图谱 ============ */
+.map{position:relative;flex:1;padding:4px 4px 0}
+.map svg{width:100%;height:300px}
+.map text{font-family:var(--sans);paint-order:stroke;stroke:rgba(250,248,241,.9);stroke-width:2.4px;stroke-linejoin:round}
+.plot{cursor:pointer;transition:opacity .2s ease}
+.plot.is-dim{opacity:.2}
+.plot polygon{transition:stroke-opacity .15s ease,fill-opacity .15s ease}
+.plot:hover polygon{stroke-opacity:.95}
+.map__tip{
+  position:absolute;z-index:5;pointer-events:none;min-width:148px;padding:8px 10px;
+  border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:#F2EFE6;
+  font-size:10.5px;line-height:1.6;box-shadow:0 6px 18px rgba(22,30,25,.18);
+  opacity:0;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease;
+}
+.map__tip.is-on{opacity:1;transform:translateY(0)}
+.map__tip b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.03em}
+.map__tip span{color:#AEB7AA}
+.map__foot{display:flex;align-items:center;gap:16px;padding:10px 16px 11px;border-top:1px solid var(--line-soft);font-size:10px;color:var(--muted);letter-spacing:.02em}
+.legend{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{width:7px;height:7px;border-radius:1px}
+.legend--active i{background:var(--moss)}
+.legend--pending i{background:transparent;border:1px solid var(--ochre)}
+.map__stats b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.map__foot .card__link{margin-left:auto}
+
+/* ============ 今日农事 ============ */
+.tasks__list{position:relative;display:flex;flex:1;flex-direction:column;justify-content:space-evenly;padding:5px 0}
+.tasks__list::before{content:"";position:absolute;left:79px;top:20px;bottom:20px;width:1px;background:var(--line)}
+.task{display:grid;grid-template-columns:44px 14px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 16px 12px 18px;transition:background .15s ease}
+.task:hover{background:var(--paper-2)}
+.task__time{padding-top:1px;font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.task__node{position:relative;z-index:1;justify-self:center;width:7px;height:7px;margin-top:5px;border:1px solid var(--moss);border-radius:50%;background:var(--card)}
+.task--active .task__node{background:var(--lacquer);border-color:var(--lacquer);box-shadow:0 0 0 3px var(--lacquer-soft)}
+.task--pending .task__node{border-color:var(--ochre);background:var(--card)}
+.task--done .task__node{background:var(--moss);border-color:var(--moss)}
+.task__body{min-width:0}
+.task__title{font-size:12.5px;font-weight:600;line-height:1.55;letter-spacing:.01em}
+.task--done .task__title{font-weight:500;color:var(--muted)}
+.task__meta{margin-top:3px;font-size:10px;line-height:1.6;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .stamp{margin-top:2px}
+.tasks__foot{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line-soft);font-size:10px;color:var(--muted)}
+.tasks__foot .meter{flex:1}
+.tasks__foot b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ============ AI 建议（深色票据） ============ */
+.ai{
+  position:relative;border-color:#232D26;background:var(--ink);color:#EDE9DD;overflow:hidden;
+}
+.ai::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(90% 120% at 108% -10%,rgba(178,74,44,.20),transparent 55%),
+    radial-gradient(80% 120% at -10% 120%,rgba(76,107,82,.36),transparent 58%);
+}
+.ai::after{
+  content:"";position:absolute;right:-30px;top:-40px;width:180px;height:180px;border:1px solid rgba(239,235,225,.07);
+  border-radius:50%;pointer-events:none;
+}
+.ai .card__head{position:relative;border-bottom-color:rgba(239,235,225,.12)}
+.ai .card__title{color:#F1EDE1}
+.ai .card__title::before{background:var(--brass)}
+.ai .card__sub{color:#8D9689}
+.ai .card__link{color:#9AA394}
+.ai .card__link:hover{color:#E7A88F}
+.ai__star{display:grid;place-items:center;width:26px;height:26px;border:1px solid rgba(168,137,79,.45);border-radius:2px;color:var(--brass)}
+.rec{position:relative;padding:14px 18px 13px;border-bottom:1px solid rgba(239,235,225,.1)}
+.rec__top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rec__tag{padding:0 4px;border:1px solid rgba(168,137,79,.5);border-radius:1px;font-size:8.5px;line-height:14px;letter-spacing:.1em;color:#C9AA72}
+.rec__time{margin-left:auto;font-size:8.5px;letter-spacing:.1em;color:#7C8578}
+.rec h4{font-size:12.5px;font-weight:600;line-height:1.65;letter-spacing:.01em;color:#F0ECE0}
+.rec p{margin-top:3px;font-size:10.5px;line-height:1.7;color:#A2AA9C}
+.rec__foot{display:flex;align-items:center;gap:10px;margin-top:9px}
+.conf{display:inline-flex;align-items:center;gap:2px}
+.conf i{width:5px;height:2px;background:rgba(239,235,225,.18)}
+.conf i.on{background:var(--brass)}
+.conf b{margin-left:5px;font-size:9px;font-weight:500;letter-spacing:.05em;color:#8D9689;font-variant-numeric:tabular-nums}
+.rec__act{
+  display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:4px 8px;
+  border:1px solid rgba(239,235,225,.2);border-radius:2px;font-size:9.5px;letter-spacing:.05em;color:#E4B49D;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.rec__act:hover{border-color:rgba(231,168,143,.65);background:rgba(178,74,44,.14);color:#F0C6B2}
+.ai__foot{position:relative;padding:12px 18px 16px;margin-top:auto}
+.ask{display:flex;align-items:center;gap:9px;padding:0 11px;height:40px;border:1px solid rgba(239,235,225,.18);border-radius:2px;background:rgba(239,235,225,.05);transition:border-color .18s ease,background .18s ease}
+.ask:focus-within{border-color:rgba(168,137,79,.75);background:rgba(239,235,225,.08)}
+.ask svg{flex:0 0 14px;color:#9AA394}
+.ask input{flex:1;min-width:0;border:0;outline:none;background:none;font-size:10.5px;letter-spacing:.02em;color:#F1EDE1}
+.ask input::placeholder{color:#8A9285}
+.ask button{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid rgba(239,235,225,.22);border-radius:2px;font-size:9.5px;letter-spacing:.06em;color:#DCD8CB;white-space:nowrap}
+.ask button:hover{background:rgba(239,235,225,.1);color:#fff}
+.ask kbd{font-family:var(--sans);font-size:8.5px;color:#8A9285}
+
+/* ============ 产地行情 ============ */
+.market{display:flex;flex-direction:column}
+.price{padding:15px 16px 4px}
+.price__num{display:flex;align-items:baseline;gap:5px;font-family:var(--serif);font-size:40px;font-weight:400;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+.price__num small{font-family:var(--sans);font-size:10.5px;letter-spacing:.02em;color:var(--muted)}
+.price__meta{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:10px;color:var(--muted)}
+.price__meta .range{margin-left:auto;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.spark{position:relative;padding:8px 16px 0}
+.spark svg{width:100%;height:62px}
+.spark__axis{display:flex;justify-content:space-between;margin-top:2px;font-size:8.5px;letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums}
+.tape{margin:10px 16px 0;border-top:1px solid var(--line-soft)}
+.tape__row{display:flex;align-items:center;gap:8px;height:27px;border-bottom:1px solid var(--line-soft);font-size:10.5px;color:var(--muted)}
+.tape__row:last-child{border-bottom:0}
+.tape__row span{flex:1;letter-spacing:.02em}
+.tape__row b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.tape__row i{width:12px;text-align:center;font-style:normal;font-size:8px}
+.tape__row .up{color:var(--lacquer)}
+.tape__row .down{color:var(--moss)}
+.tape__row .flat{color:var(--muted-2)}
+.market__foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding:10px 16px;border-top:1px solid var(--line-soft);font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+.market__foot .card__link{margin-left:auto}
+
+/* ============ 页脚 ============ */
+.foot{display:flex;align-items:center;gap:20px;padding:12px 2px 0;border-top:1px solid var(--line);font-size:9.5px;line-height:1.6;color:var(--muted);letter-spacing:.02em}
+.foot span:last-child{margin-left:auto;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+
+/* ============ 动效 ============ */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.reveal{animation:rise .62s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* ============ 响应式 ============ */
+@media (max-width:1280px){
+  .masthead{grid-template-columns:auto minmax(0,1fr);row-gap:18px}
+  .window{grid-column:1/-1;display:flex;align-items:center;gap:22px;border-left:0;border-top:1px solid var(--line);padding:14px 0 0}
+  .window__title{margin:0;flex:0 0 auto}
+  .window__title small{display:none}
+  .window__gauge-wrap{flex:1;min-width:160px}
+  .window__remain{margin:0;flex:0 0 auto}
+  .window__note{display:none}
+  .kpi__spark{display:none}
+}
+@media (max-width:1100px){
+  .sider{flex-basis:64px;width:64px}
+  .brand{justify-content:center;padding:21px 0 19px}
+  .brand__text{display:none}
+  .nav{padding:13px 6px 18px}
+  .nav__group{justify-content:center;padding:12px 0 6px;font-size:0;gap:0}
+  .nav__group::after{display:none}
+  .nav__label,.nav__badge{display:none}
+  .nav__item{justify-content:center;padding:0}
+  .nav__dot{width:5px;height:5px;flex-basis:5px}
+  .nav__item.is-active::before{left:0}
+  .who,.sider__out{display:none}
+  .sider__foot{justify-content:center;padding:12px 0}
+}
+@media (max-width:980px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .ledger{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(-n+2){border-bottom:1px solid var(--line-soft)}
+  .map svg{height:280px}
+  .page{padding:22px 22px 30px}
+  .topbar{padding:0 22px}
+}
+@media (max-width:760px){
+  .sider{display:none}
+  .topbar{gap:10px;padding:0 16px}
+  .crumb{font-size:10.5px}
+  .live{display:none}
+  .search{width:180px}
+  .search:focus-within{width:200px}
+  .user__txt{display:none}
+  .page{padding:18px 16px 26px}
+  .masthead{grid-template-columns:auto minmax(0,1fr);column-gap:18px}
+  .masthead__date{padding-right:18px}
+  .masthead__num{font-size:48px}
+  .masthead__say h1{font-size:20px}
+  .masthead__say p{font-size:11.5px}
+  .masthead__meta{gap:9px;font-size:9.5px}
+  .masthead__lunar{display:none}
+  .window{grid-column:1/-1;display:block;flex-wrap:wrap;gap:0;margin-top:2px}
+  .window__title{margin:8px 0 12px}
+  .window__gauge-wrap{display:none}
+  .window__remain{margin-top:8px}
+  .ledger{grid-template-columns:minmax(0,1fr)}
+  .kpi{border-right:0;border-bottom:1px solid var(--line-soft)}
+  .kpi:last-child{border-bottom:0}
+  .card__tools .seg{transform:scale(.92);transform-origin:right top}
+  .map__foot{flex-wrap:wrap;gap:8px 14px}
+  .map__foot .card__link{margin-left:0}
+  .task{grid-template-columns:40px 12px minmax(0,1fr);gap:8px}
+  .task .stamp{grid-column:3;justify-self:start;margin:4px 0 0}
+  .tasks__list::before{left:65px}
+  .foot{flex-direction:column;align-items:flex-start;gap:4px}
+  .foot span:last-child{margin-left:0}
+  .price{padding:14px 16px 2px}
+  .spark{padding:6px 16px 0}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ================= 侧栏 ================= -->
+  <aside class="sider">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5V9.2"/>
+          <path d="M12 12.4c0-3.4 2.4-5.9 5.9-5.9 0 3.4-2.4 5.9-5.9 5.9Z"/>
+          <path d="M12 15.6c0-2.9-2-5-4.9-5 0 2.9 2 5 4.9 5Z"/>
+          <path d="M9.6 20.5h4.8"/>
+        </svg>
+      </div>
+      <div class="brand__text">
+        <div class="brand__name">果园台账</div>
+        <div class="brand__sub">ORCHARD LEDGER</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <a class="nav__item is-active" href="#" aria-current="page"><span class="nav__dot"></span><span class="nav__label">工作台</span></a>
+
+      <div class="nav__group"><span>生产经营</span></div>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">果园管理</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">地块管理</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">品种管理</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">农事排产</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">收获记录</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">销售台账</span></a>
+
+      <div class="nav__group"><span>市场洞察</span></div>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">价格趋势</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">政策资讯</span></a>
+
+      <div class="nav__group"><span>AI 助手</span></div>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">AI 助手</span><span class="nav__badge">2</span></a>
+
+      <div class="nav__group"><span>数据展示</span></div>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">生产看板</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">行情看板</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">采集监控</span><span class="nav__badge">1</span></a>
+
+      <div class="nav__group"><span>系统管理</span></div>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">账号与角色</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">系统参数</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">AI 配置</span></a>
+      <a class="nav__item" href="#"><span class="nav__dot"></span><span class="nav__label">推送中心</span></a>
+    </nav>
+
+    <div class="sider__foot">
+      <div class="avatar">陈</div>
+      <div class="who">陈果园<small>管理员 · 全部权限</small></div>
+      <button class="sider__out" type="button" aria-label="退出登录">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= 主区 ================= -->
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span>果园</span><i></i><b id="crumbNow">工作台</b></div>
+      <span class="live"><i></i>实时</span>
+      <div class="topbar__right">
+        <label class="search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="text" placeholder="搜索地块、品种、任务…" aria-label="搜索">
+          <kbd>⌘K</kbd>
+        </label>
+        <button class="tbtn" type="button" aria-label="通知">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="dot"></span>
+        </button>
+        <div class="user">
+          <span class="user__av">陈</span>
+          <span class="user__txt"><b>陈果园</b><small>管理员</small></span>
+        </div>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <main class="page">
+
+        <!-- ========== 报头 ========== -->
+        <section class="masthead reveal" style="--i:0">
+          <div class="masthead__date">
+            <div class="eyebrow">Tue · 08 Dec 2026</div>
+            <div class="masthead__num serif">12.08</div>
+            <div class="masthead__lunar">大雪 · 第 2 日 / 农历十月三十</div>
+          </div>
+
+          <div class="masthead__say">
+            <div class="eyebrow">Daily Brief · 今日摘要</div>
+            <h1>早上好，陈果园<span class="mark" aria-hidden="true"></span></h1>
+            <p>今日 <b>3</b> 项农事待执行，<b>2</b> 条 AI 草稿待确认。北区红富士已进入适采期，建议优先安排分级采收。</p>
+            <div class="masthead__meta">
+              <span><i class="sq"></i>晴 12°C</span>
+              <span><i class="sq"></i>东南风 2 级</span>
+              <span><i class="sq"></i>湿度 54%</span>
+              <span><i class="sq"></i>昨夜采集全部正常</span>
+            </div>
+          </div>
+
+          <aside class="window">
+            <div class="eyebrow">Harvest Window</div>
+            <div class="window__title">红富士 · 适采期 <small>北区优先</small></div>
+            <div class="window__gauge-wrap">
+              <div class="gauge">
+                <div class="gauge__track"></div>
+                <div class="gauge__fill"></div>
+                <div class="gauge__today"></div>
+              </div>
+              <div class="gauge__labels"><span>12.05</span><span>12.10</span><span>12.18</span></div>
+            </div>
+            <div class="window__remain"><b class="serif">10</b><span>天后窗口关闭</span></div>
+            <div class="window__note">当前糖度 14.2°Bx，着色率 78%，适宜采收。</div>
+          </aside>
+        </section>
+
+        <!-- ========== KPI 账簿带 ========== -->
+        <section class="ledger reveal" style="--i:1" aria-label="今日关键指标">
+          <div class="kpi">
+            <div class="kpi__label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 13c0-3 2-5 5-5 0 3-2 5-5 5Z"/><path d="M12 16c0-2.4-1.8-4.2-4.2-4.2 0 2.4 1.8 4.2 4.2 4.2Z"/></svg>
+              本月产量
+              <span class="stamp stamp--good">采收中</span>
+            </div>
+            <div class="kpi__value">18.6 <small>吨</small></div>
+            <div class="kpi__foot"><span class="delta delta--good">▲ 12%</span>环比上月</div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi__label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              今日任务完成率
+              <span class="stamp stamp--muted">3 / 4</span>
+            </div>
+            <div class="kpi__value">75 <small>%</small></div>
+            <div class="meter"><i style="width:75%"></i></div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi__label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg>
+              红富士产地价
+              <span class="stamp stamp--accent">上行</span>
+            </div>
+            <div class="kpi__value">4.82 <small>元 / 斤</small></div>
+            <div class="kpi__foot"><span class="delta delta--up">▲ 0.15</span>较昨日 07:30</div>
+            <svg class="kpi__spark" viewBox="0 0 84 27" aria-hidden="true">
+              <path d="M0 23.5 6 22 12 23.4 18 19.6 24 16.2 30 17.8 36 14.6 42 10.2 48 12.7 54 8.9 60 5.6 66 7.4 72 4.2 78 6.8 84 2.8" fill="none" stroke="#B24A2C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+              <circle cx="84" cy="2.8" r="1.8" fill="#B24A2C"/>
+            </svg>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi__label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg>
+              待确认 AI 草稿
+              <span class="stamp stamp--warn">待办</span>
+            </div>
+            <div class="kpi__value">2 <small>条</small></div>
+            <div class="kpi__foot">用药任务 ×1 · 排产建议 ×1</div>
+          </div>
+        </section>
+
+        <!-- ========== 地块图谱 + 今日农事 ========== -->
+        <section class="split reveal" style="--i:2">
+          <article class="card">
+            <header class="card__head">
+              <div>
+                <div class="card__title">地块图谱</div>
+                <div class="card__sub">FIELD MAP · 5 PLOTS · 采收进度</div>
+              </div>
+              <div class="card__tools">
+                <div class="seg" role="group" aria-label="地块筛选">
+                  <button type="button" class="is-on" data-filter="all">全部</button>
+                  <button type="button" data-filter="active">在采</button>
+                  <button type="button" data-filter="pending">待采</button>
+                </div>
+              </div>
+            </header>
+
+            <div class="map" id="mapWrap">
+              <svg viewBox="0 0 820 300" role="img" aria-label="果园地块分布与采收进度">
+                <defs>
+                  <pattern id="rowsGreen" width="7" height="7" patternUnits="userSpaceOnUse">
+                    <path d="M0 6H7" stroke="#4C6B52" stroke-width=".7" opacity=".38"/>
+                  </pattern>
+                  <pattern id="rowsOchre" width="7" height="7" patternUnits="userSpaceOnUse">
+                    <path d="M0 6H7" stroke="#A87A2C" stroke-width=".7" opacity=".42"/>
+                  </pattern>
+                  <linearGradient id="waterFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#5F7280" stop-opacity=".2"/>
+                    <stop offset="1" stop-color="#5F7280" stop-opacity=".08"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- 等高线 -->
+                <g fill="none" stroke="#161E19" stroke-width=".8" opacity=".06">
+                  <path d="M-10 70C90 50 150 88 240 70S380 40 470 62 640 88 830 54"/>
+                  <path d="M-10 138C110 118 180 156 300 136S470 108 580 128 700 150 830 120"/>
+                  <path d="M-10 232C120 212 210 248 330 230S520 200 620 220 740 244 830 216"/>
+                </g>
+
+                <!-- 机耕道 -->
+                <path d="M-10 288C120 262 240 282 360 262S560 232 700 252 780 260 830 246" fill="none" stroke="#D3CCBB" stroke-width="9"/>
+                <path d="M-10 288C120 262 240 282 360 262S560 232 700 252 780 260 830 246" fill="none" stroke="#FAF8F1" stroke-width="1" stroke-dasharray="5 5" opacity=".75"/>
+
+                <!-- 蓄水池 -->
+                <path d="M648 176c-4-16 8-28 26-30 20-2 32 10 28 28-4 16-20 22-36 16-12-4-16-8-18-14Z" fill="url(#waterFill)" stroke="#5F7280" stroke-opacity=".3" stroke-width=".8"/>
+                <text x="657" y="172" font-size="9" fill="#5F7280" letter-spacing=".08em">蓄水池</text>
+
+                <!-- 指北针 -->
+                <g opacity=".65">
+                  <circle cx="762" cy="46" r="14" fill="none" stroke="#161E19" stroke-opacity=".22"/>
+                  <path d="M762 33l5 15-5-3-5 3 5-15Z" fill="#161E19" opacity=".55"/>
+                  <text x="758" y="27" font-size="9" fill="#6F746A">N</text>
+                </g>
+
+                <!-- 比例尺 -->
+                <g stroke="#161E19" stroke-opacity=".35">
+                  <path d="M700 281h60"/>
+                  <path d="M700 278v6M730 279v4M760 278v6"/>
+                </g>
+                <text x="700" y="275" font-size="8.5" fill="#6F746A">0</text>
+                <text x="751" y="275" font-size="8.5" fill="#6F746A">50 m</text>
+
+                <!-- 北区 2 号 -->
+                <g class="plot" data-name="北区 2 号" data-status="active" data-pct="88" data-tons="3.2" tabindex="0" role="button" aria-label="北区 2 号，已采 88%">
+                  <polygon class="plot__shape" points="52,40 208,28 224,118 68,132" fill="#4C6B52" fill-opacity=".1"/>
+                  <polygon class="plot__shape" points="52,40 208,28 224,118 68,132" fill="url(#rowsGreen)"/>
+                  <polygon class="plot__shape" points="52,40 208,28 224,118 68,132" fill="none" stroke="#4C6B52" stroke-opacity=".55" stroke-width="1"/>
+                  <text x="82" y="64" font-size="11.5" font-weight="600" fill="#161E19">北区 2 号</text>
+                  <text x="82" y="80" font-size="9.5" fill="#4C6B52">采收 88%</text>
+                  <g class="plot__meter" data-x="82" data-y="88"></g>
+                </g>
+
+                <!-- 东区 1 号 -->
+                <g class="plot" data-name="东区 1 号" data-status="active" data-pct="74" data-tons="2.4" tabindex="0" role="button" aria-label="东区 1 号，已采 74%">
+                  <polygon class="plot__shape" points="258,26 420,40 410,130 250,116" fill="#4C6B52" fill-opacity=".08"/>
+                  <polygon class="plot__shape" points="258,26 420,40 410,130 250,116" fill="url(#rowsGreen)"/>
+                  <polygon class="plot__shape" points="258,26 420,40 410,130 250,116" fill="none" stroke="#4C6B52" stroke-opacity=".5" stroke-width="1"/>
+                  <text x="280" y="54" font-size="11.5" font-weight="600" fill="#161E19">东区 1 号</text>
+                  <text x="280" y="70" font-size="9.5" fill="#4C6B52">采收 74%</text>
+                  <g class="plot__meter" data-x="280" data-y="78"></g>
+                </g>
+
+                <!-- 东区 3 号 -->
+                <g class="plot" data-name="东区 3 号" data-status="active" data-pct="66" data-tons="2.1" tabindex="0" role="button" aria-label="东区 3 号，已采 66%">
+                  <polygon class="plot__shape" points="458,46 606,36 618,126 470,140" fill="#4C6B52" fill-opacity=".07"/>
+                  <polygon class="plot__shape" points="458,46 606,36 618,126 470,140" fill="url(#rowsGreen)"/>
+                  <polygon class="plot__shape" points="458,46 606,36 618,126 470,140" fill="none" stroke="#4C6B52" stroke-opacity=".5" stroke-width="1"/>
+                  <text x="478" y="74" font-size="11.5" font-weight="600" fill="#161E19">东区 3 号</text>
+                  <text x="478" y="90" font-size="9.5" fill="#4C6B52">采收 66%</text>
+                  <g class="plot__meter" data-x="478" data-y="98"></g>
+                </g>
+
+                <!-- 西区 1 号 -->
+                <g class="plot" data-name="西区 1 号" data-status="pending" data-pct="52" data-tons="1.6" tabindex="0" role="button" aria-label="西区 1 号，已采 52%">
+                  <polygon class="plot__shape" points="74,168 226,158 238,244 86,258" fill="#A87A2C" fill-opacity=".08"/>
+                  <polygon class="plot__shape" points="74,168 226,158 238,244 86,258" fill="url(#rowsOchre)"/>
+                  <polygon class="plot__shape" points="74,168 226,158 238,244 86,258" fill="none" stroke="#A87A2C" stroke-opacity=".55" stroke-width="1"/>
+                  <text x="96" y="192" font-size="11.5" font-weight="600" fill="#161E19">西区 1 号</text>
+                  <text x="96" y="208" font-size="9.5" fill="#A87A2C">采收 52%</text>
+                  <g class="plot__meter" data-x="96" data-y="216"></g>
+                </g>
+
+                <!-- 西区 4 号 -->
+                <g class="plot" data-name="西区 4 号" data-status="pending" data-pct="41" data-tons="1.2" tabindex="0" role="button" aria-label="西区 4 号，已采 41%">
+                  <polygon class="plot__shape" points="270,160 422,170 416,252 264,244" fill="#A87A2C" fill-opacity=".07"/>
+                  <polygon class="plot__shape" points="270,160 422,170 416,252 264,244" fill="url(#rowsOchre)"/>
+                  <polygon class="plot__shape" points="270,160 422,170 416,252 264,244" fill="none" stroke="#A87A2C" stroke-opacity=".55" stroke-width="1"/>
+                  <text x="290" y="186" font-size="11.5" font-weight="600" fill="#161E19">西区 4 号</text>
+                  <text x="290" y="202" font-size="9.5" fill="#A87A2C">采收 41%</text>
+                  <g class="plot__meter" data-x="290" data-y="210"></g>
+                </g>
+              </svg>
+              <div class="map__tip" id="mapTip" role="status" aria-live="polite"></div>
+            </div>
+
+            <div class="map__foot">
+              <span class="legend legend--active"><i></i>采收中 · 3 块</span>
+              <span class="legend legend--pending"><i></i>待采 · 2 块</span>
+              <span class="map__stats">本周已采 <b>12.6</b> 吨</span>
+              <a class="card__link" href="#">查看生产看板
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card">
+            <header class="card__head">
+              <div>
+                <div class="card__title">今日农事</div>
+                <div class="card__sub">TODAY’S WORK · 3 项</div>
+              </div>
+              <div class="card__tools">
+                <a class="card__link" href="#">全部任务
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                </a>
+              </div>
+            </header>
+
+            <div class="tasks__list">
+              <div class="task task--active">
+                <div class="task__time">09:00</div>
+                <span class="task__node"></span>
+                <div class="task__body">
+                  <div class="task__title">东区 3 号地块 · 套袋补作业</div>
+                  <div class="task__meta">09:00 – 11:00 · 王强班组 · 进行中</div>
+                </div>
+                <span class="stamp stamp--accent">执行中</span>
+              </div>
+
+              <div class="task task--done">
+                <div class="task__time">10:30</div>
+                <span class="task__node"></span>
+                <div class="task__body">
+                  <div class="task__title">喷灌设备例行巡检</div>
+                  <div class="task__meta">10:30 完成 · 赵敏记录 · 无异常</div>
+                </div>
+                <span class="stamp stamp--muted">已完成</span>
+              </div>
+
+              <div class="task task--pending">
+                <div class="task__time">14:00</div>
+                <span class="task__node"></span>
+                <div class="task__body">
+                  <div class="task__title">北区 · 红富士分级采收</div>
+                  <div class="task__meta">14:00 – 17:30 · 预估 2.1 吨 · 6 人</div>
+                </div>
+                <span class="stamp stamp--warn">待开始</span>
+              </div>
+            </div>
+
+            <div class="tasks__foot">
+              <span>今日进度 <b>3 / 4</b></span>
+              <span class="meter"><i style="width:75%"></i></span>
+              <span>下一项 14:00</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- ========== AI 建议 + 产地行情 ========== -->
+        <section class="split reveal" style="--i:3">
+          <article class="card ai">
+            <header class="card__head">
+              <div class="ai__star" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+                  <path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z"/>
+                </svg>
+              </div>
+              <div>
+                <div class="card__title">AI 农事建议</div>
+                <div class="card__sub">AI ADVISOR · 06:30 更新 · 2 条</div>
+              </div>
+              <div class="card__tools">
+                <a class="card__link" href="#">进入助手
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                </a>
+              </div>
+            </header>
+
+            <div class="rec">
+              <div class="rec__top"><span class="rec__tag">农事</span><span class="rec__time">07:12</span></div>
+              <h4>建议本周内完成东区晚熟品种疏果</h4>
+              <p>近期昼夜温差增大，负载过高的地块着色风险上升。建议优先安排东区 3 号，疏果量控制在 15% 以内。</p>
+              <div class="rec__foot">
+                <span class="conf" aria-label="置信度 86%">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+                  <b>置信 86%</b>
+                </span>
+                <button class="rec__act" type="button">生成草稿 →</button>
+              </div>
+            </div>
+
+            <div class="rec">
+              <div class="rec__top"><span class="rec__tag">行情</span><span class="rec__time">07:08</span></div>
+              <h4>红富士产地价连续 3 日上行</h4>
+              <p>建议关注销售台账在途订单的定价窗口，当前溢价约 0.12 元/斤，可在近两日确认出货节奏。</p>
+              <div class="rec__foot">
+                <span class="conf" aria-label="置信度 78%">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>
+                  <b>置信 78%</b>
+                </span>
+                <button class="rec__act" type="button">查看行情 →</button>
+              </div>
+            </div>
+
+            <div class="ai__foot">
+              <form class="ask" onsubmit="return false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M8 14h.01M16 14h.01"/><path d="M9 17h6"/></svg>
+                <input type="text" placeholder="问一问：本周哪个地块需要优先采收？" aria-label="向 AI 提问">
+                <button type="submit">发送 <kbd>↵</kbd></button>
+              </form>
+            </div>
+          </article>
+
+          <article class="card market">
+            <header class="card__head">
+              <div>
+                <div class="card__title">产地行情</div>
+                <div class="card__sub">MARKET · 红富士 80# 一级</div>
+              </div>
+              <div class="card__tools">
+                <span class="stamp stamp--muted">2h</span>
+              </div>
+            </header>
+
+            <div class="price">
+              <div class="price__num serif">4.82 <small>元 / 斤</small></div>
+              <div class="price__meta">
+                <span class="delta delta--up">▲ 0.15</span>
+                <span>较昨日 07:30</span>
+                <span class="range">本周 4.48 – 4.82</span>
+              </div>
+            </div>
+
+            <div class="spark">
+              <svg viewBox="0 0 300 62" aria-label="近 15 日产地价走势">
+                <defs>
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#B24A2C" stop-opacity=".14"/>
+                    <stop offset="1" stop-color="#B24A2C" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="#D9D3C4" stroke-width=".7" opacity=".9">
+                  <path d="M0 18h300"/><path d="M0 34h300"/><path d="M0 50h300"/>
+                </g>
+                <path d="M0 53.9 21.4 48.5 42.9 52.6 64.3 44.5 85.7 36.4 107.1 40.4 128.6 33.8 150 24.2 171.4 29.6 192.9 21.5 214.3 13.4 235.7 17.5 257.1 10.7 278.6 16.1 300 8V62H0Z" fill="url(#sparkFill)"/>
+                <path d="M0 53.9 21.4 48.5 42.9 52.6 64.3 44.5 85.7 36.4 107.1 40.4 128.6 33.8 150 24.2 171.4 29.6 192.9 21.5 214.3 13.4 235.7 17.5 257.1 10.7 278.6 16.1 300 8" fill="none" stroke="#B24A2C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+                <circle cx="300" cy="8" r="2.2" fill="#B24A2C"/>
+              </svg>
+              <div class="spark__axis"><span>11.26</span><span>12.02</span><span>12.08</span></div>
+            </div>
+
+            <div class="tape">
+              <div class="tape__row"><span>烟台 · 栖霞</span><b>4.82</b><i class="up">▲</i></div>
+              <div class="tape__row"><span>洛川 · 产地</span><b>5.10</b><i class="flat">—</i></div>
+              <div class="tape__row"><span>阿克苏 · 产区</span><b>4.35</b><i class="down">▼</i></div>
+            </div>
+
+            <div class="market__foot">
+              <span>来源：产地代办采集 · 3 个市场</span>
+              <a class="card__link" href="#">价格趋势
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <footer class="foot reveal" style="--i:4">
+          <span>数据口径：生产台账 · 地块进度截至 07:30；行情为近 15 日产地采集均价。</span>
+          <span>果园台账 · 设计演示 2026-12-08</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+
+  /* 十格进度：把采收率画成账簿刻度 */
+  document.querySelectorAll(".plot").forEach(function (plot) {
+    var meter = plot.querySelector(".plot__meter");
+    if (!meter) return;
+    var x = parseFloat(meter.getAttribute("data-x"));
+    var y = parseFloat(meter.getAttribute("data-y"));
+    var pct = parseInt(plot.getAttribute("data-pct"), 10);
+    var filled = Math.round(pct / 10);
+    var onColor = plot.getAttribute("data-status") === "pending" ? "#A87A2C" : "#4C6B52";
+    for (var i = 0; i < 10; i++) {
+      var rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", (x + i * 7).toString());
+      rect.setAttribute("y", y.toString());
+      rect.setAttribute("width", "4.2");
+      rect.setAttribute("height", "2.6");
+      rect.setAttribute("fill", i < filled ? onColor : "rgba(22,30,25,.15)");
+      meter.appendChild(rect);
+    }
+  });
+
+  /* 地块悬停提示 */
+  var mapWrap = document.getElementById("mapWrap");
+  var tip = document.getElementById("mapTip");
+  var statusText = { active: "采收中", pending: "待采" };
+
+  document.querySelectorAll(".plot").forEach(function (plot) {
+    function show(event) {
+      var box = mapWrap.getBoundingClientRect();
+      var name = plot.getAttribute("data-name");
+      var pct = plot.getAttribute("data-pct");
+      var tons = plot.getAttribute("data-tons");
+      var st = statusText[plot.getAttribute("data-status")] || "";
+      tip.innerHTML = "<b>" + name + "</b><span>" + st + " · 已采 " + pct + "% · 本周 " + tons + " 吨</span>";
+      var left = event.clientX - box.left + 14;
+      var top = event.clientY - box.top + 12;
+      if (left + 170 > box.width) left = box.width - 176;
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+      tip.classList.add("is-on");
+    }
+    plot.addEventListener("mousemove", show);
+    plot.addEventListener("mouseenter", show);
+    plot.addEventListener("mouseleave", function () { tip.classList.remove("is-on"); });
+    plot.addEventListener("focus", function () {
+      var box = mapWrap.getBoundingClientRect();
+      tip.innerHTML = "<b>" + plot.getAttribute("data-name") + "</b><span>已采 " + plot.getAttribute("data-pct") + "%</span>";
+      tip.style.left = "18px";
+      tip.style.top = "12px";
+      tip.classList.add("is-on");
+    });
+    plot.addEventListener("blur", function () { tip.classList.remove("is-on"); });
+  });
+
+  /* 地块筛选 */
+  var filterButtons = document.querySelectorAll("[data-filter]");
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      filterButtons.forEach(function (b) { b.classList.toggle("is-on", b === btn); });
+      var filter = btn.getAttribute("data-filter");
+      document.querySelectorAll(".plot").forEach(function (plot) {
+        var dim = filter !== "all" && plot.getAttribute("data-status") !== filter;
+        plot.classList.toggle("is-dim", dim);
+      });
+    });
+  });
+
+  /* 导航切换（仅演示态） */
+  var navItems = document.querySelectorAll(".nav__item");
+  var crumb = document.getElementById("crumbNow");
+  navItems.forEach(function (item) {
+    item.addEventListener("click", function (event) {
+      event.preventDefault();
+      navItems.forEach(function (i) { i.classList.remove("is-active"); i.removeAttribute("aria-current"); });
+      item.classList.add("is-active");
+      item.setAttribute("aria-current", "page");
+      var label = item.querySelector(".nav__label");
+      if (label && crumb) crumb.textContent = label.textContent;
+      document.querySelector(".scroll").scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  /* 搜索快捷键 */
+  var input = document.getElementById("searchInput");
+  document.querySelector(".search").addEventListener("click", function () { input.focus(); });
+  window.addEventListener("keydown", function (event) {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+    if (event.key === "Escape" && document.activeElement === input) input.blur();
+  });
+})();
+</script>
+</body>
+</html>
