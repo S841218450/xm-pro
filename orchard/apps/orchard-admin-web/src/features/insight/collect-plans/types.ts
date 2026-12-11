@@ -178,3 +178,54 @@ export interface TriggerResult {
   run_ids: string[];
   skipped: string[];
 }
+
+/** 关键词进度：搜索型一行一个关键词；列表型只有伪关键词 `*`。 */
+export interface KeywordProgress {
+  id: string;
+  keyword: string;
+  seq: number;
+  status: string;
+  attempts: number;
+  page_cursor: number;
+  fetched_count: number;
+}
+
+/** 原始行列表项：不含 payload（明细走 RawDetail）。 */
+export interface RawItem {
+  id: string;
+  title: string | null;
+  source_url: string;
+  fingerprint: string;
+  filtered_by: string | null;
+  fetched_at: string;
+}
+
+export interface RawDetail extends RawItem {
+  run_id: string;
+  keyword_id: string | null;
+  subtask_id: string;
+  fingerprint_algo: string;
+  payload: Record<string, unknown>;
+}
+
+export interface FilterRuleCount {
+  tag: string;
+  count: number;
+}
+
+export interface FilterStats {
+  total: number;
+  filtered: number;
+  passed: number;
+  by_rule: FilterRuleCount[];
+}
+
+/** 失败快照：只回文本预览，不含文件路径。 */
+export interface FileAssetOut {
+  id: string;
+  kind: string;
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+  preview: string | null;
+}

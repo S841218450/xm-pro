@@ -233,3 +233,33 @@
   color: $color-text-secondary;
   font-size: $font-size-sm;
 }
+
+.traceTabs {
+  margin-top: $space-3;
+}
+
+.rawToolbar {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin-bottom: $space-3;
+}
+
+.rawPager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: $space-3;
+}
+
+.jsonBlock {
+  max-height: 420px;
+  overflow: auto;
+  margin: 0;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: #f7f8fa;
+  color: $color-text;
+  font-size: $font-size-sm;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

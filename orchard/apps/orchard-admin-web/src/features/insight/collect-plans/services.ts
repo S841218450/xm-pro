@@ -2,12 +2,17 @@ import { del, get, post, put } from "@/lib/request";
 
 import type {
   CollectorOut,
+  FileAssetOut,
+  FilterStats,
+  KeywordProgress,
   PageData,
   PlanDetailOut,
   PlanIn,
   PlanOut,
   RunDetailOut,
   RunOut,
+  RawDetail,
+  RawItem,
   RunStatusItem,
   TriggerResult,
 } from "./types";
@@ -80,4 +85,32 @@ export function listRunStatuses(
 ): Promise<RunStatusItem[]> {
   if (ids.length === 0) return Promise.resolve([]);
   return get<RunStatusItem[]>(`${BASE}/runs/statuses?ids=${ids.join(",")}`, { signal });
+}
+
+/** 关键词进度（按 seq；数量受关键词上限约束，不分页）。 */
+export function getRunKeywords(id: string): Promise<KeywordProgress[]> {
+  return get<KeywordProgress[]>(`${BASE}/runs/${id}/keywords`);
+}
+
+/** 过滤统计：按规则 tag（含版本）聚合。 */
+export function getRunFilters(id: string): Promise<FilterStats> {
+  return get<FilterStats>(`${BASE}/runs/${id}/filters`);
+}
+
+/** 本轮原始行（分页；filtered 只看被规则挡掉的/未被挡的）。 */
+export function listRunRaw(
+  id: string,
+  params: { page?: number; page_size?: number; filtered?: boolean } = {},
+): Promise<PageData<RawItem>> {
+  return get<PageData<RawItem>>(`${BASE}/runs/${id}/raw${withQuery(params)}`);
+}
+
+/** 原始行详情：完整解析 payload。 */
+export function getRunRaw(rawId: string): Promise<RawDetail> {
+  return get<RawDetail>(`${BASE}/raw/${rawId}`);
+}
+
+/** 失败快照文本预览（前 20KB）。 */
+export function getFileAsset(assetId: string): Promise<FileAssetOut> {
+  return get<FileAssetOut>(`${BASE}/assets/${assetId}`);
 }

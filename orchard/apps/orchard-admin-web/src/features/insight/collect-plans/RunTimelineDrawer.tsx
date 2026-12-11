@@ -1,10 +1,29 @@
-import { Drawer, Empty, Tag } from "@arco-design/web-react";
+import {
+  Button,
+  Drawer,
+  Empty,
+  Modal,
+  Pagination,
+  Select,
+  Table,
+  Tabs,
+  Tag,
+} from "@arco-design/web-react";
+import type { TableProps } from "@arco-design/web-react";
 import { useRequest } from "ahooks";
 import dayjs from "dayjs";
+import { useState } from "react";
 
 import styles from "./CollectPlansPage.module.scss";
-import { getRunDetail } from "./services";
-import type { RunEvent } from "./types";
+import {
+  getFileAsset,
+  getRunDetail,
+  getRunFilters,
+  getRunKeywords,
+  getRunRaw,
+  listRunRaw,
+} from "./services";
+import type { KeywordProgress, RawItem, RunEvent } from "./types";
 
 interface RunTimelineDrawerProps {
   runId: string | null;
@@ -34,6 +53,15 @@ const TERMINATED_LABEL: Record<string, string> = {
   repeat_ratio: "重复率过高停止",
 };
 
+const RAW_PAGE_SIZE = 10;
+const RAW_FILTER_OPTIONS = [
+  { label: "全部行", value: "" },
+  { label: "已被过滤", value: "filtered" },
+  { label: "已通过", value: "passed" },
+] as const;
+
+type RawFilter = (typeof RAW_FILTER_OPTIONS)[number]["value"];
+
 function formatTime(value: string | null | undefined): string {
   return value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-";
 }
@@ -42,11 +70,48 @@ function levelTagColor(level: string): string {
   return LEVEL_COLOR[level] ?? "gray";
 }
 
-/** 执行详情抽屉：job_event 时间线（seq 升序）+ 统计四项 + 终止原因。 */
+function filterValue(value: RawFilter): boolean | undefined {
+  if (value === "filtered") return true;
+  if (value === "passed") return false;
+  return undefined;
+}
+
+/** 执行详情抽屉：事件时间线 + 关键词进度 + 原始行 + 过滤统计 + 失败快照。 */
 export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
-  const { data, loading } = useRequest(
-    () => getRunDetail(runId ?? ""),
-    { ready: Boolean(runId), refreshDeps: [runId] },
+  const [tab, setTab] = useState("events");
+  const [rawPage, setRawPage] = useState(1);
+  const [rawFilter, setRawFilter] = useState<RawFilter>("");
+  const [rawDetailId, setRawDetailId] = useState<string | null>(null);
+  const [assetId, setAssetId] = useState<string | null>(null);
+
+  const { data, loading } = useRequest(() => getRunDetail(runId ?? ""), {
+    ready: Boolean(runId),
+    refreshDeps: [runId],
+  });
+  const { data: keywords } = useRequest(() => getRunKeywords(runId ?? ""), {
+    ready: Boolean(runId),
+    refreshDeps: [runId],
+  });
+  const { data: filterStats } = useRequest(() => getRunFilters(runId ?? ""), {
+    ready: Boolean(runId),
+    refreshDeps: [runId],
+  });
+  const { data: rawItems, loading: rawLoading } = useRequest(
+    () =>
+      listRunRaw(runId ?? "", {
+        page: rawPage,
+        page_size: RAW_PAGE_SIZE,
+        filtered: filterValue(rawFilter),
+      }),
+    { ready: Boolean(runId) && tab === "raw", refreshDeps: [runId, tab, rawPage, rawFilter] }
+  );
+  const { data: rawDetail, loading: rawDetailLoading } = useRequest(
+    () => getRunRaw(rawDetailId ?? ""),
+    { ready: Boolean(rawDetailId), refreshDeps: [rawDetailId] }
+  );
+  const { data: asset, loading: assetLoading } = useRequest(
+    () => getFileAsset(assetId ?? ""),
+    { ready: Boolean(assetId), refreshDeps: [assetId] }
   );
 
   const detail = runId && data && data.id === runId ? data : null;
@@ -54,11 +119,41 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
   const status = detail ? (STATUS_META[detail.status] ?? { label: detail.status, color: "gray" }) : null;
   const events: RunEvent[] = [...(detail?.events ?? [])].sort((a, b) => a.seq - b.seq);
 
+  const keywordColumns: TableProps<KeywordProgress>["columns"] = [
+    { title: "序号", dataIndex: "seq", width: 60 },
+    { title: "关键词", dataIndex: "keyword", width: 160 },
+    {
+      title: "状态",
+      dataIndex: "status",
+      width: 90,
+      render: (value: string) => <Tag size="small">{value}</Tag>,
+    },
+    { title: "分页游标", dataIndex: "page_cursor", width: 90 },
+    { title: "抓取条数", dataIndex: "fetched_count", width: 90 },
+  ];
+
+  const rawColumns: TableProps<RawItem>["columns"] = [
+    { title: "标题", dataIndex: "title", render: (value: string | null) => value ?? "-" },
+    {
+      title: "过滤",
+      dataIndex: "filtered_by",
+      width: 130,
+      render: (value: string | null) =>
+        value ? <Tag size="small" color="orange">{value}</Tag> : <Tag size="small" color="green">通过</Tag>,
+    },
+    {
+      title: "抓取时间",
+      dataIndex: "fetched_at",
+      width: 150,
+      render: (value: string) => formatTime(value),
+    },
+  ];
+
   return (
     <Drawer
       visible={Boolean(runId)}
       title="执行详情"
-      width={620}
+      width={760}
       footer={null}
       unmountOnExit
       onCancel={onClose}
@@ -109,35 +204,167 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
             </span>
           </div>
 
-          <div className={styles.section__title}>执行事件</div>
-          {events.length === 0 ? (
-            <Empty description="暂无执行事件" />
-          ) : (
-            <div className={styles.timeline}>
-              {events.map((event) => (
-                <div className={styles.timeline__item} key={`${event.seq}-${event.stage}`}>
-                  <div className={styles.timeline__seq}>#{event.seq}</div>
-                  <div className={styles.timeline__body}>
-                    <div className={styles.timeline__head}>
-                      <Tag size="small" color={levelTagColor(event.level)}>
-                        {event.level}
-                      </Tag>
-                      <span className={styles.timeline__stage}>{event.stage}</span>
-                      <span className={styles.timeline__time}>{formatTime(event.created_at)}</span>
-                    </div>
-                    <div className={styles.timeline__msg}>{event.message}</div>
-                    {event.payload && Object.keys(event.payload).length > 0 && (
-                      <pre className={styles.timeline__payload}>
-                        {JSON.stringify(event.payload, null, 2)}
-                      </pre>
-                    )}
-                  </div>
+          <Tabs activeTab={tab} onChange={setTab} className={styles.traceTabs}>
+            <Tabs.TabPane key="events" title={`事件（${events.length}）`}>
+              {events.length === 0 ? (
+                <Empty description="暂无执行事件" />
+              ) : (
+                <div className={styles.timeline}>
+                  {events.map((event) => {
+                    const linkedAsset = event.payload?.asset_id;
+                    return (
+                      <div className={styles.timeline__item} key={`${event.seq}-${event.stage}`}>
+                        <div className={styles.timeline__seq}>#{event.seq}</div>
+                        <div className={styles.timeline__body}>
+                          <div className={styles.timeline__head}>
+                            <Tag size="small" color={levelTagColor(event.level)}>
+                              {event.level}
+                            </Tag>
+                            <span className={styles.timeline__stage}>{event.stage}</span>
+                            <span className={styles.timeline__time}>
+                              {formatTime(event.created_at)}
+                            </span>
+                          </div>
+                          <div className={styles.timeline__msg}>{event.message}</div>
+                          {typeof linkedAsset === "string" && (
+                            <Button
+                              size="mini"
+                              type="text"
+                              onClick={() => setAssetId(linkedAsset)}
+                            >
+                              查看失败快照
+                            </Button>
+                          )}
+                          {event.payload && Object.keys(event.payload).length > 0 && (
+                            <pre className={styles.timeline__payload}>
+                              {JSON.stringify(event.payload, null, 2)}
+                            </pre>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          )}
+              )}
+            </Tabs.TabPane>
+
+            <Tabs.TabPane key="keywords" title={`关键词（${keywords?.length ?? 0}）`}>
+              <Table
+                rowKey="id"
+                size="small"
+                columns={keywordColumns}
+                data={keywords ?? []}
+                pagination={false}
+                noDataElement={<Empty description="没有关键词进度" />}
+              />
+            </Tabs.TabPane>
+
+            <Tabs.TabPane key="raw" title={`原始行（${rawItems?.total ?? 0}）`}>
+              <div className={styles.rawToolbar}>
+                <Select
+                  size="small"
+                  style={{ width: 150 }}
+                  value={rawFilter}
+                  options={RAW_FILTER_OPTIONS.map((option) => ({ ...option }))}
+                  onChange={(value) => {
+                    setRawFilter(value as RawFilter);
+                    setRawPage(1);
+                  }}
+                />
+                <span className={styles.hint}>点行看完整解析 payload</span>
+              </div>
+              <Table
+                rowKey="id"
+                size="small"
+                loading={rawLoading}
+                columns={rawColumns}
+                data={rawItems?.list ?? []}
+                pagination={false}
+                onRow={(record: RawItem) => ({
+                  onClick: () => setRawDetailId(record.id),
+                })}
+                noDataElement={<Empty description="本轮没有原始行" />}
+              />
+              {(rawItems?.total ?? 0) > RAW_PAGE_SIZE && (
+                <div className={styles.rawPager}>
+                  <Pagination
+                    size="small"
+                    current={rawPage}
+                    pageSize={RAW_PAGE_SIZE}
+                    total={rawItems?.total ?? 0}
+                    onChange={(next) => setRawPage(next)}
+                  />
+                </div>
+              )}
+            </Tabs.TabPane>
+
+            <Tabs.TabPane key="filters" title="过滤统计">
+              {filterStats ? (
+                <>
+                  <div className={styles.runMeta}>
+                    <span>原始行：{filterStats.total}</span>
+                    <span>通过：{filterStats.passed}</span>
+                    <span>被挡：{filterStats.filtered}</span>
+                  </div>
+                  <Table
+                    rowKey="tag"
+                    size="small"
+                    columns={[
+                      { title: "规则（含版本）", dataIndex: "tag" },
+                      { title: "条数", dataIndex: "count", width: 120 },
+                    ]}
+                    data={filterStats.by_rule}
+                    pagination={false}
+                    noDataElement={<Empty description="本轮没有被过滤的行" />}
+                  />
+                </>
+              ) : (
+                <div className={styles.hint}>加载中…</div>
+              )}
+            </Tabs.TabPane>
+          </Tabs>
         </>
       )}
+
+      <Modal
+        visible={Boolean(rawDetailId)}
+        title="原始行详情"
+        footer={null}
+        style={{ width: 720 }}
+        onCancel={() => setRawDetailId(null)}
+      >
+        {rawDetailLoading && <div className={styles.hint}>加载中…</div>}
+        {!rawDetailLoading && rawDetail && (
+          <>
+            <div className={styles.runMeta}>
+              <span>来源：{rawDetail.source_url}</span>
+              <span>指纹：{rawDetail.fingerprint_algo}:{rawDetail.fingerprint.slice(0, 12)}…</span>
+              <span>过滤：{rawDetail.filtered_by ?? "通过"}</span>
+            </div>
+            <pre className={styles.jsonBlock}>{JSON.stringify(rawDetail.payload, null, 2)}</pre>
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        visible={Boolean(assetId)}
+        title="失败快照预览"
+        footer={null}
+        style={{ width: 720 }}
+        onCancel={() => setAssetId(null)}
+      >
+        {assetLoading && <div className={styles.hint}>加载中…</div>}
+        {!assetLoading && asset && (
+          <>
+            <div className={styles.runMeta}>
+              <span>类型：{asset.content_type}</span>
+              <span>大小：{asset.size_bytes} 字节</span>
+              <span>仅预览前 20KB</span>
+            </div>
+            <pre className={styles.jsonBlock}>{asset.preview ?? "无文本预览"}</pre>
+          </>
+        )}
+      </Modal>
     </Drawer>
   );
 }
