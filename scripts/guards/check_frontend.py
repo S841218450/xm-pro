@@ -13,6 +13,8 @@ from pathlib import Path
 from _common import LEVEL_ERROR, LEVEL_WARN, Violation, iter_files, parse_allows, read_text
 
 SET_TIMER_RE = re.compile(r"\b(setInterval|setTimeout)\s*\(")
+RAW_FETCH_RE = re.compile(r"(?<![\w.])fetch\s*\(|new\s+XMLHttpRequest\s*\(")
+REQUEST_ENTRY = Path("lib") / "request.ts"
 FIXED_INTERVAL_RE = re.compile(r"pollingInterval\s*:\s*\d{2,}")
 ALLOW_RE_HINT = "# guard: allow-{rule}"
 
@@ -26,6 +28,9 @@ def check_no_manual_timer(web_src: Path) -> list[Violation]:
     violations: list[Violation] = []
     for path in iter_files(web_src, {".ts", ".tsx"}):
         if ".test." in path.name or ".spec." in path.name:
+            continue
+        # lib/request.ts 的 setTimeout 是"请求超时"，不是自制轮询，规则不适用
+        if path.name == "request.ts" and path.parent.name == "lib":
             continue
         text = read_text(path)
         allows = parse_allows(text)
@@ -71,8 +76,35 @@ def check_no_fixed_polling(web_src: Path) -> list[Violation]:
     return violations
 
 
+def check_request_entry(web_src: Path) -> list[Violation]:
+    """FE-003：请求只经 lib/request.ts，业务代码不得直接 fetch/XHR。"""
+    violations: list[Violation] = []
+    for path in iter_files(web_src, {".ts", ".tsx"}):
+        if path.name in {"request.ts"} and path.parent.name == "lib":
+            continue  # 唯一允许的请求入口
+        if ".test." in path.name or ".spec." in path.name:
+            continue
+        text = read_text(path)
+        allows = parse_allows(text)
+        for i, line in enumerate(text.splitlines(), start=1):
+            if not RAW_FETCH_RE.search(line):
+                continue
+            if "FE-003" in allows.get(i, set()) or "FE-003" in allows.get(i - 1, set()):
+                continue
+            violations.append(
+                Violation(
+                    "FE-003",
+                    path,
+                    i,
+                    "直接调用 fetch/XHR；请求只经 @/lib/request（前端规范 §4）",
+                )
+            )
+    return violations
+
+
 def run(web_src: Path) -> tuple[list[Violation], list[str]]:
     violations: list[Violation] = []
     violations += check_no_manual_timer(web_src)
     violations += check_no_fixed_polling(web_src)
+    violations += check_request_entry(web_src)
     return violations, []

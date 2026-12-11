@@ -64,6 +64,7 @@ RULES: dict[str, str] = {
     "BASIC-002": "TS enum",
     "FE-001": "手写 setInterval/setTimeout 轮询",
     "FE-002": "轮询间隔写死数字",
+    "FE-003": "业务代码直接 fetch/XHR",
 }
 
 

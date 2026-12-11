@@ -439,6 +439,23 @@ class FrontendRulesTest(unittest.TestCase):
             )
             self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
 
+    def test_raw_fetch_blocked_outside_request_entry(self) -> None:
+        import check_frontend
+
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"features/a.ts": "const res = await fetch('/api/x');\n"})
+            found = check_frontend.check_request_entry(web)
+            self.assertEqual(rules_of(found), ["FE-003"])
+
+    def test_request_entry_itself_allowed(self) -> None:
+        import check_frontend
+
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"lib/request.ts": "const res = await fetch('/api/x');\n"})
+            self.assertEqual(check_frontend.check_request_entry(web), [])
+
     def test_guard_allow_comment_suppresses(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             web = Path(tmp) / "src"
