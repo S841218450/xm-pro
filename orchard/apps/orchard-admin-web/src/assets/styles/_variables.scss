@@ -1,40 +1,62 @@
-// 设计变量：颜色 / 间距 / 圆角 / 字号
-// 业务 SCSS 只引用变量；禁止覆盖 .arco-* 内部类名
-$color-primary: #00b42a;
-$color-primary-hover: #23c343;
-$color-text: #1d2129;
-$color-text-secondary: #4e5969;
-$color-border: #e5e6eb;
-$color-bg-page: #f5f7fa;
+// 设计变量：方案七「果实饱满」视觉语言（docs/设计/2026-12-13-采集工作台视觉方案-07-果实饱满.html）
+// 颜色 / 间距 / 圆角 / 阴影 / 字号统一走本文件；业务 SCSS 只引用变量；禁止覆盖 .arco-* 内部类名
 
+/* ---------- 主色：墨叶绿（深饱和墨调，替代凯利绿 #00B42A） ---------- */
+$color-primary: #176a43;
+$color-primary-hover: #1e7d50;
+$color-primary-active: #145a38;
+$color-primary-deep: #0c3b26;       // Hero 渐变起点（深墨绿）
+$color-primary-deep-2: #155c39;     // Hero 渐变中点
+$color-primary-ink: #0a2e1d;        // 渐变/侧边栏终点
+$color-primary-bright: #2e9e5f;     // 图表亮端
+$color-primary-soft: rgba(23, 106, 67, 0.12);   // 主色浅底（雾绿）
+
+/* ---------- 中性色：绿调墨 + 暖白画布 ---------- */
+$color-ink: #22302a;                // 主文字
+$color-ink-2: #68746c;              // 次级文字
+$color-ink-3: #9aa49d;              // 弱化文字
+$color-text: $color-ink;
+$color-text-secondary: $color-ink-2;
+$color-border: rgba(34, 48, 42, 0.08);          // 发丝线
+$color-border-soft: rgba(34, 48, 42, 0.08);     // 兼容旧名
+$color-bg-page: #f6f2ea;            // 暖白画布（果肉暖意）
+$color-bg-paper: #f6f2ea;           // 兼容旧名
+$color-bg-sunken: #f1ede3;          // 沉底（分段控件轨道/输入底）
+
+/* ---------- 语义色：暖色系（陶土红/琥珀），低温低饱和 ---------- */
+$color-red: #c0492e;
+$color-red-bg: rgba(192, 73, 46, 0.1);
+$color-clay: $color-red;
+$color-clay-bg: $color-red-bg;
+$color-amber: #b97a1e;
+$color-amber-bg: rgba(185, 122, 30, 0.12);
+$color-blue: #165dff;               // 旧变量保留兼容（新代码不再使用）
+$color-neutral-bg: #f0eee8;
+$color-neutral-text: #68746c;
+
+/* ---------- 侧边栏（深墨绿渐变） ---------- */
+$color-sider-text: #a3c4ad;
+$color-sider-muted: #5f8a6c;
+
+/* ---------- 间距 ---------- */
 $space-1: 4px;
 $space-2: 8px;
 $space-3: 12px;
 $space-4: 16px;
 $space-5: 24px;
 
-$radius-base: 6px;
-$radius-card: 12px;
-$radius-card-lg: 14px;
+/* ---------- 圆角：果实饱满三档 ---------- */
+$radius-base: 10px;                 // 组件（输入/小按钮）
+$radius-card: 16px;                 // 内容卡
+$radius-card-lg: 24px;              // 果卡（外层容器）
+$radius-pill: 999px;
 
-// 卡片层次：柔边 + 双层浮影（贴合暖纸底，避免方正硬边）
-$color-border-soft: #e9ede8;
-$shadow-card: 0 1px 2px rgba(12, 59, 30, 0.04), 0 6px 20px -8px rgba(12, 59, 30, 0.08);
-$shadow-card-hover: 0 2px 4px rgba(12, 59, 30, 0.05), 0 10px 28px -8px rgba(12, 59, 30, 0.14);
+/* ---------- 阴影：素白板材 B 版（双层柔影，无内光无色晕） ---------- */
+$shadow-card: 0 1px 2px rgba(28, 42, 33, 0.05), 0 18px 44px -18px rgba(28, 42, 33, 0.13);
+$shadow-card-hover: 0 2px 4px rgba(28, 42, 33, 0.06), 0 22px 52px -18px rgba(28, 42, 33, 0.17);
+$shadow-pill-btn: 0 6px 16px -6px rgba(23, 106, 67, 0.55);
 
+/* ---------- 字号 ---------- */
 $font-size-base: 14px;
 $font-size-title: 16px;
 $font-size-sm: 12px;
-
-// 五大类 UI 设计稿（docs/设计/2026-12-03-五大类菜单UI设计稿.html）补充变量
-$color-primary-deep: #0c3b1e;        // 侧边栏深林绿（渐变起点 2）
-$color-primary-deep-2: #123f22;      // 侧边栏深林绿（渐变起点 1）
-$color-primary-ink: #062b14;         // 侧边栏渐变终点
-$color-primary-soft: #e8ffea;        // 主色浅底
-$color-amber: #f7ba1e;
-$color-amber-bg: #fff7e8;
-$color-red: #f53f3f;
-$color-blue: #165dff;
-$color-bg-paper: #f6f7f2;            // 内容区暖纸底
-$color-sider-text: #a8c9b2;          // 侧边栏菜单文字
-$color-sider-muted: #5f8a6c;         // 侧边栏分组标题

@@ -2,11 +2,12 @@ import type { EChartsOption } from "echarts";
 
 import type { HitRatePoint, SourceToday, TrendPoint } from "./mock";
 
-const GREEN = "#00b42a";
-const DEEP = "#0c3b1e";
-const RED = "#f53f3f";
-const LINE = "#e5e8e0";
-const MUTED = "#86909c";
+const GREEN = "#176a43"; // 墨叶绿主序列
+const RAW_LINE = "#c6cfc7"; // 原始候选（虚线弱化）
+const RED = "#c0492e"; // 陶土红（异常语义）
+const LINE = "#ecebe3";
+const MUTED = "#9aa49d";
+const TEXT_2 = "#68746c";
 
 /** 近 7 日采集量趋势：清洗入库量（实线+渐变面）与原始采集量（虚线）。 */
 export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
@@ -52,8 +53,8 @@ export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: "rgba(0,180,42,.16)" },
-              { offset: 1, color: "rgba(0,180,42,0)" },
+              { offset: 0, color: "rgba(23,106,67,.16)" },
+              { offset: 1, color: "rgba(23,106,67,0)" },
             ],
           },
         },
@@ -64,7 +65,7 @@ export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
         data: data.map((d) => d.raw),
         smooth: true,
         symbol: "none",
-        lineStyle: { color: DEEP, width: 2, type: "dashed" },
+        lineStyle: { color: RAW_LINE, width: 1.8, type: "dashed" },
       },
     ],
   };
@@ -107,7 +108,7 @@ export function buildHitRateOption(data: HitRatePoint[]): EChartsOption {
           lineStyle: { color: RED, type: "dashed" },
           label: {
             formatter: "阈值 80%",
-            color: "#c22b2b",
+            color: RED,
             fontSize: 10,
             position: "insideEndTop",
           },
@@ -139,12 +140,12 @@ export function buildSourceBarOption(data: SourceToday[]): EChartsOption {
         data: data.map((d) => ({
           value: d.count,
           itemStyle: {
-            color: d.count === 0 ? "#c9cdd4" : GREEN,
-            borderRadius: 4,
+            color: d.count === 0 ? "#d8d9d3" : GREEN,
+            borderRadius: 6,
           },
-          label: { show: true, position: "right", color: MUTED, fontSize: 10 },
+          label: { show: true, position: "right", color: TEXT_2, fontSize: 10 },
         })),
-        barWidth: 10,
+        barWidth: 12,
       },
     ],
   };
