@@ -4,15 +4,10 @@ import { Plus, Zap } from "lucide-react";
 import { useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
-import block from "@/features/workbench/page-blocks.module.scss";
+import { PanelCard, StatusPill } from "@/components/ui";
 
 import { collectSources, type CollectSource } from "./mock";
 import styles from "./collect.module.scss";
-
-const QUEUE_CHIP: Record<CollectSource["queue"], string> = {
-  info: block.chipBlue ?? "",
-  browser: block.chipAmber ?? "",
-};
 
 /** 采集器管理：站点/数据源配置的单一事实源（准备阶段）。mock 数据。 */
 export function SourcesPage() {
@@ -52,9 +47,9 @@ export function SourcesPage() {
     {
       title: "队列",
       dataIndex: "queue",
-      width: 80,
+      width: 90,
       render: (v: CollectSource["queue"]) => (
-        <span className={`${block.chip} ${QUEUE_CHIP[v]}`}>{v}</span>
+        <StatusPill tone={v === "browser" ? "warning" : "info"}>{v}</StatusPill>
       ),
     },
     {
@@ -62,20 +57,16 @@ export function SourcesPage() {
       dataIndex: "lastProbe",
       width: 150,
       render: (v: string, r: CollectSource) => (
-        <span
-          className={`${block.chip} ${r.probeOk ? block.chipGreen : block.chipRed}`}
-        >
+        <StatusPill tone={r.probeOk ? "success" : "danger"} dot>
           {v}
-        </span>
+        </StatusPill>
       ),
     },
     {
       title: "配置版本",
       dataIndex: "configVersion",
       width: 100,
-      render: (v: string) => (
-        <span className={`${block.chip} ${block.chipGray}`}>{v}</span>
-      ),
+      render: (v: string) => <StatusPill tone="neutral">{v}</StatusPill>,
     },
     {
       title: "启用",
@@ -97,6 +88,7 @@ export function SourcesPage() {
           <Button
             size="mini"
             type="primary"
+            shape="round"
             disabled={r.manualOnly}
             onClick={() => setEditing(r)}
           >
@@ -109,12 +101,13 @@ export function SourcesPage() {
 
   return (
     <div className={styles.page}>
-      <Table
-        rowKey="id"
-        size="small"
-        columns={columns}
-        data={sources}
-        pagination={false}
+      <PanelCard flush>
+        <Table
+          rowKey="id"
+          size="small"
+          columns={columns}
+          data={sources}
+          pagination={false}
         expandedRowRender={(r) =>
           r.manualOnly ? (
             <div className={styles.sourceParams}>
@@ -133,7 +126,8 @@ export function SourcesPage() {
             </div>
           )
         }
-      />
+        />
+      </PanelCard>
 
       <Drawer width={480} title={`采集参数 · ${editing?.name ?? ""}`} visible={!!editing} onCancel={() => setEditing(null)}>
         {editing && (
@@ -169,11 +163,11 @@ export function SourcesPage() {
             )}
             <div className={styles.versionList}>
               <div className={styles.versionRow}>
-                <span className={`${block.chip} ${block.chipGray}`}>{editing.configVersion}</span>
+                <StatusPill tone="neutral">{editing.configVersion}</StatusPill>
                 <span>当前生效 · 窗口 {editing.window}</span>
               </div>
               <div className={styles.versionRow}>
-                <span className={`${block.chip} ${block.chipGray}`}>源配置 V{Math.max(1, parseInt(editing.configVersion.slice(-1), 10) - 1)}</span>
+                <StatusPill tone="neutral">源配置 V{Math.max(1, parseInt(editing.configVersion.slice(-1), 10) - 1)}</StatusPill>
                 <span>旧版本（只读）</span>
                 <Button size="mini" className={styles.versionActive} onClick={saveConfig}>
                   回滚到此版
@@ -183,6 +177,7 @@ export function SourcesPage() {
             <Button
               type="primary"
               size="small"
+              shape="round"
               icon={<Plus size={13} />}
               style={{ marginTop: 16 }}
               onClick={saveConfig}

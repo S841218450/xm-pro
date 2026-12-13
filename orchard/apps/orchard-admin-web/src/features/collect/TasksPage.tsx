@@ -1,10 +1,10 @@
-import { Button, Drawer, Select, Table, Tabs, Timeline, Card } from "@arco-design/web-react";
+import { Button, Drawer, Select, Table, Tabs, Timeline } from "@arco-design/web-react";
 import type { TableProps } from "@arco-design/web-react";
 import { Play, RefreshCw, RotateCcw, Camera } from "lucide-react";
 import { useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
-import block from "@/features/workbench/page-blocks.module.scss";
+import { PanelCard, StatusPill, type PillTone } from "@/components/ui";
 
 import { FunnelCard } from "./components/FunnelCard";
 import {
@@ -18,18 +18,18 @@ import {
 } from "./mock";
 import styles from "./collect.module.scss";
 
-const TASK_CHIP: Record<TaskStatus, string> = {
-  成功: block.chipGreen ?? "",
-  失败: block.chipRed ?? "",
-  运行: block.chipBlue ?? "",
-  排队: block.chipGray ?? "",
-  冷却跳过: block.chipGray ?? "",
+const TASK_TONE: Record<TaskStatus, PillTone> = {
+  成功: "success",
+  失败: "danger",
+  运行: "info",
+  排队: "neutral",
+  冷却跳过: "warning",
 };
 
-const TYPE_CHIP: Record<CollectRecord["type"], string> = {
-  价格: block.chipAmber ?? "",
-  政策: block.chipBlue ?? "",
-  资讯: block.chipGreen ?? "",
+const RECORD_TONE: Record<CollectRecord["type"], PillTone> = {
+  价格: "warning",
+  政策: "primary",
+  资讯: "success",
 };
 
 /* ---------- 任务页签 ---------- */
@@ -64,7 +64,7 @@ function TaskList() {
       render: (v: string, r: CollectTask) => (
         <div>
           <div style={{ fontWeight: 500 }}>{v}</div>
-          <div style={{ fontSize: 11, color: "#86909c" }}>{r.worker}</div>
+          <div style={{ fontSize: 11, color: "#9aa49d" }}>{r.worker}</div>
         </div>
       ),
     },
@@ -73,18 +73,18 @@ function TaskList() {
       dataIndex: "trigger",
       width: 70,
       render: (v: CollectTask["trigger"]) => (
-        <span className={`${block.chip} ${v === "手动" ? block.chipBlue : block.chipGray}`}>{v}</span>
+        <StatusPill tone={v === "手动" ? "primary" : "neutral"}>{v}</StatusPill>
       ),
     },
     {
       title: "状态",
       dataIndex: "status",
-      width: 90,
+      width: 100,
       render: (v: TaskStatus, r: CollectTask) => (
-        <span className={`${block.chip} ${TASK_CHIP[v]}`}>
+        <StatusPill tone={TASK_TONE[v]} dot>
           {v}
           {r.retries > 0 && ` ·${r.retries}`}
-        </span>
+        </StatusPill>
       ),
     },
     {
@@ -141,7 +141,7 @@ function TaskList() {
             .filter((s) => s.enabled && !s.manualOnly)
             .map((s) => ({ label: s.name, value: s.id }))}
         />
-        <Button type="primary" size="small" icon={<Play size={13} />} onClick={confirmTrigger}>
+        <Button type="primary" size="small" shape="round" icon={<Play size={13} />} onClick={confirmTrigger}>
           手动触发
         </Button>
       </div>
@@ -161,12 +161,12 @@ function TaskList() {
               <div className={styles.statChips}>
                 {detail.stats ? (
                   <>
-                    <span className={`${block.chip} ${block.chipGreen}`}>新增 {detail.stats.added}</span>
-                    <span className={`${block.chip} ${block.chipBlue}`}>内容更新 {detail.stats.updated}</span>
-                    <span className={`${block.chip} ${block.chipGray}`}>未变化跳过 {detail.stats.skipped}</span>
+                    <StatusPill tone="success" dot>新增 {detail.stats.added}</StatusPill>
+                    <StatusPill tone="info">内容更新 {detail.stats.updated}</StatusPill>
+                    <StatusPill tone="neutral">未变化跳过 {detail.stats.skipped}</StatusPill>
                   </>
                 ) : (
-                  <span className={`${block.chip} ${block.chipGray}`}>任务未产出统计</span>
+                  <StatusPill tone="neutral">任务未产出统计</StatusPill>
                 )}
               </div>
             </div>
@@ -181,7 +181,7 @@ function TaskList() {
                     dotColor={i === detailData.timeline.length - 1 ? "green" : "gray"}
                   >
                     <b style={{ fontSize: 12 }}>{e.event}</b>
-                    <div style={{ fontSize: 11.5, color: "#86909c" }}>{e.detail}</div>
+                    <div style={{ fontSize: 11.5, color: "#9aa49d" }}>{e.detail}</div>
                   </Timeline.Item>
                 ))}
               </Timeline>
@@ -190,11 +190,13 @@ function TaskList() {
             <div className={styles.detailSection}>
               <h4>风控事件</h4>
               {detailData.riskEvents.length === 0 ? (
-                <span className={`${block.chip} ${block.chipGreen}`}>本轮无风控事件</span>
+                <StatusPill tone="success" dot>本轮无风控事件</StatusPill>
               ) : (
                 detailData.riskEvents.map((e, i) => (
                   <div key={i} className={styles.alertRow}>
-                    <span className={`${block.chip} ${block.chipAmber}`}>{e.type}</span>
+                    <span className={styles.alertLevel}>
+                      <StatusPill tone="warning">{e.type}</StatusPill>
+                    </span>
                     <div className={styles.alertMain}>
                       <div className={styles.alertDetail}>{e.detail}</div>
                     </div>
@@ -241,9 +243,7 @@ function RecordList() {
       title: "类型",
       dataIndex: "type",
       width: 70,
-      render: (v: CollectRecord["type"]) => (
-        <span className={`${block.chip} ${TYPE_CHIP[v]}`}>{v}</span>
-      ),
+      render: (v: CollectRecord["type"]) => <StatusPill tone={RECORD_TONE[v]}>{v}</StatusPill>,
     },
     { title: "字段摘要", dataIndex: "summary", width: 260, ellipsis: true },
     {
@@ -272,8 +272,8 @@ function RecordList() {
       width: 190,
       render: (_: unknown, r: CollectRecord) => (
         <span className={styles.versionGroup}>
-          <span className={`${block.chip} ${block.chipGray}`}>{r.configVersion}</span>
-          <span className={`${block.chip} ${block.chipGray}`}>{r.ruleVersion}</span>
+          <StatusPill tone="neutral">{r.configVersion}</StatusPill>
+          <StatusPill tone="neutral">{r.ruleVersion}</StatusPill>
         </span>
       ),
     },
@@ -296,7 +296,7 @@ function RecordList() {
 export function TasksPage() {
   return (
     <div className={styles.page}>
-      <Card>
+      <PanelCard flush>
         <Tabs defaultActiveTab="tasks">
           <Tabs.TabPane title="任务" key="tasks">
             <TaskList />
@@ -305,7 +305,7 @@ export function TasksPage() {
             <RecordList />
           </Tabs.TabPane>
         </Tabs>
-      </Card>
+      </PanelCard>
     </div>
   );
 }
