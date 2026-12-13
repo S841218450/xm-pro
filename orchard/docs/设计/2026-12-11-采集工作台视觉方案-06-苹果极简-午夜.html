@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方案六 · 苹果极简（午夜） · 采集工作台视觉方案</title>
+<!-- 设计稿（纯静态）：内容锁定 docs/决策/2026-12-11-采集模块重构-管理台四页与全程可追溯.md 同源 mock 数据；
+     选型说明见 orchard/docs/决策/2026-12-11-管理台视觉风格改版-采集工作台四方案设计稿.md -->
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+svg.ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.frame{display:flex;height:100vh;min-width:1320px}
+
+/* ---- 侧边导航 ---- */
+.sider{width:240px;flex:none;background:var(--sider-bg);border-right:1px solid var(--sider-border);display:flex;flex-direction:column;color:var(--sider-text)}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 18px 14px;border-bottom:1px solid var(--sider-border)}
+.brand-logo{width:34px;height:34px;border-radius:10px;background:var(--brand-bg);display:flex;align-items:center;justify-content:center;color:var(--brand-fg);flex:none}
+.brand-logo svg.ic{width:17px;height:17px}
+.brand-name{font-size:14px;font-weight:600;color:var(--brand-text);letter-spacing:.02em}
+.brand-sub{font-size:9.5px;color:var(--brand-sub);letter-spacing:.16em;margin-top:1px}
+.menu{flex:1;overflow-y:auto;padding:8px 10px 16px}
+.mi{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);font-size:13px;cursor:default;position:relative}
+.mi svg.ic{opacity:.85}
+.mi.sub{padding-left:34px;font-size:12.5px}
+.mi.active{background:var(--sider-active-bg);color:var(--sider-active-text);font-weight:600}
+.mi.active::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 2px 2px 0;background:var(--sider-bar)}
+.gt{display:flex;align-items:center;gap:9px;padding:10px 10px 5px;color:var(--sider-group);font-size:12px;font-weight:600;margin-top:8px}
+.gt .chev{margin-left:auto;width:11px;height:11px;opacity:.6}
+.gt.open .chev.open{transform:rotate(90deg)}
+.sider-foot{border-top:1px solid var(--sider-border);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.avatar,.uavatar{border-radius:50%;background:var(--avatar-bg);color:var(--avatar-fg);display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.avatar{width:30px;height:30px;font-size:13px}
+.uavatar{width:24px;height:24px;font-size:11px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:12.5px;color:var(--brand-text);font-weight:600}
+.who small{font-size:10.5px;color:var(--sider-group)}
+
+/* ---- 顶栏 / 标签 ---- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--hairline);background:var(--topbar-bg)}
+.icon-btn{width:30px;height:30px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.badge-dot{position:relative}
+.badge-dot::after{content:"";position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--err);border:1.5px solid var(--topbar-bg)}
+.crumb{font-size:13px;color:var(--text-3);margin-right:auto}
+.crumb b{color:var(--text);font-weight:600}
+.search{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid var(--hairline);background:var(--search-bg);color:var(--text-3);font-size:12px;min-width:230px}
+.search kbd{margin-left:auto;font-family:inherit;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:1px 6px;color:var(--text-3);background:var(--kbd-bg)}
+.user-chip{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-2)}
+.tabs{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--hairline);background:var(--topbar-bg)}
+.tab{padding:9px 14px 10px;font-size:12.5px;color:var(--text-3);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:8px}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tab-x{display:flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:3px;color:var(--text-3)}
+.tab-x svg.ic{width:9px;height:9px}
+
+/* ---- 内容区 ---- */
+.content{flex:1;overflow:auto;padding:20px 24px 28px}
+.page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.page-head h1{font-size:19px;font-weight:var(--h1-weight,650);font-family:var(--font-display,var(--font-body));letter-spacing:var(--h1-ls,0)}
+.page-head .meta{font-size:12px;color:var(--text-3)}
+.ph-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.health-pill{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--text-2);border:1px solid var(--panel-border);background:var(--panel);border-radius:999px;padding:5px 12px}
+.health-pill i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+.wb{display:grid;grid-template-columns:1fr 336px;gap:var(--gap,16px);align-items:start}
+.wb-main{display:flex;flex-direction:column;gap:var(--gap,16px);min-width:0}
+.row2{display:grid;grid-template-columns:1.22fr 1fr;gap:var(--gap,16px)}
+.wb-rail{display:flex;flex-direction:column;gap:var(--gap,16px)}
+
+/* ---- KPI ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--kpi-bg,var(--panel));border:1px solid var(--panel-border);border-radius:var(--radius);box-shadow:var(--panel-shadow);overflow:hidden}
+.kpi{padding:var(--kpi-pad,16px) 18px;position:relative}
+.kpi+.kpi{border-left:1px solid var(--kpi-divider,var(--panel-border))}
+.kpi-label{font-size:11px;color:var(--text-3);letter-spacing:.04em}
+.kpi-value{font-size:var(--kpi-size,26px);font-weight:var(--kpi-weight,650);margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--text)}
+.kpi-value small{font-size:12px;font-weight:500;color:var(--text-2);margin-left:3px}
+.kpi-trend{margin-top:6px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.kpi-trend svg.ic{width:11px;height:11px}
+.trend-up{color:var(--up);font-weight:600;display:inline-flex;align-items:center;gap:2px}
+.trend-down{color:var(--down);font-weight:600;display:inline-flex;align-items:center;gap:2px}
+.kpi-sub{font-size:11px;color:var(--text-3)}
+
+/* ---- 卡片 ---- */
+.card{background:var(--panel);border:1px solid var(--panel-border);border-radius:var(--radius);box-shadow:var(--panel-shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:8px;padding:14px 16px 0}
+.card-head h3{font-size:13.5px;font-weight:600;font-family:var(--font-display,var(--font-body))}
+.card-head .sub{margin-left:auto;font-size:11px;color:var(--text-3)}
+.card-head .sub.err-text{color:var(--err);font-weight:600}
+.card-head .link{margin-left:auto;font-size:12px;color:var(--primary)}
+.hicon{width:22px;height:22px;border-radius:6px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}
+.hicon svg.ic{width:13px;height:13px}
+.card-body{padding:12px 16px 16px}
+.card-body.table-pad{padding:6px 8px 8px}
+
+/* ---- 状态徽标 ---- */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1.5px 8px;border-radius:var(--chip-radius,999px);font-size:11px;font-weight:600;line-height:1.7;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.err{background:var(--err-soft);color:var(--err)}
+.chip.info{background:var(--info-soft);color:var(--info)}
+.chip.muted{background:var(--muted-soft);color:var(--text-2)}
+
+/* ---- 告警 ---- */
+.alert-hero{border:1px solid var(--err-border);background:var(--err-soft-bg);border-radius:var(--radius-sm);padding:12px 14px;position:relative;overflow:hidden}
+.alert-hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--err)}
+.ah-top{display:flex;align-items:center;gap:8px}
+.ah-title{font-size:13px;font-weight:600}
+.ah-time{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.ah-desc{font-size:12px;color:var(--text-2);margin-top:6px}
+.ah-ops{margin-top:10px;display:flex;gap:8px}
+.tl{margin-top:12px}
+.tl-row{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--hairline);font-size:12px}
+.tl-row:first-child{border-top:none}
+.tl-time{color:var(--text-3);font-variant-numeric:tabular-nums;flex:none;font-size:11.5px;padding-top:1px}
+.tl-text b{font-weight:600}
+.tl-text small{color:var(--text-3)}
+
+/* ---- 按钮 ---- */
+.btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid var(--hairline);background:var(--panel);color:var(--text-2);font-size:12px;font-weight:500;cursor:default}
+.btn svg.ic{width:12px;height:12px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{background:var(--err);border-color:var(--err);color:#fff}
+.btn.danger-soft{background:var(--err-soft);border-color:transparent;color:var(--err)}
+.btn.mini{height:22px;padding:0 8px;font-size:11px}
+
+/* ---- 表格 ---- */
+table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+.dt th{text-align:left;font-weight:500;color:var(--text-3);font-size:11.5px;padding:9px 10px;border-bottom:1px solid var(--panel-border);letter-spacing:.04em;white-space:nowrap}
+.dt td{padding:9.5px 10px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+.dt tr:last-child td{border-bottom:none}
+.dt .num{text-align:right;font-variant-numeric:tabular-nums}
+.dt .mono{font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--text-2)}
+.dt .ops{text-align:right}
+.dt .ops .btn{opacity:.92}
+
+/* ---- 漏斗 ---- */
+.fn-scope{font-size:11px;color:var(--text-3);margin-bottom:2px}
+.fn-bar{height:36px;border-radius:var(--radius-sm);background:var(--fn1);color:var(--fn-text);margin-top:9px;display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600}
+.fn-bar b{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.fn-bar.l2{background:var(--fn2)}
+.fn-bar.l3{background:var(--fn3)}
+.fn-drop{font-size:11px;color:var(--text-3);margin:6px 0 0 2px}
+.fn-drop b{color:var(--text-2);font-weight:600}
+.fn-note{margin-top:12px;padding-top:11px;border-top:1px dashed var(--hairline);font-size:11.5px;color:var(--text-2);display:flex;justify-content:space-between}
+.fn-note b{font-variant-numeric:tabular-nums}
+.select-chip{margin-left:auto;font-size:11px;color:var(--text-2);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:2.5px 9px;background:var(--search-bg)}
+
+/* ---- 命中率 / 产量 / 采集器 ---- */
+.rate-tip{margin-top:9px;font-size:11.5px;color:var(--warn);background:var(--warn-soft);border-radius:var(--radius-sm);padding:7px 10px}
+.hb{display:grid;grid-template-columns:50px 1fr 34px;align-items:center;gap:8px;padding:5.5px 0;font-size:12px}
+.hb-name{color:var(--text-2)}
+.hb-track{height:8px;border-radius:4px;background:var(--track-bg);overflow:hidden}
+.hb-fill{height:100%;border-radius:4px;background:var(--primary)}
+.hb-fill.hb-zero{background:var(--text-3);opacity:.6}
+.hb-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.wk{display:flex;align-items:center;gap:9px;padding:9.5px 0;border-top:1px dashed var(--hairline);font-size:12.5px;cursor:default}
+.wk:first-of-type{border-top:none;padding-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.dot.err{background:var(--err);box-shadow:0 0 0 3px var(--err-soft)}
+.dot.off{background:var(--text-3);box-shadow:0 0 0 3px var(--muted-soft)}
+.wk .name{font-weight:500}
+.wk .meta{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* ---- 图表 ---- */
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text-3);margin-bottom:4px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.legend-right{margin-left:auto}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{font-family:var(--font-body);font-size:10px;fill:var(--text-3)}
+.gridline{stroke:var(--chart-grid);stroke-width:1}
+.ser1{fill:none;stroke:var(--ser1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ser2{fill:none;stroke:var(--ser2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.area1{fill:var(--ser1-soft)}
+.area2{fill:var(--ser2-soft)}
+.thresh{stroke:var(--warn);stroke-width:1;stroke-dasharray:4 4}
+.pt{fill:var(--panel);stroke:var(--ser1);stroke-width:2}
+.pt-alert{fill:var(--err);stroke:var(--panel);stroke-width:2}
+
+.design-badge{position:fixed;right:14px;bottom:12px;font-size:10px;letter-spacing:.08em;color:var(--text-2);background:var(--panel);border:1px solid var(--panel-border);border-radius:999px;padding:5px 14px;box-shadow:var(--panel-shadow);z-index:9;opacity:.92}
+
+/* ==== 06-苹果极简-午夜 ==== */
+
+:root{
+--font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+--bg:#161617;--topbar-bg:rgba(28,28,30,.78);
+--sider-bg:rgba(24,24,26,.80);--sider-border:rgba(255,255,255,.08);--sider-text:#98989d;--sider-group:#6e6e73;
+--sider-active-bg:rgba(255,255,255,.09);--sider-active-text:#f5f5f7;--sider-bar:transparent;
+--brand-bg:linear-gradient(150deg,#3a3a3c,#242426);--brand-fg:#f5f5f7;--brand-text:#f5f5f7;--brand-sub:#6e6e73;
+--avatar-bg:#2c2c2e;--avatar-fg:#d1d1d6;
+--panel:#232325;--panel-border:rgba(255,255,255,.07);
+--panel-shadow:0 2px 8px rgba(0,0,0,.35),0 22px 48px -24px rgba(0,0,0,.55);
+--radius:16px;--radius-sm:10px;
+--text:#f5f5f7;--text-2:#a1a1a6;--text-3:#7c7c81;
+--hairline:rgba(255,255,255,.08);--kpi-divider:rgba(255,255,255,.08);
+--primary:#0a84ff;--primary-soft:rgba(10,132,255,.16);--on-primary:#fff;
+--ok:#30d158;--ok-soft:rgba(48,209,88,.16);--warn:#ff9f0a;--warn-soft:rgba(255,159,10,.18);
+--err:#ff453a;--err-soft:rgba(255,69,58,.18);--err-border:rgba(255,69,58,.35);--err-soft-bg:rgba(255,69,58,.10);
+--info:#0a84ff;--info-soft:rgba(10,132,255,.16);--muted-soft:rgba(255,255,255,.08);
+--up:#30d158;--down:#ff453a;
+--search-bg:rgba(255,255,255,.06);--kbd-bg:rgba(255,255,255,.07);
+--chart-grid:rgba(255,255,255,.07);--ser1:#0a84ff;--ser2:#98989d;
+--ser1-soft:rgba(10,132,255,.12);--ser2-soft:rgba(255,255,255,.05);
+--track-bg:rgba(255,255,255,.08);--fn1:#0a84ff;--fn2:rgba(10,132,255,.55);--fn3:rgba(10,132,255,.24);--fn-text:#fff;
+--kpi-size:30px;--kpi-pad:18px;--gap:20px;--chip-radius:999px;
+--h1-weight:600;--h1-ls:-.02em;
+}
+/* Apple 午夜：同一语言的深色版，蓝为唯一强调，其余近单色 */
+.topbar,.tabs{backdrop-filter:blur(20px) saturate(180%)}
+.sider{backdrop-filter:blur(28px) saturate(180%)}
+.page-head h1{font-size:24px}
+.page-head .meta{font-size:13px}
+.kpi-value{letter-spacing:-.02em}
+.kpi-label{font-size:11.5px;letter-spacing:.01em;text-transform:none}
+.card-head h3{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.mi.active::before{display:none}
+.mi{border-radius:8px}
+.btn{border-radius:980px;border-color:rgba(255,255,255,.10);padding:0 14px;background:rgba(255,255,255,.07)}
+.btn.primary{background:#0a84ff}
+.btn.danger{background:rgba(255,69,58,.20);border-color:transparent;color:var(--err)}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border-radius:9px;padding:2px;margin-left:auto}
+.seg-i{padding:3px 12px;border-radius:7px;font-size:11.5px;color:#a1a1a6;line-height:1.6}
+.seg-i.active{background:#48484a;color:#f5f5f7;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.fn-bar{border-radius:10px}
+.fn-note b{color:var(--text)}
+.health-pill{border-radius:980px;border-color:rgba(255,255,255,.07)}
+.hb-fill{border-radius:99px}
+.hb-track{border-radius:99px}
+.chip{font-weight:500;letter-spacing:.01em}
+.dt th{font-size:11px;letter-spacing:.02em}
+.alert-hero{border-radius:14px}
+.rate-tip{border-radius:10px;font-weight:500}
+.select-chip{display:none}
+
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-15 5-15 15 0 0 9 1 14-5 3.5-4.2 1-10 1-10Z"/><path d="M5 19C9 14 13 10 19 6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18.5 6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5"/><path d="M7 7.2h.01M7 16.7h.01"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m4 6 1.5 1.5L8 4.5M4 12l1.5 1.5L8 10.5M4 18l1.5 1.5L8 16.5"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5h.01"/><circle cx="9" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m7.5 14 3.5-4 3 3 4.5-6"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.5 4-5 7-5s6 1.5 7 5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="10" r="2.5"/><path d="M16 14.6c2.2.3 3.9 1.6 4.5 4.4"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 20v-7"/><path d="M12 13c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6Z"/><path d="M12 13c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z"/></symbol>
+<symbol id="i-trend-up" viewBox="0 0 24 24"><path d="m3.5 16.5 5-5 3.5 3.5 8-8"/><path d="M15 7h5v5"/></symbol>
+<symbol id="i-trend-down" viewBox="0 0 24 24"><path d="m3.5 7.5 5 5 3.5-3.5 8 8"/><path d="M15 17h5v-5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6V3.5Z"/><path d="M14 3.5V8h4"/><path d="M9 12h6M9 16h6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4L21 3Z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 7.8 7 9.5 4-1.7 7-5 7-9.5V6l-7-3Z"/><path d="m9.5 11.5 2 2 3.5-4"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16V8Z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0-5-5m5 5 5-5"/></symbol>
+</defs></svg>
+<div class="frame">
+  <!-- 侧边导航 -->
+  <aside class="sider">
+    <div class="brand">
+      <div class="brand-logo"><svg class="ic"><use href="#i-leaf"/></svg></div>
+      <div>
+        <div class="brand-name">果园管理后台</div>
+        <div class="brand-sub">ORCHARD CONSOLE</div>
+      </div>
+    </div>
+    <nav class="menu">
+      <div class="mi"><svg class="ic"><use href="#i-grid"/></svg>工作台</div>
+      <div class="gt"><svg class="ic"><use href="#i-sprout"/></svg>生产经营<svg class="ic chev"><use href="#i-chev"/></svg></div>
+      <div class="mi sub"><svg class="ic"><use href="#i-sprout"/></svg>果园管理</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-db"/></svg>地块管理</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-leaf"/></svg>品种管理</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-list"/></svg>农事排产</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-box"/></svg>收获记录</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-chart"/></svg>销售台账</div>
+      <div class="gt"><svg class="ic"><use href="#i-chart"/></svg>市场洞察<svg class="ic chev"><use href="#i-chev"/></svg></div>
+      <div class="mi sub"><svg class="ic"><use href="#i-trend-up"/></svg>价格趋势</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-doc"/></svg>政策资讯</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-radar"/></svg>采集计划</div>
+      <div class="gt open"><svg class="ic"><use href="#i-radar"/></svg>采集管理<svg class="ic chev open"><use href="#i-chev"/></svg></div>
+      <div class="mi sub active"><svg class="ic"><use href="#i-radar"/></svg>采集工作台</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-server"/></svg>采集器管理</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-filter"/></svg>过滤规则</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-list"/></svg>任务与记录</div>
+      <div class="gt"><svg class="ic"><use href="#i-bot"/></svg>AI 助手<svg class="ic chev"><use href="#i-chev"/></svg></div>
+      <div class="gt"><svg class="ic"><use href="#i-grid"/></svg>数据展示<svg class="ic chev"><use href="#i-chev"/></svg></div>
+      <div class="mi sub"><svg class="ic"><use href="#i-grid"/></svg>生产看板</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-trend-down"/></svg>行情看板</div>
+      <div class="gt"><svg class="ic"><use href="#i-db"/></svg>系统管理<svg class="ic chev"><use href="#i-chev"/></svg></div>
+      <div class="mi sub"><svg class="ic"><use href="#i-users"/></svg>账号与角色</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-db"/></svg>系统参数</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-bot"/></svg>AI 配置</div>
+      <div class="mi sub"><svg class="ic"><use href="#i-send"/></svg>推送中心</div>
+    </nav>
+    <div class="sider-foot">
+      <div class="avatar">果</div>
+      <div class="who"><b>果园管理员</b><small>管理员 · 全部权限</small></div>
+      <div class="icon-btn"><svg class="ic"><use href="#i-x"/></svg></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="icon-btn"><svg class="ic"><use href="#i-panel"/></svg></div>
+      <div class="crumb">采集管理 / <b>采集工作台</b></div>
+      <div class="search"><svg class="ic"><use href="#i-search"/></svg>搜索地块 / 品种 / 任务…<kbd>Ctrl K</kbd></div>
+      <div class="icon-btn badge-dot"><svg class="ic"><use href="#i-bell"/></svg></div>
+      <div class="user-chip"><span class="uavatar">果</span>果园管理员</div>
+    </header>
+    <!-- 页面标签 -->
+    <nav class="tabs">
+      <div class="tab">工作台</div>
+      <div class="tab active">采集工作台<span class="tab-x"><svg class="ic"><use href="#i-x"/></svg></span></div>
+    </nav>
+
+    <!-- 内容区 -->
+    <main class="content">
+      <div class="page-head">
+        <h1>采集工作台</h1>
+        <span class="meta">数据更新至 12-05 08:31 · 演示数据</span>
+        <span class="ph-right">
+          <span class="health-pill"><i></i>队列健康 · info 0 积压 / browser 0 积压</span>
+        </span>
+      </div>
+
+      <div class="wb">
+        <!-- 左主区 -->
+        <div class="wb-main">
+          <section class="kpis">
+            <div class="kpi">
+              <div class="kpi-label">今日新增入库</div>
+              <div class="kpi-value">262<small>条</small></div>
+              <div class="kpi-trend"><span class="trend-up"><svg class="ic"><use href="#i-arrow-up"/></svg>12%</span><span class="kpi-sub">环比昨日</span></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">近 7 日采集成功率</div>
+              <div class="kpi-value">91<small>%</small></div>
+              <div class="kpi-trend"><span class="trend-down"><svg class="ic"><use href="#i-arrow-down"/></svg>3%</span><span class="kpi-sub">环比上周</span></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">漏斗总留存（7d）</div>
+              <div class="kpi-value">61.4<small>%</small></div>
+              <div class="kpi-trend"><span class="kpi-sub">2431 → 1492</span></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">冷却 / 停用源</div>
+              <div class="kpi-value">2<small>个</small></div>
+              <div class="kpi-trend"><span class="kpi-sub">产地价冷却 · 京东联盟停用</span></div>
+            </div>
+          </section>
+
+          <div class="row2">
+            <section class="card">
+              <div class="card-head">
+                <h3>采集量与入库量趋势</h3>
+                <span class="sub">近 7 日 · 双序列</span>
+              </div>
+              <div class="card-body">
+                <div class="legend">
+                  <span><i style="background:var(--ser1)"></i>原始采集</span>
+                  <span><i style="background:var(--ser2)"></i>清洗入库</span>
+                  <span class="legend-right">单位：条</span>
+                </div>
+                <svg viewBox="0 0 600 250" class="chart">
+                  <line class="gridline" x1="36" y1="64" x2="580" y2="64"/>
+                  <line class="gridline" x1="36" y1="114" x2="580" y2="114"/>
+                  <line class="gridline" x1="36" y1="164" x2="580" y2="164"/>
+                  <line class="gridline" x1="36" y1="214" x2="580" y2="214"/>
+                  <text x="30" y="68" text-anchor="end">400</text>
+                  <text x="30" y="118" text-anchor="end">300</text>
+                  <text x="30" y="168" text-anchor="end">200</text>
+                  <text x="30" y="218" text-anchor="end">100</text>
+                  <polygon class="area2" points="36,183 126,171 216,155 306,196 396,166 486,150 576,139 576,214 36,214"/>
+                  <polyline class="ser2" points="36,183 126,171 216,155 306,196 396,166 486,150 576,139"/>
+                  <polyline class="ser1" points="36,102 126,86 216,57 306,117 396,84 486,46 576,65"/>
+                  <circle class="pt" cx="576" cy="65" r="3.5"/>
+                  <circle class="pt" cx="576" cy="139" r="3.5"/>
+                  <text x="36" y="236">11-29</text><text x="126" y="236">11-30</text><text x="216" y="236">12-01</text><text x="306" y="236">12-02</text><text x="396" y="236">12-03</text><text x="486" y="236">12-04</text><text x="576" y="236" text-anchor="end">12-05</text>
+                </svg>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <span class="hicon"><svg class="ic"><use href="#i-bell"/></svg></span>
+                <h3>告警动态</h3>
+                <span class="sub">P0×1 · P1×2 · P2×1</span>
+              </div>
+              <div class="card-body">
+                <div class="alert-hero">
+                  <div class="ah-top">
+                    <span class="chip err">P0</span>
+                    <span class="ah-title">农资价采集连续 3 轮失败</span>
+                    <span class="ah-time">12-05 06:12</span>
+                  </div>
+                  <div class="ah-desc">京东联盟 API 鉴权过期，authorize 接口返回 401</div>
+                  <div class="ah-ops">
+                    <span class="btn danger mini"><svg class="ic"><use href="#i-warn"/></svg>处理告警</span>
+                    <span class="btn mini">静默 24h</span>
+                  </div>
+                </div>
+                <div class="tl">
+                  <div class="tl-row"><span class="tl-time">12-05 08:14</span><span class="tl-text"><span class="chip warn">P1</span> <b>广西站群解析命中率骤降</b><small> · TRS 通用解析器命中率 92% → 41%，疑似站点改版</small></span></div>
+                  <div class="tl-row"><span class="tl-time">12-04 21:03</span><span class="tl-text"><span class="chip warn">P1</span> <b>产地价 Playwright 源触发限流冷却</b><small> · 惠农网列表页触发风控，进入 48h 冷却窗口</small></span></div>
+                  <div class="tl-row"><span class="tl-time">12-05 07:52</span><span class="tl-text"><span class="chip muted">P2</span> <b>资讯源 RSS 超时重试</b><small> · 行业媒体聚合 RSS 超时，重试 2 次后成功</small></span></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <span class="hicon"><svg class="ic"><use href="#i-warn"/></svg></span>
+              <h3>近期任务</h3>
+              <span class="link">查看全部 →</span>
+            </div>
+            <div class="card-body table-pad">
+              <table class="dt">
+                <thead><tr>
+                  <th>任务号</th><th>数据源</th><th>状态</th>
+                  <th class="num">新增 / 更新 / 跳过</th><th class="num">耗时</th><th>入队</th><th class="ops"></th>
+                </tr></thead>
+                <tbody>
+                  <tr><td class="mono">T-1205-0830-01</td><td>广西农业农村厅</td><td><span class="chip ok">成功</span></td><td class="num">18 / 3 / 156</td><td class="num">9.6s</td><td class="mono">12-05 08:30</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                  <tr><td class="mono">T-1205-0750-02</td><td>行业媒体 RSS</td><td><span class="chip ok">成功 ·2</span></td><td class="num">24 / 0 / 61</td><td class="num">12.4s</td><td class="mono">12-05 07:50</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                  <tr><td class="mono">T-1205-0730-03</td><td>惠农网产地行情</td><td><span class="chip muted">冷却跳过</span></td><td class="num">-</td><td class="num">-</td><td class="mono">12-05 07:30</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                  <tr><td class="mono">T-1205-0640-04</td><td>农业农村部政策文件</td><td><span class="chip ok">成功</span></td><td class="num">5 / 1 / 42</td><td class="num">8.3s</td><td class="mono">12-05 06:40</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                  <tr><td class="mono">T-1205-0610-05</td><td>京东联盟商品价</td><td><span class="chip err">失败 ·3</span></td><td class="num">-</td><td class="num">15.2s</td><td class="mono">12-05 06:10</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                  <tr><td class="mono">T-1204-2105-06</td><td>惠农网产地行情</td><td><span class="chip ok">成功 ·1</span></td><td class="num">96 / 6 / 320</td><td class="num">46.3s</td><td class="mono">12-04 21:05</td><td class="ops"><span class="btn mini"><svg class="ic"><use href="#i-refresh"/></svg>重跑</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右轨 -->
+        <div class="wb-rail">
+          <section class="card">
+            <div class="card-head">
+              <h3>清洗漏斗</h3>
+              <div class="seg"><span class="seg-i">24 小时</span><span class="seg-i active">7 日</span><span class="seg-i">30 日</span></div>
+            </div>
+            <div class="card-body">
+              <div class="fn-scope">近 7 日 · 全部数据源</div>
+              <div class="fn-bar l1"><span>L1 初始数据</span><b>2,431</b></div>
+              <div class="fn-drop">↓ 解析失败 <b>96</b> · 规则过滤 <b>588</b> · 去重命中 <b>217</b></div>
+              <div class="fn-bar l2"><span>L2 过滤去重后</span><b>1,530</b></div>
+              <div class="fn-drop">↓ 无效内容 <b>38</b></div>
+              <div class="fn-bar l3"><span>L3 最终入库</span><b>1,492</b></div>
+              <div class="fn-note"><span>总留存 <b>61.4%</b></span><span>L2→L3 通过率 <b>97.5%</b></span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <span class="hicon"><svg class="ic"><use href="#i-shield"/></svg></span>
+              <h3>解析命中率</h3>
+              <span class="sub">阈值 80%</span>
+            </div>
+            <div class="card-body">
+              <svg viewBox="0 0 600 200" class="chart">
+                <line class="gridline" x1="36" y1="20" x2="576" y2="20"/>
+                <line class="gridline" x1="36" y1="70" x2="576" y2="70"/>
+                <line class="gridline" x1="36" y1="120" x2="576" y2="120"/>
+                <line class="thresh" x1="36" y1="50" x2="576" y2="50"/>
+                <text x="30" y="54" text-anchor="end" fill="var(--warn)">80</text>
+                <text x="30" y="24" text-anchor="end">100</text>
+                <text x="30" y="124" text-anchor="end">30</text>
+                <polygon class="area1" points="36,32 126,35 216,37 306,34 396,38 486,104 576,109 576,170 36,170"/>
+                <polyline class="ser1" points="36,32 126,35 216,37 306,34 396,38 486,104 576,109"/>
+                <circle class="pt" cx="36" cy="32" r="3"/>
+                <circle class="pt-alert" cx="486" cy="104" r="4"/>
+                <circle class="pt-alert" cx="576" cy="109" r="4"/>
+                <text x="36" y="190">11-29</text><text x="126" y="190">11-30</text><text x="216" y="190">12-01</text><text x="306" y="190">12-02</text><text x="396" y="190">12-03</text><text x="486" y="190">12-04</text><text x="576" y="190" text-anchor="end">12-05</text>
+              </svg>
+              <div class="rate-tip">TRS 通用解析器连续 2 日低于阈值 → 疑似站点改版</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h3>今日各源产量</h3><span class="sub">单位：条</span></div>
+            <div class="card-body">
+              <div class="hb"><span class="hb-name">产地价</span><div class="hb-track"><div class="hb-fill" style="width:100%"></div></div><span class="hb-val">126</span></div>
+              <div class="hb"><span class="hb-name">资讯</span><div class="hb-track"><div class="hb-fill" style="width:69.8%"></div></div><span class="hb-val">88</span></div>
+              <div class="hb"><span class="hb-name">政策</span><div class="hb-track"><div class="hb-fill" style="width:33.3%"></div></div><span class="hb-val">42</span></div>
+              <div class="hb"><span class="hb-name">气象</span><div class="hb-track"><div class="hb-fill" style="width:4.8%"></div></div><span class="hb-val">6</span></div>
+              <div class="hb"><span class="hb-name">农资价</span><div class="hb-track"><div class="hb-fill hb-zero" style="width:3px"></div></div><span class="hb-val">0</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h3>采集器状态</h3><span class="sub err-text">2 异常</span></div>
+            <div class="card-body">
+              <div class="wk"><span class="dot err"></span><span class="name">农资价格</span><span class="meta"><span class="chip err">故障</span>今日 0 · 58%</span></div>
+              <div class="wk"><span class="dot warn"></span><span class="name">产地价格</span><span class="meta"><span class="chip warn">限流冷却</span>今日 126 · 93%</span></div>
+              <div class="wk"><span class="dot ok"></span><span class="name">政策</span><span class="meta"><span class="chip ok">正常</span>今日 42 · 97%</span></div>
+              <div class="wk"><span class="dot ok"></span><span class="name">资讯</span><span class="meta"><span class="chip ok">正常</span>今日 88 · 95%</span></div>
+              <div class="wk"><span class="dot ok"></span><span class="name">气象预警</span><span class="meta"><span class="chip ok">正常</span>今日 6 · 100%</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="design-badge">设计稿 · 方案六 苹果极简 午夜 / MIDNIGHT — 仅供选型评审</div>
+</body>
+</html>
