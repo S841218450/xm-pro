@@ -1,0 +1,189 @@
+// 方案七「果实饱满」通用 UI 组件层样式
+// 果卡 / 状态胶囊 / 分段控件 / KPI 文字态指标条
+@use "@/assets/styles/variables" as *;
+@use "@/assets/styles/mixins" as *;
+
+/* ---------- 果卡（PanelCard）：素白板材，无描边，双层柔影 ---------- */
+.panel {
+  background: #fff;
+  border-radius: $radius-card-lg;
+  box-shadow: $shadow-card;
+  min-width: 0;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: 16px 22px 0;
+}
+
+.panelTitle {
+  flex: 1;
+  min-width: 0;
+  color: $color-ink;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panelExtra {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.panelBody {
+  padding: 14px 22px 20px;
+}
+
+.panelBodyFlush {
+  padding: 10px 14px 14px;
+}
+
+/* ---------- 状态胶囊（StatusPill） ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: $radius-pill;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pillDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.pillSuccess {
+  background: $color-primary-soft;
+  color: $color-primary;
+}
+
+.pillWarning {
+  background: $color-amber-bg;
+  color: $color-amber;
+}
+
+.pillDanger {
+  background: $color-red-bg;
+  color: $color-red;
+}
+
+.pillPrimary {
+  background: $color-primary-soft;
+  color: $color-primary;
+  font-weight: 700;
+}
+
+.pillInfo,
+.pillNeutral {
+  background: $color-neutral-bg;
+  color: $color-neutral-text;
+}
+
+/* ---------- 分段控件（SegmentControl）：果壳胶囊轨道 ---------- */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: $radius-pill;
+  background: $color-bg-sunken;
+}
+
+.segBtn {
+  border: none;
+  background: none;
+  padding: 5px 15px;
+  border-radius: $radius-pill;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-ink-2;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.segOn {
+  background: #fff;
+  color: $color-primary;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(28, 42, 33, 0.1);
+}
+
+/* ---------- KPI 文字态指标条：无卡片，发丝线分隔 ---------- */
+.kpiStrip {
+  display: flex;
+  padding: 4px 2px;
+}
+
+.kpi {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 22px;
+}
+
+.kpi + .kpi {
+  border-left: 1px solid $color-border;
+}
+
+.kpiLabel {
+  color: $color-ink-3;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kpiRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.kpiValue {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: $color-ink;
+}
+
+.kpiUnit {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-ink-2;
+}
+
+.kpiTrend {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  &.up {
+    color: $color-primary;
+  }
+
+  &.down {
+    color: $color-red;
+  }
+}
+
+.kpiSub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: $color-ink-3;
+  font-variant-numeric: tabular-nums;
+}
