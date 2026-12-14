@@ -7,6 +7,7 @@ from app.core.error_codes import (
     AUTH_FORBIDDEN,
     AUTH_INVALID_CREDENTIALS,
     AUTH_TOKEN_INVALID,
+    AUTH_TOO_MANY_ATTEMPTS,
     AUTH_USER_DISABLED,
 )
 
@@ -57,6 +58,17 @@ async def test_login_disabled_user(client: httpx.AsyncClient) -> None:
     body = resp.json()
     assert body["success"] is False
     assert body["code"] == AUTH_USER_DISABLED
+
+
+async def test_login_locked_after_repeated_failures(client: httpx.AsyncClient) -> None:
+    """窗口内连续失败达阈值后锁定，正确密码也拒绝（决策 2026-12-14 §2.2）。"""
+    for _ in range(5):
+        await client.post(LOGIN_URL, json={"username": "admin", "password": "wrong-pass"})
+
+    resp = await client.post(LOGIN_URL, json={"username": "admin", "password": "Passw0rd!2026"})
+
+    assert resp.status_code == 429
+    assert resp.json()["code"] == AUTH_TOO_MANY_ATTEMPTS
 
 
 async def test_me_requires_token(client: httpx.AsyncClient) -> None:

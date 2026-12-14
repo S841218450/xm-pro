@@ -20,6 +20,7 @@ uv run alembic upgrade head                 # 应用迁移（需 .env 中 PG_* �
 uv run alembic revision -m "说明"            # 新增迁移（改完模型后）
 uv run alembic upgrade head --sql            # 离线渲染 SQL（无需连库，CI/审查用）
 uv run python -m app.modules.auth.seed       # 内置角色 + 超管账号（幂等，可重复跑）
+uv run python -m app.modules.decision.seed   # 初始采集计划（幂等，同名计划跳过）
 ```
 
 - 迁移文件在 `migrations/versions/`；`migrations/env.py` 从 `app.core.config.settings` 取连接串、从 `app.db.models` 取 metadata。

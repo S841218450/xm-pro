@@ -55,9 +55,20 @@ class Settings(BaseSettings):
     session_cookie_path: str = "/api"
     session_cookie_secure: bool = False
     session_key_prefix: str = "orchard:session:"
+    # 会话按 user 索引：全端下线用（决策 2026-12-14 §2.6）
+    user_sessions_key_prefix: str = "orchard:user_sessions:"
+    # 登录失败限流计数键（决策 2026-12-14 §2.2）
+    login_throttle_key_prefix: str = "orchard:login:fail:"
     # 幂等键：只缓存首次成功的 JSON 响应，默认 24 小时
     idempotency_key_prefix: str = "orchard:idem:"
     idempotency_ttl_seconds: int = 24 * 3600
+    # 用户快照缓存：TTL 与 access token 一致，禁用/改角色须主动失效（决策 2026-12-14 §2.1）
+    user_cache_key_prefix: str = "orchard:user:"
+    user_cache_ttl_seconds: int = 30 * 60
+    # 接口限流：固定窗口按 IP 计数，豁免 /api/health*（决策 2026-12-14 §2.3）
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 600
+    rate_limit_key_prefix: str = "orchard:ratelimit:"
     # 采集调度 tick 间隔（秒）：只决定扫描频率，是否入队由计划窗口决定
     scheduler_tick_seconds: int = 300
     # 采集数据保留天数：raw 原始行与失败快照超过该天数由 worker 清理任务删除

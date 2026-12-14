@@ -12,10 +12,20 @@ _client: Redis | None = None
 
 
 def get_redis() -> Redis:
-    """取当前进程的 Redis 客户端（首次调用时建连接池）。"""
+    """取当前进程的 Redis 客户端（首次调用时建连接池）。
+
+    带连接/读写超时与健康检查间隔：Redis 抖动时快速失败，不挂起请求
+    （决策 2026-12-14 §2.7）。
+    """
     global _client
     if _client is None:
-        _client = Redis.from_url(settings.redis_url, decode_responses=True)
+        _client = Redis.from_url(
+            settings.redis_url,
+            decode_responses=True,
+            socket_connect_timeout=3,
+            socket_timeout=5,
+            health_check_interval=30,
+        )
     return _client
 
 

@@ -24,17 +24,22 @@ from app.db.session import SessionDep
 
 from . import service
 from .schemas import AuthedUser as AuthedUser
+from .stores import UserCacheStore, get_user_cache
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/admin/auth/login", auto_error=False)
 
 TokenDep = Annotated[str | None, Depends(oauth2_scheme)]
+UserCacheDep = Annotated[UserCacheStore, Depends(get_user_cache)]
 
 
-async def get_current_user(token: TokenDep, session: SessionDep) -> AuthedUser:
-    """从 Bearer token 解析当前员工；缺令牌/失效/禁用统一 1102/1104（HTTP 401）。"""
+async def get_current_user(token: TokenDep, session: SessionDep, cache: UserCacheDep) -> AuthedUser:
+    """从 Bearer token 解析当前员工；缺令牌/失效/禁用统一 1102/1104（HTTP 401）。
+
+    先查用户快照缓存，miss 才回源 PG（决策 2026-12-14 §2.1）。
+    """
     if not token:
         raise BizError(AUTH_TOKEN_INVALID, "未登录或令牌缺失", http_status=401)
-    return await service.get_authed_user_by_token(session, token)
+    return await service.get_authed_user_by_token(session, token, cache)
 
 
 CurrentUser = Annotated[AuthedUser, Depends(get_current_user)]

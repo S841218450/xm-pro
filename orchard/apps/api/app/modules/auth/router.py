@@ -17,10 +17,18 @@ from app.db.session import SessionDep
 from . import service
 from .deps import CurrentUser
 from .schemas import LoginIn, TokenOut, UserOut
+from .stores import (
+    LoginThrottleStore,
+    UserCacheStore,
+    get_login_throttle,
+    get_user_cache,
+)
 
 router = APIRouter(prefix="/admin/auth", tags=["auth"])
 
 StoreDep = Annotated[SessionStore, Depends(get_session_store)]
+ThrottleDep = Annotated[LoginThrottleStore, Depends(get_login_throttle)]
+CacheDep = Annotated[UserCacheStore, Depends(get_user_cache)]
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -41,24 +49,29 @@ def _clear_refresh_cookie(response: Response) -> None:
 
 @router.post("/login", response_model=Envelope[TokenOut], summary="员工登录")
 async def login(
-    payload: LoginIn, session: SessionDep, store: StoreDep, response: Response
+    payload: LoginIn,
+    session: SessionDep,
+    store: StoreDep,
+    throttle: ThrottleDep,
+    cache: CacheDep,
+    response: Response,
 ) -> Envelope[TokenOut]:
     """账号密码换 access token，refresh token 写入 HttpOnly Cookie。
 
-    失败返回 1101/1104 业务码（HTTP 200 信封）。
+    失败返回 1101/1104/1105 业务码（HTTP 200 信封，锁定时 429）。
     """
-    result = await service.login(session, payload, store)
+    result = await service.login(session, payload, store, throttle, cache)
     _set_refresh_cookie(response, result.refresh_token)
     return ok(result.tokens)
 
 
 @router.post("/refresh", response_model=Envelope[TokenOut], summary="续期（轮换）")
 async def refresh(
-    request: Request, session: SessionDep, store: StoreDep, response: Response
+    request: Request, session: SessionDep, store: StoreDep, cache: CacheDep, response: Response
 ) -> Envelope[TokenOut]:
     """用 Cookie 里的 refresh token 换新 access token，并轮换 refresh。"""
     token = request.cookies.get(settings.session_cookie_name)
-    result = await service.refresh(session, store, token)
+    result = await service.refresh(session, store, token, cache)
     _set_refresh_cookie(response, result.refresh_token)
     return ok(result.tokens)
 

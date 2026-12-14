@@ -3,6 +3,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import ORJSONResponse
 from loguru import logger
 
 from app.core.config import settings
@@ -10,6 +11,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.idempotency import IdempotencyMiddleware, get_idempotency_store
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.rate_limit import RateLimitMiddleware, get_rate_limit_store
 from app.core.redis import close_redis
 from app.core.routing import CommitOnSuccessRoute
 from app.db.engine import engine_lifespan
@@ -39,7 +41,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     """应用工厂：日志、数据库、中间件、异常处理、路由统一在这里装配。"""
-    app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+    # 默认响应类切 orjson（决策 2026-12-14 §2.5），信封结构与序列化语义不变
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        lifespan=lifespan,
+        default_response_class=ORJSONResponse,
+    )
     # 事务在响应发出前提交（见 core/routing.py）；必须在 include_router 之前设置
     app.router.route_class = CommitOnSuccessRoute
 
@@ -57,6 +65,10 @@ def create_app() -> FastAPI:
 
     app.add_middleware(IdempotencyMiddleware)
     app.state.idempotency_store = get_idempotency_store()
+
+    # 接口限流（最外层：最便宜地拒绝超额请求，决策 2026-12-14 §2.3）
+    app.add_middleware(RateLimitMiddleware)
+    app.state.rate_limit_store = get_rate_limit_store()
 
     register_exception_handlers(app)
 

@@ -37,6 +37,7 @@ uv run mypy app
 uv run alembic upgrade head
 uv run alembic revision -m "说明"
 uv run python -m app.modules.auth.seed
+uv run python -m app.modules.decision.seed   # 初始采集计划（幂等）
 ```
 
 ## 完成前检查

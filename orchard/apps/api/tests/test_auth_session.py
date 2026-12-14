@@ -1,9 +1,12 @@
-"""会话测试（D2=B）：refresh cookie、续期轮换、旧 token 重放、登出吊销。"""
+"""会话测试（D2=B）：refresh cookie、续期轮换、旧 token 重放、登出吊销、禁用全端下线。"""
 
 import httpx
 import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
+from app.modules.auth.models import SysUser
 
 pytestmark = pytest.mark.asyncio
 
@@ -82,3 +85,29 @@ async def test_logout_revokes_refresh_token(
     client.cookies.set(settings.session_cookie_name, cookie)
     after = await client.post(REFRESH)
     assert after.status_code == 401
+
+
+async def test_disabled_user_refresh_revokes_all_sessions(
+    client: httpx.AsyncClient,
+    admin_password: str,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """禁用账号后续期 → 全端下线：该 user 的所有 refresh 会话都被吊销（决策 2026-12-14 §2.6）。"""
+    await _login(client, admin_password)
+    first_cookie = client.cookies.get(settings.session_cookie_name)
+    await _login(client, admin_password)  # 第二个并发会话
+
+    async with session_factory() as session:
+        user = await session.scalar(select(SysUser).where(SysUser.username == "admin"))
+        assert user is not None
+        user.status = 0
+        await session.commit()
+
+    blocked = await client.post(REFRESH)
+    assert blocked.status_code == 401
+
+    # 第一个会话（旧 cookie）也被吊销
+    client.cookies.set(settings.session_cookie_name, first_cookie)
+    replay = await client.post(REFRESH)
+    assert replay.status_code == 401
+    assert replay.json()["code"] == 1102

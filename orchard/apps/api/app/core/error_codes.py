@@ -12,12 +12,14 @@ VALIDATION_ERROR = 1001  # 参数校验失败（RequestValidationError handler�
 NOT_FOUND = 1004  # 路由不存在（StarletteHTTPException 404 映射，禁止直接用 HTTP 状态码当 code）
 HTTP_ERROR = 1005  # 其他 HTTP 层错误（405/415 等，StarletteHTTPException 兜底映射）
 IDEMPOTENCY_KEY_CONFLICT = 1007  # 幂等键重复用于不同请求体（接口规范 §6）
+RATE_LIMITED = 1008  # 触发接口限流（HTTP 429，决策 2026-12-14 §2.3）
 
 # ---- 11xx 认证 ----
 AUTH_INVALID_CREDENTIALS = 1101  # 用户名或密码错误
 AUTH_TOKEN_INVALID = 1102  # 令牌缺失/无效/已过期（HTTP 401）
 AUTH_FORBIDDEN = 1103  # 权限不足（HTTP 403）
 AUTH_USER_DISABLED = 1104  # 账号已禁用
+AUTH_TOO_MANY_ATTEMPTS = 1105  # 登录失败次数过多被锁定（HTTP 429，决策 2026-12-14 §2.2）
 
 # ---- 20xx 决策辅助 / 采集 ----
 COLLECT_COLLECTOR_NOT_FOUND = 2001  # 采集器不存在或已停用
