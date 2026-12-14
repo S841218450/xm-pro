@@ -4,7 +4,9 @@
 - 每个启用计划在**窗口内**才入队；窗口按本地时区（默认 Asia/Shanghai）比较；
 - `skip_probability` 是当日跳过概率（0–100），用于给高频站点降噪；
 - 幂等键 `collect:{subtask_id}:{date}` 保证**一个子任务一天只入队一次**（调度抖动/重启都安全）；
-- 平台冷却中直接跳过（手动触发同理，不绕冷却）。
+- 平台冷却中直接跳过（手动触发同理，不绕冷却）；
+- tick 先抢 Redis 分布式锁（决策 2026-12-14 §2.8）：多实例部署时不重复扫描；
+  **fail-open**——Redis 异常放行，单实例下 DB 唯一键本就兜底。
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.core.redis import get_redis
 from app.modules.system import queue
 
 from ..cooldown import CooldownStore
@@ -27,6 +31,7 @@ from .settings import get_setting
 
 COLLECT_TYPE = "collect"
 SCHEDULER_TZ = ZoneInfo("Asia/Shanghai")
+TICK_LOCK_KEY = "orchard:lock:scheduler:tick"
 
 
 def parse_hhmm(value: str) -> time:
@@ -95,10 +100,26 @@ async def enqueue_due_plans(
     return created
 
 
+async def _acquire_tick_lock() -> bool:
+    """SET NX PX 抢 tick 锁；锁 TTL = tick 间隔 × 0.8，防上一轮未释放。
+
+    Redis 异常时放行（fail-open）：锁只防多实例重复扫描，入队幂等由
+    `dedupe_key` 唯一键保证。
+    """
+    ttl_ms = int(settings.scheduler_tick_seconds * 0.8 * 1000)
+    try:
+        acquired = await get_redis().set(TICK_LOCK_KEY, "1", nx=True, px=ttl_ms)
+    except Exception:
+        return True
+    return bool(acquired)
+
+
 def build_tick(session_factory: Any, cooldown: CooldownStore) -> Any:
     """构造 APScheduler 任务：每 tick 扫描一次到期计划。"""
 
     async def tick() -> None:
+        if not await _acquire_tick_lock():
+            return  # 另一实例正在扫描本轮
         async with session_factory() as session:
             created = await enqueue_due_plans(session, cooldown=cooldown)
             await session.commit()

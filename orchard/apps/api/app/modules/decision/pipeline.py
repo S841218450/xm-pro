@@ -45,6 +45,8 @@ from .models import (
 KEYWORD_SUCCEEDED = "succeeded"
 KEYWORD_RUNNING = "running"
 KEYWORD_PENDING = "pending"
+# 单页最多补抓多少条详情：列表页一般 20 条，超出的留给下一轮（防止一次 run 打爆目标站）
+DETAIL_LIMIT_PER_PAGE = 20
 
 
 @dataclass(frozen=True)
@@ -222,11 +224,20 @@ async def _run_pages(
         items: list[ParsedItem] = []
         for target in targets:
             html = await ctx.fetcher.fetch(target)
-            items.extend(
-                await ctx.parser.parse(
-                    parser_key=collector.spec.parser_key, html=html, url=target.url
-                )
+            parsed = await ctx.parser.parse(
+                parser_key=collector.spec.parser_key, html=html, url=target.url
             )
+            if collector.spec.detail_parser_key and parsed:
+                # 先按关键词筛掉无关条目再补抓详情：地方监测一页 50 条里可能只有 1~2 条本地，
+                # 逐条补抓既慢又不礼貌（关键词过滤在落库阶段还会再跑一遍，计数不受影响）。
+                parsed = await _enrich_details(
+                    parsed,
+                    collector.spec.detail_parser_key,
+                    ctx,
+                    pacing,
+                    keywords=match_keywords,
+                )
+            items.extend(parsed)
 
         label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
         await queue.add_event(
@@ -346,7 +357,12 @@ async def _persist_items(
             continue
         if collector.spec.dedupe_kind is DedupeKind.SAMPLE:
             created, incomplete = await _upsert_price(
-                session, collector.spec.code, item, fingerprint, now
+                session,
+                collector.spec.code,
+                collector.spec.price_category,
+                item,
+                fingerprint,
+                now,
             )
             if incomplete:
                 raw.filtered_by = "price_incomplete@1"
@@ -435,6 +451,7 @@ def _matches_keywords(item: ParsedItem, keywords: list[str]) -> bool:
 async def _upsert_price(
     session: AsyncSession,
     source: str,
+    default_category: str,
     item: ParsedItem,
     fingerprint: str,
     now: datetime,
@@ -443,9 +460,12 @@ async def _upsert_price(
 
     价格**不做内容去重**：同一采样时刻幂等，不同时刻全部保留；
     缺 region/variety/price/sample_at 任一项则不入库（记为不完整）。
+    分类优先取解析器给的 `extra["category"]`（一份旬报里既有化肥又有农药），
+    缺省才用 spec 声明的分类。
     """
     region = str(item.extra.get("region") or "").strip()
     variety = str(item.extra.get("variety") or "").strip()
+    category = str(item.extra.get("category") or default_category)
     sample_at = item.published_at
     try:
         price = Decimal(str(item.extra.get("price")))
@@ -458,6 +478,7 @@ async def _upsert_price(
         await session.scalars(
             select(GoodsPriceSnapshot.id).where(
                 GoodsPriceSnapshot.source == source,
+                GoodsPriceSnapshot.category == category,
                 GoodsPriceSnapshot.region == region,
                 GoodsPriceSnapshot.variety == variety,
                 GoodsPriceSnapshot.sample_at == sample_at,
@@ -470,6 +491,7 @@ async def _upsert_price(
     session.add(
         GoodsPriceSnapshot(
             source=source,
+            category=category,
             region=region,
             variety=variety,
             price=price,
@@ -480,3 +502,68 @@ async def _upsert_price(
         )
     )
     return True, False
+
+
+async def _enrich_details(
+    items: list[ParsedItem],
+    detail_parser_key: str,
+    ctx: ExecuteContext,
+    pacing: Any,
+    keywords: list[str] | None = None,
+) -> list[ParsedItem]:
+    """两段式：列表页给了链接但价格等字段在正文，逐条补抓详情并合并。
+
+    - 一条列表条目可能扇出多条（正文是一张表，如旬报的 5 行农资价格）；
+    - `keywords` 非空时只补抓命中条目，未命中的原样保留（落库阶段记为关键词过滤）；
+    - 单页最多补抓 `DETAIL_LIMIT_PER_PAGE` 条，其余原样保留给下一轮；
+    - 单条详情失败不拖垮整轮（保留列表条目，价格缺失会在落库时记为不完整）；
+    - 被目标站拒绝（FetchBlocked）必须向上抛，否则会绕过平台冷却。
+    """
+    enriched: list[ParsedItem] = []
+    fetched = 0
+    for item in items:
+        if not item.source_url or fetched >= DETAIL_LIMIT_PER_PAGE:
+            enriched.append(item)
+            continue
+        if keywords and not _matches_keywords(item, keywords):
+            enriched.append(item)
+            continue
+        fetched += 1
+        try:
+            html = await ctx.fetcher.fetch(FetchTarget(url=item.source_url))
+            detail_items = await ctx.parser.parse(
+                parser_key=detail_parser_key, html=html, url=item.source_url
+            )
+        except Exception as exc:
+            if _is_blocked(exc):
+                raise
+            enriched.append(item)
+            continue
+        if detail_items:
+            enriched.extend(_merge_detail(item, detail) for detail in detail_items)
+        else:
+            enriched.append(item)
+        await ctx.sleep(_pause_seconds(pacing))
+    return enriched
+
+
+def _merge_detail(item: ParsedItem, detail: ParsedItem | None) -> ParsedItem:
+    """详情字段覆盖列表字段（详情的价格/摘要更准），缺的沿用列表值。"""
+    if detail is None:
+        return item
+    return ParsedItem(
+        source_url=detail.source_url or item.source_url,
+        title=detail.title or item.title,
+        summary=detail.summary or item.summary,
+        author=detail.author or item.author,
+        published_at=detail.published_at or item.published_at,
+        source_name=detail.source_name or item.source_name,
+        extra={**item.extra, **detail.extra},
+    )
+
+
+def _is_blocked(exc: Exception) -> bool:
+    """判断是否为「被目标站拒绝」：延迟导入避免 execution ← pipeline 的循环导入。"""
+    from .execution.http_fetcher import FetchBlocked
+
+    return isinstance(exc, FetchBlocked)

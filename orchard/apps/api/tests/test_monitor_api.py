@@ -74,9 +74,24 @@ async def test_overview_defaults_to_all_enabled(
     assert data["today"] == {"runs": 0, "succeeded": 0, "failed": 0, "running": 0}
     assert data["week"]["runs"] == 0
     codes = [channel["collector_code"] for channel in data["channels"]]
-    assert codes == ["gx_gov", "hui_nong", "jd_detail", "pfsc_meta", "weather_alarm"]
+    assert codes == [
+        "agri_info",
+        "caas_news",
+        "fert_news",
+        "gx_gov",
+        "hui_nong",
+        "jd_detail",
+        "moa_gov",
+        "moa_index",
+        "mofcom_local",
+        "pfsc_meta",
+        "stats_agri_input",
+        "weather_alarm",
+    ]
     weather = next(ch for ch in data["channels"] if ch["collector_code"] == "weather_alarm")
-    assert weather["available"] is False
+    assert weather["available"] is True  # B5 落地后已可用
+    pfsc = next(ch for ch in data["channels"] if ch["collector_code"] == "pfsc_meta")
+    assert pfsc["available"] is False
     assert weather["last_status"] is None
 
 

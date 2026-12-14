@@ -32,7 +32,7 @@ async def get_series(session: AsyncSession, q: PriceQuery) -> PriceSeriesOut:
     variety = q.variety
     if not variety:
         top = await repo.list_price_varieties(
-            session, since=utc_now() - timedelta(days=q.days), limit=1
+            session, since=utc_now() - timedelta(days=q.days), limit=1, category=q.category
         )
         if not top:
             return PriceSeriesOut(
@@ -42,7 +42,7 @@ async def get_series(session: AsyncSession, q: PriceQuery) -> PriceSeriesOut:
 
     since = utc_now() - timedelta(days=q.days)
     rows = await repo.list_price_points(
-        session, variety=variety, region=q.region, since=since, limit=2000
+        session, variety=variety, category=q.category, region=q.region, since=since, limit=2000
     )
     daily = _aggregate_daily(rows)
     unit = rows[0].unit if rows else ""
@@ -94,18 +94,22 @@ def _summary(prices: list[Decimal]) -> PriceSummaryOut:
 
 async def list_varieties(session: AsyncSession, q: PriceQuery) -> list[PriceVarietyOut]:
     rows = await repo.list_price_varieties(
-        session, since=utc_now() - timedelta(days=q.days), limit=q.page_size
+        session,
+        since=utc_now() - timedelta(days=q.days),
+        limit=q.page_size,
+        category=q.category,
     )
     return [
         PriceVarietyOut(
             variety=variety,
+            category=category,
             regions=regions,
             samples=samples,
             latest_price=latest_price,
             latest_at=latest_at,
             unit=unit,
         )
-        for variety, samples, latest_price, latest_at, unit, regions in rows
+        for variety, category, samples, latest_price, latest_at, unit, regions in rows
     ]
 
 
@@ -117,10 +121,14 @@ def require_series(series: PriceSeriesOut) -> PriceSeriesOut:
 
 
 async def create_price(session: AsyncSession, payload: PriceManualIn) -> PriceSnapshotOut:
-    """人工录入一条行情：source=manual，同一采样时刻重复录入报 2010。"""
+    """人工录入一条价格：source=manual，同一采样时刻重复录入报 2010。
+
+    农资本地零售只能人工录（`category=fertilizer/pesticide`，`spec`/`store` 落 raw）。
+    """
     existing = await repo.get_price_snapshot(
         session,
         source=MANUAL_PRICE_SOURCE,
+        category=payload.category,
         region=payload.region,
         variety=payload.variety,
         sample_at=payload.sample_at,
@@ -130,13 +138,18 @@ async def create_price(session: AsyncSession, payload: PriceManualIn) -> PriceSn
 
     row = GoodsPriceSnapshot(
         source=MANUAL_PRICE_SOURCE,
+        category=payload.category,
         region=payload.region,
         variety=payload.variety,
         price=payload.price,
         unit=payload.unit,
         sample_at=payload.sample_at,
         source_url=payload.source_url,
-        raw={"manual": True},
+        raw={
+            "manual": True,
+            "spec": payload.spec,
+            "store": payload.store,
+        },
     )
     session.add(row)
     try:
@@ -146,6 +159,7 @@ async def create_price(session: AsyncSession, payload: PriceManualIn) -> PriceSn
     return PriceSnapshotOut(
         id=row.id,
         source=row.source,
+        category=row.category,
         region=row.region,
         variety=row.variety,
         price=str(row.price),

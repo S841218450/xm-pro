@@ -39,6 +39,19 @@ MANUAL_SUBTASK_ID = "manual"
 # 人工录入价格的来源标识（唯一键含 source，不与采集来源混淆）。
 MANUAL_PRICE_SOURCE = "manual"
 
+# 价格分类：产地价与农资价进同一张时序表，靠 category 分区
+# （若不分，化肥均价会和产地挂牌价混进同一条趋势线）。
+PRICE_CATEGORY_PRODUCE = "produce"
+PRICE_CATEGORY_FERTILIZER = "fertilizer"
+PRICE_CATEGORY_PESTICIDE = "pesticide"
+PRICE_CATEGORY_INDEX = "index"
+PRICE_CATEGORIES = (
+    PRICE_CATEGORY_PRODUCE,
+    PRICE_CATEGORY_FERTILIZER,
+    PRICE_CATEGORY_PESTICIDE,
+    PRICE_CATEGORY_INDEX,
+)
+
 
 class CollectPlan(Base, IdTimestampMixin):
     """采集计划：采集器集 + 关键词集 + 模式 + 过滤规则。"""
@@ -165,14 +178,18 @@ class CollectBaseItem(Base, IdTimestampMixin):
 class GoodsPriceSnapshot(Base, IdTimestampMixin):
     """产地行情快照（价格类**不做内容去重**，按时序留档）。
 
-    同一采样时刻幂等：唯一键 `(source, region, variety, sample_at)`；
+    同一采样时刻幂等：唯一键 `(source, category, region, variety, sample_at)`；
     不同时刻的价格变化全部保留，趋势由查询聚合。
+
+    `category` 区分产地价（produce）/化肥（fertilizer）/农药（pesticide）/指数（index）：
+    同一 `variety` 名在不同分类下语义不同（如「尿素」只可能是农资）。
     """
 
     __tablename__ = "goods_price_snapshot"
     __snowflake_module__ = SnowflakeModule.GOODS_PRICE_SNAPSHOT
 
     source: Mapped[str] = mapped_column(String(32), index=True)
+    category: Mapped[str] = mapped_column(String(16), default=PRICE_CATEGORY_PRODUCE, index=True)
     region: Mapped[str] = mapped_column(String(64))
     variety: Mapped[str] = mapped_column(String(64))
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
@@ -183,9 +200,15 @@ class GoodsPriceSnapshot(Base, IdTimestampMixin):
 
     __table_args__ = (
         UniqueConstraint(
-            "source", "region", "variety", "sample_at", name="uq_price_source_region_variety_at"
+            "source",
+            "category",
+            "region",
+            "variety",
+            "sample_at",
+            name="uq_price_source_cat_region_variety_at",
         ),
         Index("ix_price_variety_sample_at", "variety", "sample_at"),
+        Index("ix_price_category_sample_at", "category", "sample_at"),
     )
 
 

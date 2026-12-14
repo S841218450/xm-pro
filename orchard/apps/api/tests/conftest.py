@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 import app.db.models  # noqa: F401  注册全部模型，保证 create_all 建全表
 from app.core.idempotency import InMemoryIdempotencyStore
 from app.core.permissions import MASTERDATA_READ
+from app.core.rate_limit import InMemoryRateLimitStore
 from app.core.session_store import InMemorySessionStore, get_session_store
 from app.db.base import Base
 from app.db.session import get_session
@@ -25,6 +26,12 @@ from app.main import app
 from app.modules.auth import security
 from app.modules.auth.models import Role, SysUser
 from app.modules.auth.security import hash_password
+from app.modules.auth.stores import (
+    InMemoryLoginThrottleStore,
+    InMemoryUserCacheStore,
+    get_login_throttle,
+    get_user_cache,
+)
 from app.modules.decision.cooldown import InMemoryCooldownStore, get_cooldown_store
 
 TEST_PASSWORD = "Passw0rd!2026"
@@ -69,10 +76,18 @@ async def client(
     # 会话存储用内存实现，测试不依赖 Redis
     store = InMemorySessionStore()
     app.dependency_overrides[get_session_store] = lambda: store
+    login_throttle = InMemoryLoginThrottleStore()
+    user_cache = InMemoryUserCacheStore()
+    cooldown_store = InMemoryCooldownStore()
     # 幂等存储同样用内存实现，测试不依赖 Redis
     app.state.idempotency_store = InMemoryIdempotencyStore()
+    # 接口限流用内存计数，测试不依赖 Redis
+    app.state.rate_limit_store = InMemoryRateLimitStore()
+    # 登录限流与用户快照缓存同样用内存实现（固定实例，跨请求计数），测试不依赖 Redis
+    app.dependency_overrides[get_login_throttle] = lambda: login_throttle
+    app.dependency_overrides[get_user_cache] = lambda: user_cache
     # 平台冷却同样用内存实现，测试不依赖 Redis
-    app.dependency_overrides[get_cooldown_store] = lambda: InMemoryCooldownStore()
+    app.dependency_overrides[get_cooldown_store] = lambda: cooldown_store
 
     async with session_factory() as session:
         roles = {
