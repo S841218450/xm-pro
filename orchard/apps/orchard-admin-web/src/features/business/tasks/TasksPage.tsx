@@ -8,16 +8,18 @@ import block from "@/features/workbench/page-blocks.module.scss";
 import { taskList, type TaskItem } from "../mock";
 import styles from "./TasksPage.module.scss";
 
-const COLUMNS: { status: TaskItem["status"]; title: string }[] = [
-  { status: "待开始", title: "待开始" },
-  { status: "执行中", title: "执行中" },
-  { status: "已完成", title: "已完成" },
-];
+const BOARD_STATUSES: TaskItem["status"][] = ["planned", "doing", "done"];
+
+const STATUS_LABEL: Record<TaskItem["status"], string> = {
+  planned: "待开始",
+  doing: "执行中",
+  done: "已完成",
+};
 
 const STATUS_CHIP: Record<TaskItem["status"], string> = {
-  待开始: block.chipAmber ?? "",
-  执行中: block.chipGreen ?? "",
-  已完成: block.chipGray ?? "",
+  planned: block.chipAmber ?? "",
+  doing: block.chipGreen ?? "",
+  done: block.chipGray ?? "",
 };
 
 /** 生产经营 · 农事排产：三列看板 + 新建任务。mock 数据（无支付/库存联动口径）。 */
@@ -29,7 +31,7 @@ export function TasksPage() {
     <div className={styles.page}>
       <div className={styles.toolbar}>
         <span className={styles.summary}>
-          共 {taskList.length} 条任务 · 今日 {taskList.filter((t) => t.status !== "已完成").length} 条待推进
+          共 {taskList.length} 条任务 · 今日 {taskList.filter((t) => t.status !== "done").length} 条待推进
         </span>
         <Button type="primary" icon={<Plus size={14} />} onClick={() => setModalOpen(true)}>
           新建任务
@@ -37,11 +39,11 @@ export function TasksPage() {
       </div>
 
       <div className={styles.board}>
-        {COLUMNS.map((col) => (
-          <Card key={col.status} title={col.title} className={styles.boardCol}>
+        {BOARD_STATUSES.map((status) => (
+          <Card key={status} title={STATUS_LABEL[status]} className={styles.boardCol}>
             <div className={styles.cardList}>
               {taskList
-                .filter((t) => t.status === col.status)
+                .filter((t) => t.status === status)
                 .map((task) => (
                   <div className={styles.taskCard} key={task.id}>
                     <b className={styles.taskTitle}>{task.title}</b>
@@ -50,12 +52,12 @@ export function TasksPage() {
                     </div>
                     <div className={styles.taskFoot}>
                       <span className={styles.taskTime}>{task.time}</span>
-                      <span className={`${block.chip} ${STATUS_CHIP[task.status]}`}>{task.status}</span>
+                      <span className={`${block.chip} ${STATUS_CHIP[task.status]}`}>{STATUS_LABEL[task.status]}</span>
                     </div>
                   </div>
                 ))}
-              {taskList.filter((t) => t.status === col.status).length === 0 && (
-                <div className={styles.emptyCol}>暂无{col.title}任务</div>
+              {taskList.filter((t) => t.status === status).length === 0 && (
+                <div className={styles.emptyCol}>暂无{STATUS_LABEL[status]}任务</div>
               )}
             </div>
           </Card>

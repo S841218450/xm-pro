@@ -5,7 +5,7 @@ export interface TaskItem {
   plot: string;
   assignee: string;
   time: string;
-  status: "待开始" | "执行中" | "已完成";
+  status: "planned" | "doing" | "done";
 }
 
 export interface HarvestBatchItem {
@@ -30,11 +30,11 @@ export interface SalesLedgerItem {
 }
 
 export const taskList: TaskItem[] = [
-  { id: "t1", title: "东区 3 号地块 · 套袋补作业", plot: "东区 3 号", assignee: "王强班组", time: "12-03 09:00", status: "执行中" },
-  { id: "t2", title: "北区 · 红富士分级采收", plot: "北区 2 号", assignee: "李芳班组", time: "12-03 14:00", status: "待开始" },
-  { id: "t3", title: "喷灌设备例行巡检", plot: "全园", assignee: "赵敏", time: "12-03 10:30", status: "已完成" },
-  { id: "t4", title: "西区晚熟品种疏果", plot: "西区 1 号", assignee: "王强班组", time: "12-05 08:30", status: "待开始" },
-  { id: "t5", title: "冬季清园 · 主干涂白", plot: "东区 1 号", assignee: "李芳班组", time: "12-02 13:00", status: "已完成" },
+  { id: "t1", title: "东区 3 号地块 · 套袋补作业", plot: "东区 3 号", assignee: "王强班组", time: "12-03 09:00", status: "doing" },
+  { id: "t2", title: "北区 · 红富士分级采收", plot: "北区 2 号", assignee: "李芳班组", time: "12-03 14:00", status: "planned" },
+  { id: "t3", title: "喷灌设备例行巡检", plot: "全园", assignee: "赵敏", time: "12-03 10:30", status: "done" },
+  { id: "t4", title: "西区晚熟品种疏果", plot: "西区 1 号", assignee: "王强班组", time: "12-05 08:30", status: "planned" },
+  { id: "t5", title: "冬季清园 · 主干涂白", plot: "东区 1 号", assignee: "李芳班组", time: "12-02 13:00", status: "done" },
 ];
 
 export const harvestBatches: HarvestBatchItem[] = [
