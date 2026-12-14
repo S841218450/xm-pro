@@ -28,7 +28,20 @@ def test_each_collector_owns_a_package() -> None:
         if p.is_dir() and not p.name.startswith("__") and (p / "spec.py").is_file()
     )
 
-    assert packages == ["gov", "hui_nong", "jd", "pfsc", "weather"]
+    assert packages == [
+        "agri_info",
+        "caas_news",
+        "fert_news",
+        "gov",
+        "hui_nong",
+        "jd",
+        "moa_gov",
+        "moa_index",
+        "mofcom_local",
+        "pfsc",
+        "stats_agri_input",
+        "weather",
+    ]
     specs = {spec.code for spec in list_collectors(enabled_only=False)}
     for name in packages:
         module = importlib.import_module(f"app.modules.decision.collectors.{name}.spec")
@@ -38,8 +51,20 @@ def test_each_collector_owns_a_package() -> None:
 def test_enabled_collectors_registered() -> None:
     codes = [spec.code for spec in list_collectors()]
 
-    assert codes == ["gx_gov", "hui_nong"]  # 只有已实现的采集器可建计划
-    for code in ("jd_detail", "pfsc_meta", "weather_alarm"):
+    # 只有已实现的采集器可建计划
+    assert codes == [
+        "agri_info",
+        "caas_news",
+        "fert_news",
+        "gx_gov",
+        "hui_nong",
+        "moa_gov",
+        "moa_index",
+        "mofcom_local",
+        "stats_agri_input",
+        "weather_alarm",
+    ]
+    for code in ("jd_detail", "pfsc_meta"):
         assert get_collector(code) is not None  # 能力声明保留，默认停用
 
 
@@ -68,9 +93,9 @@ def test_unknown_collector_rejected() -> None:
 def test_disabled_collector_rejected() -> None:
     with pytest.raises(BizError) as exc:
         validate_subtask(
-            collector_code="weather_alarm",
-            params={"regions": ["青秀区"]},
-            fields=["region", "alarm_type", "published_at", "detail_url"],
+            collector_code="pfsc_meta",
+            params={},
+            fields=["title"],
             keywords=["预警"],
         )
 
@@ -188,8 +213,8 @@ def test_list_collector_allows_empty_keywords() -> None:
 
 
 def test_disabled_collector_cannot_be_planned() -> None:
-    """未实现/停用的采集器（jd/pfsc/weather）不能建子任务，避免必然失败的 run。"""
-    for code in ("jd_detail", "pfsc_meta", "weather_alarm"):
+    """未实现/停用的采集器（jd/pfsc）不能建子任务，避免必然失败的 run。"""
+    for code in ("jd_detail", "pfsc_meta"):
         with pytest.raises(BizError) as exc:
             validate_subtask(
                 collector_code=code,

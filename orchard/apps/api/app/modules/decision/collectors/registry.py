@@ -49,4 +49,17 @@ def _ensure_loaded() -> None:
     if _LOADED:
         return
     _LOADED = True
-    from . import gov, hui_nong, jd, pfsc, weather  # noqa: F401
+    from . import (  # noqa: F401
+        agri_info,
+        caas_news,
+        fert_news,
+        gov,
+        hui_nong,
+        jd,
+        moa_gov,
+        moa_index,
+        mofcom_local,
+        pfsc,
+        stats_agri_input,
+        weather,
+    )

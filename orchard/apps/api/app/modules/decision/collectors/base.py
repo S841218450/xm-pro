@@ -112,7 +112,11 @@ class CollectorSpec(BaseModel):
     required_fields: list[str]
     default_params: dict[str, object] = Field(default_factory=dict)
     parser_key: str
+    # 两段式（列表→详情）：列表页只给标题+链接时，用该解析器再抓详情页取价格等字段
+    detail_parser_key: str | None = None
     dedupe_kind: DedupeKind = DedupeKind.URL
+    # 价格分类（仅 SAMPLE 去重类有意义）：produce/fertilizer/pesticide/index
+    price_category: str = "produce"
     # 基底表的分类（政策/资讯/病虫情报）；价格类不进基底，这里仅作语义声明
     info_type: str = "news"
     notes: str = ""
@@ -235,11 +239,15 @@ def validate_subtask(
 
 @dataclass(frozen=True)
 class FetchTarget:
-    """一次抓取目标：公共流程按它发请求，采集器只负责"抓什么"。"""
+    """一次抓取目标：公共流程按它发请求，采集器只负责"抓什么"。
+
+    `body` 用于 POST JSON 接口（如商务部地方监测的列表 API）；GET 时留空。
+    """
 
     url: str
     method: str = "GET"
     headers: dict[str, str] = field(default_factory=dict)
+    body: str | None = None
 
 
 class Collector(Protocol):

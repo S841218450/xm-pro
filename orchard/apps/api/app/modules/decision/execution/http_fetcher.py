@@ -89,11 +89,16 @@ class HttpxFetcher:
         headers = {"User-Agent": self._ua, **target.headers}
         if self._referer and "Referer" not in headers:
             headers["Referer"] = self._referer
+        content = target.body.encode("utf-8") if target.body is not None else None
+        if content is not None and "Content-Type" not in headers:
+            headers["Content-Type"] = "application/json"
         try:
             async with httpx.AsyncClient(
                 timeout=self._timeout, follow_redirects=True, transport=self._transport
             ) as client:
-                response = await client.request(target.method, target.url, headers=headers)
+                response = await client.request(
+                    target.method, target.url, headers=headers, content=content
+                )
         except httpx.HTTPError as exc:
             raise FetchError(f"请求失败：{target.url}（{exc.__class__.__name__}）") from exc
 
