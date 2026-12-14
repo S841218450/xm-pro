@@ -12,6 +12,7 @@ import { FarmListPage } from "@/features/masterdata/farms/FarmListPage";
 import { PlotListPage } from "@/features/masterdata/plots/PlotListPage";
 import { VarietyListPage } from "@/features/masterdata/varieties/VarietyListPage";
 import { WorkbenchPage as CollectWorkbenchPage } from "@/features/collect/WorkbenchPage";
+import { ConfigCenterPage } from "@/features/collect/config-center/ConfigCenterPage";
 import { RulesPage } from "@/features/collect/RulesPage";
 import { SourcesPage } from "@/features/collect/SourcesPage";
 import { TasksPage as CollectTasksPage } from "@/features/collect/TasksPage";
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/collect/sources" element={<SourcesPage />} />
           <Route path="/collect/rules" element={<RulesPage />} />
           <Route path="/collect/tasks" element={<CollectTasksPage />} />
+          <Route path="/collect/config-center" element={<ConfigCenterPage />} />
           {/* ④ AI 助手 */}
           <Route path="/assistant" element={<AssistantPage />} />
           {/* ⑤ 数据展示 */}

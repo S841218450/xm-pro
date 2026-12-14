@@ -17,8 +17,8 @@ import {
 } from "./mock";
 import styles from "./collect.module.scss";
 
-/* ---------- Tab 1：关键词组 ---------- */
-function KeywordGroups() {
+/* ---------- Tab 1：关键词组（配置中心复用同一实现） ---------- */
+export function KeywordGroups() {
   const [groups, setGroups] = useState<KeywordGroup[]>(keywordGroups);
   const [testText, setTestText] = useState("");
   const [testResult, setTestResult] = useState<KeywordGroup[] | null>(null);
