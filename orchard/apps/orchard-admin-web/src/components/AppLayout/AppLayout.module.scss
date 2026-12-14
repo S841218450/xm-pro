@@ -1,40 +1,44 @@
 @use "@/assets/styles/variables" as *;
 @use "@/assets/styles/mixins" as *;
 
-// 后台壳：视窗锁定 100vh，滚动收敛到内容区（子页面继承宽高，超出仅内容区滚动）
-// 菜单深绿主题经 CSS 变量重定义（合规：改变量不改 .arco-* 类名）
+// 后台壳 · 浮岛骨架（方案七 果实饱满）
+// 侧栏 / 顶栏 / 内容区均为浮起板材：外层 16px 间距 + 24px 果卡圆角；滚动收敛到内容区
 .layout {
   display: flex;
+  gap: $space-4;
   height: 100vh;
+  padding: $space-4;
   overflow: hidden;
-  background: $color-bg-paper;
+  background: $color-bg-page;
 }
 
-// ---- 侧边栏 ----
+// ---- 侧边栏（白色浮岛） ----
 .sider {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 216px;
+  width: 232px;
   height: 100%;
-  background: linear-gradient(180deg, $color-primary-deep-2, $color-primary-ink);
+  padding: 18px 12px 12px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: $radius-card-lg;
+  box-shadow: $shadow-card;
   transition: width 0.2s;
 
-  // Arco Menu dark 主题变量 → 深林绿
-  --color-menu-dark-bg: transparent;
-  --color-menu-dark-hover: rgba(255, 255, 255, 0.08);
-  --color-menu-dark-text: #{$color-sider-text};
-  --color-menu-dark-submenu-bg: rgba(0, 0, 0, 0.18);
+  // 浅色菜单：只改变量，不改 .arco-* 类名
+  --color-menu-light-bg: transparent;
 }
 
 .siderCollapsed {
-  width: 60px;
+  width: 64px;
+  padding: 18px 8px 12px;
 
-  // 收缩态：logo 独立居中（brand 变单列）
   .brand {
     flex-direction: column;
     justify-content: center;
     gap: 0;
+    padding: 2px 0 16px;
   }
 
   .brandSub {
@@ -46,8 +50,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 20px 20px 18px;
-  color: #fff;
+  padding: 2px 8px 18px;
+  color: $color-ink;
 }
 
 .brandLogo {
@@ -55,38 +59,39 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: $color-primary;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, $color-primary-deep, $color-primary-bright);
 }
 
 .brandName {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .brandSub {
   margin-top: 2px;
-  color: #6e9b7c;
-  font-size: 10px;
-  letter-spacing: 2px;
+  color: $color-ink-3;
+  font-size: 11px;
+  letter-spacing: 0.06em;
 }
 
 .menu {
   flex: 1;
-  overflow-y: auto;
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .siderFoot {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: $space-2;
+  padding: 12px 8px 4px;
+  border-top: 1px solid $color-border;
 }
 
 .avatar {
@@ -94,11 +99,11 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #2c5c3b;
-  color: #cfe8d6;
+  background: linear-gradient(140deg, #e8dfc9, #cbd8c6);
+  color: $color-primary-deep;
   font-size: 12px;
   font-weight: 600;
 }
@@ -107,15 +112,17 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #cde3d4;
-  font-size: 12px;
+  color: $color-ink;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
 
   small {
     display: block;
-    color: #6e9b7c;
-    font-size: 10px;
+    color: $color-ink-3;
+    font-size: 11px;
+    font-weight: 400;
   }
 }
 
@@ -124,66 +131,45 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: #6e9b7c;
+  color: $color-ink-3;
   cursor: pointer;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    background: $color-primary-soft;
+    color: $color-primary;
   }
 }
 
-// 收缩态侧栏图标按钮组
+// 收缩态：侧栏只留图标
 .collapsedNav {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px 12px;
+  padding: 4px 0 12px;
 }
 
-.iconBtnDark {
+.ghostBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
-  color: $color-sider-text;
+  color: $color-ink-2;
   cursor: pointer;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-  }
-}
-
-// 顶栏收缩切换按钮
-.collapseBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  margin-right: $space-3;
-  border: 1px solid $color-border;
-  border-radius: 8px;
-  background: #fff;
-  color: $color-text-secondary;
-  cursor: pointer;
-
-  &:hover {
+    background: $color-primary-soft;
     color: $color-primary;
-    border-color: $color-primary;
   }
 }
 
@@ -192,46 +178,77 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: $space-4;
   min-width: 0;
+  height: 100%;
 }
 
+// 顶栏浮岛：上行 面包屑/搜索/账号，下行 页面标签
 .topbar {
   display: flex;
-  align-items: center;
   flex-shrink: 0;
-  height: 56px;
-  padding: 0 $space-5;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px 8px;
   background: #fff;
-  border-bottom: 1px solid $color-border;
+  border-radius: $radius-card-lg;
+  box-shadow: $shadow-card;
+}
+
+.topbarRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.collapseBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: $color-bg-page;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
 }
 
 .crumb {
   color: $color-text-secondary;
   font-size: 13px;
+  font-weight: 500;
 }
 
 .search {
   display: flex;
   align-items: center;
   gap: $space-2;
-  width: 220px;
-  height: 32px;
-  padding: 0 12px;
+  width: 240px;
+  height: 34px;
+  padding: 0 14px;
   margin-left: auto;
-  border: 1px solid $color-border;
-  border-radius: 8px;
+  border: none;
+  border-radius: $radius-pill;
   background: $color-bg-page;
-  color: #86909c;
+  color: $color-ink-3;
   font-size: 12px;
 
   kbd {
     margin-left: auto;
     padding: 1px 5px;
-    border: 1px solid $color-border;
-    border-radius: 4px;
+    border: none;
+    border-radius: 6px;
     background: #fff;
+    color: $color-ink-3;
+    font-family: inherit;
     font-size: 10px;
-    font-family: Menlo, monospace;
   }
 }
 
@@ -239,18 +256,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-left: $space-3;
-  border: 1px solid $color-border;
-  border-radius: 8px;
-  background: #fff;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
   color: $color-text-secondary;
   cursor: pointer;
 
   &:hover {
+    background: $color-primary-soft;
     color: $color-primary;
-    border-color: $color-primary;
   }
 }
 
@@ -258,44 +275,54 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: $space-3;
+  padding: 6px 12px;
+  border-radius: $radius-pill;
+  background: $color-bg-page;
   color: $color-text-secondary;
-  font-size: 13px;
+  font-size: 12px;
 }
 
-// ---- 页面标签栏（顶栏下方：记录访问过的页面，可跳转/关闭，工作台常驻） ----
+// ---- 页面标签：胶囊 tab（记录访问过的页面，可跳转/关闭，工作台常驻） ----
 .pageTabs {
   display: flex;
   flex-shrink: 0;
-  gap: $space-2;
-  padding: 6px $space-5 0;
+  gap: 6px;
+  padding: 2px 0;
   overflow-x: auto;
-  background: #fff;
-  border-bottom: 1px solid $color-border;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .pageTab {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px 4px 10px;
-  border: 1px solid $color-border;
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  padding: 6px 10px 6px 14px;
+  border-radius: $radius-pill;
   color: $color-text-secondary;
-  font-size: $font-size-sm;
+  font-size: 12.5px;
   white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
 
   &:hover {
+    background: $color-primary-soft;
     color: $color-primary;
   }
 }
 
 .pageTabActive {
-  color: $color-primary;
+  background: $color-primary;
+  color: #fff;
   font-weight: 600;
-  background: $color-primary-soft;
-  border-color: $color-primary;
+  box-shadow: $shadow-pill-btn;
+
+  &:hover {
+    background: $color-primary;
+    color: #fff;
+  }
 }
 
 .pageTabLabel {
@@ -312,8 +339,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -330,7 +357,6 @@
 .content {
   flex: 1;
   min-height: 0;
-  padding: $space-5;
   overflow: hidden;
 }
 

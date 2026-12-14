@@ -15,6 +15,7 @@ import {
   Search,
   Send,
   Server,
+  SlidersHorizontal,
   Sprout,
   Tractor,
   TrendingDown,
@@ -90,6 +91,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: "/collect/sources", label: "采集器管理", icon: Server },
       { key: "/collect/rules", label: "过滤规则", icon: Filter },
       { key: "/collect/tasks", label: "任务与记录", icon: ListChecks },
+      { key: "/collect/config-center", label: "配置中心", icon: SlidersHorizontal },
     ],
   },
   {
@@ -285,7 +287,7 @@ export function AppLayout() {
             <Tooltip content="工作台">
               <button
                 type="button"
-                className={styles.iconBtnDark}
+                className={styles.ghostBtn}
                 aria-label="工作台"
                 onClick={() => navigate("/")}
               >
@@ -308,7 +310,7 @@ export function AppLayout() {
                 >
                   <button
                     type="button"
-                    className={styles.iconBtnDark}
+                    className={styles.ghostBtn}
                     aria-label={group.title}
                     onClick={() => {
                       setCollapsed(false);
@@ -326,7 +328,7 @@ export function AppLayout() {
         )}
         {!collapsed && (
           <Menu
-            theme="dark"
+            theme="light"
             selectedKeys={[location.pathname]}
             defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
             openKeys={openKeys}
@@ -390,58 +392,60 @@ export function AppLayout() {
       </aside>
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            aria-label={collapsed ? "展开菜单" : "收缩菜单"}
-            onClick={toggleCollapse}
-          >
-            <PanelLeft size={15} />
-          </button>
-          <div className={styles.crumb}>{crumbOf(location.pathname)}</div>
-          <div className={styles.search}>
-            <Search size={13} />
-            搜索地块 / 品种 / 任务…
-            <kbd>⌘K</kbd>
-          </div>
-          <button type="button" className={styles.iconBtn} aria-label="通知">
-            <Bell size={15} />
-          </button>
-          {user && (
-            <span className={styles.userTag}>
-              <UserRound size={14} />
-              {user.name}
-            </span>
-          )}
-        </header>
-        <nav className={styles.pageTabs} aria-label="已打开页面">
-          {tabs.map((tab) => (
-            <div
-              key={tab.key}
-              className={`${styles.pageTab} ${tab.key === location.pathname ? styles.pageTabActive : ""}`}
+          <div className={styles.topbarRow}>
+            <button
+              type="button"
+              className={styles.collapseBtn}
+              aria-label={collapsed ? "展开菜单" : "收缩菜单"}
+              onClick={toggleCollapse}
             >
-              <button
-                type="button"
-                className={styles.pageTabLabel}
-                onClick={() =>
-                  tab.key !== location.pathname && navigate(tab.key)
-                }
+              <PanelLeft size={15} />
+            </button>
+            <div className={styles.crumb}>{crumbOf(location.pathname)}</div>
+            <div className={styles.search}>
+              <Search size={13} />
+              搜索地块 / 品种 / 任务…
+              <kbd>⌘K</kbd>
+            </div>
+            <button type="button" className={styles.iconBtn} aria-label="通知">
+              <Bell size={15} />
+            </button>
+            {user && (
+              <span className={styles.userTag}>
+                <UserRound size={14} />
+                {user.name}
+              </span>
+            )}
+          </div>
+          <nav className={styles.pageTabs} aria-label="已打开页面">
+            {tabs.map((tab) => (
+              <div
+                key={tab.key}
+                className={`${styles.pageTab} ${tab.key === location.pathname ? styles.pageTabActive : ""}`}
               >
-                {tab.label}
-              </button>
-              {tab.key !== "/" && (
                 <button
                   type="button"
-                  className={styles.pageTabClose}
-                  aria-label={`关闭 ${tab.label} 标签`}
-                  onClick={() => closeTab(tab.key)}
+                  className={styles.pageTabLabel}
+                  onClick={() =>
+                    tab.key !== location.pathname && navigate(tab.key)
+                  }
                 >
-                  <X size={12} />
+                  {tab.label}
                 </button>
-              )}
-            </div>
-          ))}
-        </nav>
+                {tab.key !== "/" && (
+                  <button
+                    type="button"
+                    className={styles.pageTabClose}
+                    aria-label={`关闭 ${tab.label} 标签`}
+                    onClick={() => closeTab(tab.key)}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </nav>
+        </header>
         <main className={styles.content}>
           {[...cachedPages.entries()].map(([path, node]) => (
             <div
