@@ -1,15 +1,23 @@
-"""masterdata 模块端到端测试：果园/地块/品种 CRUD、软删、唯一性、权限。"""
+"""masterdata 模块端到端测试：果园/地块/品种/员工/客户 CRUD、软删、唯一性、权限。"""
 
 import httpx
 import pytest
 
-from app.core.error_codes import MD_FARM_HAS_PLOTS, MD_NAME_EXISTS, MD_NOT_FOUND, MD_REF_NOT_FOUND
+from app.core.error_codes import (
+    MD_FARM_HAS_PLOTS,
+    MD_NAME_EXISTS,
+    MD_NOT_FOUND,
+    MD_REF_NOT_FOUND,
+    VALIDATION_ERROR,
+)
 
 pytestmark = pytest.mark.asyncio
 
 FARMS = "/api/admin/masterdata/farms"
 PLOTS = "/api/admin/masterdata/plots"
 VARIETIES = "/api/admin/masterdata/varieties"
+EMPLOYEES = "/api/admin/masterdata/employees"
+CUSTOMERS = "/api/admin/masterdata/customers"
 
 
 async def test_farm_crud_flow(client: httpx.AsyncClient, admin_headers: dict[str, str]) -> None:
@@ -132,6 +140,78 @@ async def test_variety_crud(client: httpx.AsyncClient, admin_headers: dict[str, 
     await client.delete(f"{VARIETIES}/{variety['id']}", headers=admin_headers)
     resp = await client.get(VARIETIES, headers=admin_headers)
     assert resp.json()["data"]["total"] == 0
+
+
+async def test_employee_crud_and_status_filter(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    resp = await client.post(
+        EMPLOYEES,
+        json={"name": "李四", "phone": "13800000001", "role": "果树管理"},
+        headers=admin_headers,
+    )
+    employee = resp.json()["data"]
+    assert employee["id"].startswith("1006")  # 雪花前缀：员工 1006
+    assert employee["status"] == "active"
+
+    resp = await client.get(EMPLOYEES, params={"status": "active"}, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 1
+
+    resp = await client.put(
+        f"{EMPLOYEES}/{employee['id']}", json={"status": "inactive"}, headers=admin_headers
+    )
+    assert resp.json()["data"]["status"] == "inactive"
+
+    resp = await client.get(EMPLOYEES, params={"status": "active"}, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 0
+    resp = await client.get(EMPLOYEES, params={"status": "inactive"}, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 1
+
+    # 状态只认英文短码（中文/未知码直接校验失败）
+    resp = await client.post(
+        EMPLOYEES, json={"name": "王五", "status": "在职"}, headers=admin_headers
+    )
+    assert resp.json()["code"] == VALIDATION_ERROR
+
+    resp = await client.delete(f"{EMPLOYEES}/{employee['id']}", headers=admin_headers)
+    assert resp.json()["success"] is True
+    resp = await client.get(f"{EMPLOYEES}/{employee['id']}", headers=admin_headers)
+    assert resp.json()["code"] == MD_NOT_FOUND
+
+
+async def test_customer_crud_type_filter_and_name_unique(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    resp = await client.post(
+        CUSTOMERS,
+        json={"name": "南宁水果批发部", "phone": "13900000001", "type": "wholesale", "level": "A"},
+        headers=admin_headers,
+    )
+    customer = resp.json()["data"]
+    assert customer["id"].startswith("1008")  # 雪花前缀：客户 1008
+    assert customer["type"] == "wholesale"
+
+    # 类型默认个人
+    resp = await client.post(CUSTOMERS, json={"name": "散客"}, headers=admin_headers)
+    assert resp.json()["data"]["type"] == "individual"
+
+    resp = await client.post(CUSTOMERS, json={"name": "南宁水果批发部"}, headers=admin_headers)
+    assert resp.json()["code"] == MD_NAME_EXISTS
+
+    resp = await client.get(CUSTOMERS, params={"type": "wholesale"}, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 1
+    resp = await client.get(CUSTOMERS, params={"type": "group"}, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 0
+
+    resp = await client.put(
+        f"{CUSTOMERS}/{customer['id']}", json={"level": "B"}, headers=admin_headers
+    )
+    assert resp.json()["data"]["level"] == "B"
+
+    resp = await client.delete(f"{CUSTOMERS}/{customer['id']}", headers=admin_headers)
+    assert resp.json()["success"] is True
+    resp = await client.get(CUSTOMERS, headers=admin_headers)
+    assert resp.json()["data"]["total"] == 1
 
 
 async def test_viewer_can_read_but_not_write(

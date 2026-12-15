@@ -2,11 +2,17 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.pagination import PageParams
+
+# ---- 状态/类型码值（英文短码，数据模型 §7） ----
+
+EmployeeStatus = Literal["active", "inactive"]
+CustomerType = Literal["wholesale", "group", "individual"]
+CustomerLevel = Literal["A", "B", "C"]
 
 # ---- 查询参数（GET 列表用） ----
 
@@ -22,6 +28,16 @@ class PlotQuery(PageParams):
 
 class VarietyQuery(PageParams):
     keyword: str | None = Field(default=None, max_length=64)
+
+
+class EmployeeQuery(PageParams):
+    keyword: str | None = Field(default=None, max_length=64, description="姓名/手机号模糊过滤")
+    status: EmployeeStatus | None = Field(default=None, description="在职状态")
+
+
+class CustomerQuery(PageParams):
+    keyword: str | None = Field(default=None, max_length=64, description="名称/手机号模糊过滤")
+    type: CustomerType | None = Field(default=None, description="客户类型")
 
 
 # ---- 果园 ----
@@ -111,3 +127,60 @@ class VarietyOut(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ---- 员工 ----
+
+class EmployeeIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    role: str | None = Field(default=None, max_length=32, description="岗位")
+    status: EmployeeStatus = Field(default="active")
+
+
+class EmployeeUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    role: str | None = Field(default=None, max_length=32)
+    status: EmployeeStatus | None = Field(default=None)
+
+
+class EmployeeOut(BaseModel):
+    id: str
+    name: str
+    phone: str | None = None
+    role: str | None = None
+    status: EmployeeStatus
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---- 客户 ----
+
+class CustomerIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    type: CustomerType = Field(default="individual")
+    level: CustomerLevel | None = Field(default=None)
+
+
+class CustomerUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    type: CustomerType | None = Field(default=None)
+    level: CustomerLevel | None = Field(default=None)
+
+
+class CustomerOut(BaseModel):
+    id: str
+    name: str
+    phone: str | None = None
+    type: CustomerType
+    level: CustomerLevel | None = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+

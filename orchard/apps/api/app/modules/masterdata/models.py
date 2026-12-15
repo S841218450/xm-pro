@@ -1,8 +1,9 @@
-"""masterdata 模块 ORM：果园、地块、品种（M0 主数据闭环三张表）。
+"""masterdata 模块 ORM：果园、地块、品种（M0）+ 员工、客户（M1）。
 
 - 主数据统一软删（deleted_at 置位），列表/详情一律过滤已删；
 - plot.boundary_geojson 存 GeoJSON（PG 上 JSONB，SQLite 测试退化 JSON）；
-- tree/planting_batch/employee 等后续表就绪时在本模块追加。
+- status/type 只存英文短码（数据模型 §7），中文文案在前端映射；
+- tree/planting_batch 等后续表就绪时在本模块追加。
 """
 
 from datetime import datetime
@@ -56,4 +57,34 @@ class CropVariety(Base, IdTimestampMixin):
     category: Mapped[str | None] = mapped_column(String(32))  # 大类（仁果/核果/柑橘…）
     maturity_days: Mapped[int | None] = mapped_column()  # 成熟期天数
     remark: Mapped[str | None] = mapped_column(String(255))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class Employee(Base, IdTimestampMixin):
+    """员工/临时工档案：农事任务派工、执行记录引用。"""
+
+    __tablename__ = "employee"
+    __snowflake_module__ = SnowflakeModule.EMPLOYEE
+
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    phone: Mapped[str | None] = mapped_column(String(32))
+    role: Mapped[str | None] = mapped_column(String(32))  # 岗位：果园管理/临时工/技术员…
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default="active"
+    )  # active 在职 / inactive 停用
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class Customer(Base, IdTimestampMixin):
+    """客户档案（批发/团购/个人）：销售台账引用。"""
+
+    __tablename__ = "customer"
+    __snowflake_module__ = SnowflakeModule.CUSTOMER
+
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    phone: Mapped[str | None] = mapped_column(String(32))
+    type: Mapped[str] = mapped_column(
+        String(16), default="individual", server_default="individual"
+    )  # wholesale 批发 / group 团购 / individual 个人
+    level: Mapped[str | None] = mapped_column(String(16))  # A 重点 / B 常规 / C 零散
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

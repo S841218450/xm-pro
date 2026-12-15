@@ -5,6 +5,8 @@
 
 from fastapi import APIRouter
 
+from .customer import router as customer_router
+from .employee import router as employee_router
 from .farm import router as farm_router
 from .plot import router as plot_router
 from .variety import router as variety_router
@@ -13,5 +15,7 @@ router = APIRouter(prefix="/admin/masterdata", tags=["masterdata"])
 router.include_router(farm_router)
 router.include_router(plot_router)
 router.include_router(variety_router)
+router.include_router(employee_router)
+router.include_router(customer_router)
 
 __all__ = ["router"]
