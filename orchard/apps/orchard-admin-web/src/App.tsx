@@ -8,6 +8,8 @@ import { SalesLedgerPage } from "@/features/business/sales-ledger/SalesLedgerPag
 import { TasksPage } from "@/features/business/tasks/TasksPage";
 import { LoginPage } from "@/features/auth/login/LoginPage";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { CustomerListPage } from "@/features/masterdata/customers/CustomerListPage";
+import { EmployeeListPage } from "@/features/masterdata/employees/EmployeeListPage";
 import { FarmListPage } from "@/features/masterdata/farms/FarmListPage";
 import { PlotListPage } from "@/features/masterdata/plots/PlotListPage";
 import { VarietyListPage } from "@/features/masterdata/varieties/VarietyListPage";
@@ -47,6 +49,8 @@ export default function App() {
           <Route path="/masterdata/farms" element={<FarmListPage />} />
           <Route path="/masterdata/plots" element={<PlotListPage />} />
           <Route path="/masterdata/varieties" element={<VarietyListPage />} />
+          <Route path="/masterdata/employees" element={<EmployeeListPage />} />
+          <Route path="/masterdata/customers" element={<CustomerListPage />} />
           <Route path="/business/tasks" element={<TasksPage />} />
           <Route path="/business/harvests" element={<HarvestsPage />} />
           <Route path="/business/sales-ledger" element={<SalesLedgerPage />} />

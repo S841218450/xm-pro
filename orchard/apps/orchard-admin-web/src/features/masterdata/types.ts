@@ -58,3 +58,63 @@ export interface VarietyInput {
   maturity_days?: number;
   remark?: string;
 }
+
+// ---- 员工 ----
+
+export type EmployeeStatus = "active" | "inactive";
+
+export const EMPLOYEE_STATUS_LABEL: Record<EmployeeStatus, string> = {
+  active: "在职",
+  inactive: "停用",
+};
+
+export interface Employee {
+  id: string;
+  name: string;
+  phone: string | null;
+  role: string | null;
+  status: EmployeeStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeInput {
+  name: string;
+  phone?: string;
+  role?: string;
+  status?: EmployeeStatus;
+}
+
+// ---- 客户 ----
+
+export type CustomerType = "wholesale" | "group" | "individual";
+export type CustomerLevel = "A" | "B" | "C";
+
+export const CUSTOMER_TYPE_LABEL: Record<CustomerType, string> = {
+  wholesale: "批发",
+  group: "团购",
+  individual: "个人",
+};
+
+export const CUSTOMER_LEVEL_LABEL: Record<CustomerLevel, string> = {
+  A: "重点",
+  B: "常规",
+  C: "零散",
+};
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string | null;
+  type: CustomerType;
+  level: CustomerLevel | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomerInput {
+  name: string;
+  phone?: string;
+  type?: CustomerType;
+  level?: CustomerLevel;
+}

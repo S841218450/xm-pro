@@ -67,6 +67,8 @@ const NAV_GROUPS: NavGroup[] = [
       { key: "/masterdata/farms", label: "果园管理", icon: Sprout },
       { key: "/masterdata/plots", label: "地块管理", icon: Database },
       { key: "/masterdata/varieties", label: "品种管理", icon: Leaf },
+      { key: "/masterdata/employees", label: "员工管理", icon: UserRound },
+      { key: "/masterdata/customers", label: "客户管理", icon: UsersRound },
       { key: "/business/tasks", label: "农事排产", icon: Workflow },
       { key: "/business/harvests", label: "收获记录", icon: Tractor },
       { key: "/business/sales-ledger", label: "销售台账", icon: ChartLine },

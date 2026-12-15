@@ -1,6 +1,20 @@
 import { del, get, post, put } from "@/lib/request";
 
-import type { Farm, FarmInput, PageData, Plot, PlotInput, Variety, VarietyInput } from "./types";
+import type {
+  Customer,
+  CustomerInput,
+  CustomerType,
+  Employee,
+  EmployeeInput,
+  EmployeeStatus,
+  Farm,
+  FarmInput,
+  PageData,
+  Plot,
+  PlotInput,
+  Variety,
+  VarietyInput,
+} from "./types";
 
 const BASE = "/admin/masterdata";
 
@@ -80,4 +94,50 @@ export function updateVariety(id: string, input: Partial<VarietyInput>): Promise
 
 export function deleteVariety(id: string): Promise<null> {
   return del<null>(`${BASE}/varieties/${id}`);
+}
+
+// ---- 员工 ----
+
+export function listEmployees(params: {
+  page?: number;
+  page_size?: number;
+  keyword?: string;
+  status?: EmployeeStatus;
+}): Promise<PageData<Employee>> {
+  return get<PageData<Employee>>(`${BASE}/employees${withQuery(params)}`);
+}
+
+export function createEmployee(input: EmployeeInput): Promise<Employee> {
+  return post<Employee>(`${BASE}/employees`, input);
+}
+
+export function updateEmployee(id: string, input: Partial<EmployeeInput>): Promise<Employee> {
+  return put<Employee>(`${BASE}/employees/${id}`, input);
+}
+
+export function deleteEmployee(id: string): Promise<null> {
+  return del<null>(`${BASE}/employees/${id}`);
+}
+
+// ---- 客户 ----
+
+export function listCustomers(params: {
+  page?: number;
+  page_size?: number;
+  keyword?: string;
+  type?: CustomerType;
+}): Promise<PageData<Customer>> {
+  return get<PageData<Customer>>(`${BASE}/customers${withQuery(params)}`);
+}
+
+export function createCustomer(input: CustomerInput): Promise<Customer> {
+  return post<Customer>(`${BASE}/customers`, input);
+}
+
+export function updateCustomer(id: string, input: Partial<CustomerInput>): Promise<Customer> {
+  return put<Customer>(`${BASE}/customers/${id}`, input);
+}
+
+export function deleteCustomer(id: string): Promise<null> {
+  return del<null>(`${BASE}/customers/${id}`);
 }
