@@ -20,7 +20,7 @@ xm-pro/
 │   └── apps/api/        # FastAPI 后端（SQLAlchemy 2 async + Alembic + ARQ + APScheduler；后端统一落此处）
 ├── packages/
 │   └── extractor/       # 无依赖页面抽取函数（插件与 browser-worker 共用，只写一份）
-├── deploy/              # compose / Dockerfile / nginx 片段（旧 B0 口径待清理）
+├── orchard/infra/       # 整体编排 compose + nginx 片段（后端服务级 compose 在 orchard/apps/api/deploy/）
 ├── docs/                # 规范 + 架构 + 决策归档
 └── extension/           # 浏览器插件（规划中，WXT + MV3）
 ```

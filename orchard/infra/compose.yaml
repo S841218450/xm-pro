@@ -1,0 +1,12 @@
+# orchard 整体编排：各端自己的 compose 收在各自目录，这里只做聚合
+# 需要 Docker Compose ≥ 2.20（include 语法）；低版本可直接用后端自己的 compose 起服务
+# 单个服务改动不需要重新编排整体：
+#   docker compose -f orchard/infra/compose.yaml up -d --build worker   # 只重建 worker
+#   docker compose -f orchard/infra/compose.yaml up -d                  # 全量收敛
+# 后端服务定义（api / worker / migrate）：orchard/apps/api/deploy/compose.yaml
+# 边缘（/orchard/ 静态与 /orchard/api 反代）由 1Panel nginx 承担，见 nginx/orchard.conf.snippet
+
+name: orchard
+
+include:
+  - ../apps/api/deploy/compose.yaml

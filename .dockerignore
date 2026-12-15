@@ -10,5 +10,11 @@
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
+**/logs
+**/data
 docs
 *.md
+# 非后端端（镜像不需要）
+orchard/apps/orchard-admin-web
+orchard/apps/h5
+scripts

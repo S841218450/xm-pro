@@ -2,17 +2,46 @@
 
 orchard 是共享主机上的**租户之一**：边缘由 1Panel nginx 承担，数据层复用主机现有 PG/Redis，**不自带 Caddy / PostgreSQL / Redis 容器**。完整取舍见[部署口径统一](../docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md)，容量口径见[系统架构 §6](../docs/架构/系统架构.md)。
 
-## 计划结构（待建）
+## 目录与编排
 
 ```text
-api         # FastAPI + Node（采集解析桥），容器内 8000，发布到宿主 127.0.0.1:8100
-worker      # ARQ + APScheduler，无端口
-scheduler   # 视内存决定是否独立（内存紧张时并入 worker）
-# 以下是主机的（1Panel 管理），不是 orchard 的：
-#   nginx    # 80/443、TLS、静态托管、/orchard/api 反代
-#   postgres # 主机实例，orchard 独立库 + 独立用户
-#   redis    # 主机实例，orchard 独立 db index
+orchard/infra/
+├── compose.yaml                # 整体编排：include ../apps/api/deploy/compose.yaml
+└── nginx/orchard.conf.snippet  # 1Panel 站点片段（/orchard/ 静态、/orchard/api 反代）
+orchard/apps/api/
+├── Dockerfile                  # api / worker / migrate 共享镜像（内含 Node 解析桥）
+└── deploy/
+    ├── compose.yaml            # 服务级编排：可单独 up/rebuild api 或 worker
+    └── .env.example            # 生产环境变量模板（复制为同目录 .env）
 ```
+
+- 服务：api（容器 8000 → 宿主 `127.0.0.1:8100`）、worker（PG 队列消费 + APScheduler，无端口）、migrate（一次性 `alembic upgrade head`，`profiles: [tools]`，只在 `run` 时执行）。
+- 单服务改动只重建该服务：`docker compose -f orchard/apps/api/deploy/compose.yaml up -d --build worker`；整体收敛：`docker compose -f orchard/infra/compose.yaml up -d`。
+- scheduler 并入 worker 同进程（`app/worker/main.py`），内存紧张时不再单列容器。
+
+## 部署流程（服务器）
+
+首次部署（只做一次）：
+
+1. **代码**：`git clone` 到服务器固定目录（建议 `/opt/orchard`），私有仓库先配 deploy key / token。
+2. **数据层**：1Panel 里建 `orchard` 库 + 独立用户；Redis 选一个空闲 db index。
+3. **环境变量**：`cp orchard/apps/api/deploy/.env.example orchard/apps/api/deploy/.env`，填 PG/Redis 密码与 `JWT_SECRET`（`openssl rand -hex 32`），`chmod 600`。
+4. **网络**：`docker network ls` 里要有 `1panel-network`（1Panel 安装后自带）。
+5. **起服务**：`bash orchard/infra/deploy.sh`（构建镜像 → 起 api/worker → 迁移 → 就绪探针）。
+6. **初始化数据**（仅首次）：
+   `docker compose -f orchard/apps/api/deploy/compose.yaml run --rm api python -m app.modules.auth.seed`，
+   再跑 `... python -m app.modules.decision.seed`。
+7. **边缘**：把 `nginx/orchard.conf.snippet` 追加进 1Panel 站点的 server 块，`nginx -t` 通过后 reload；admin 静态产物放站点目录。
+
+日常发布（改了后端代码）：
+
+1. `git pull --ff-only`（或直接 `bash orchard/infra/deploy.sh --pull`）；
+2. `bash orchard/infra/deploy.sh`；只动 worker 用 `--service worker`，本次没改模型可加 `--skip-migrate`；
+3. 脚本最后打 `http://127.0.0.1:8100/api/health/ready`，200 即发布完成，失败会打印容器排查命令。
+
+- 当前是「服务器源码构建」模式（需要 git + docker），不是镜像仓库分发；构建峰值吃内存，和 xm-pro 重活错峰执行。
+- 回滚：`git checkout <上一个提交>` 后重跑脚本；迁移不会自动回退，需要时手工 `alembic downgrade`。
+- CI 目前只做门禁，`deploy` job（Actions SSH → deploy.sh）仍待补，现阶段手动执行即可。
 
 分期（与 M 批次绑定，避免空转占内存）：
 
@@ -52,7 +81,7 @@ location /orchard/ {
 1. **Redis 必须带密码**：`REDIS_URL=redis://:<密码>@<host>:6379/<db>`；若有 ACL 用户则为 `redis://<用户名>:<密码>@...`。
    密码含 `@ # / ? %` 等字符时必须 URL 编码，否则会被解析成别的主机/路径。
    验证：`redis-cli -h <host> -a '<密码>' ping` 返回 PONG 才算通。
-2. **PG 端口**：1Panel 发布的宿主机端口可能不是 5432（本项目实测 15432），`DATABASE_URL` 要用发布端口。
+2. **PG 端口**：1Panel 发布的宿主机端口可能不是 5432（本项目实测 15432）。容器在 `1panel-network` 内直接用容器名 + 5432；走宿主机地址时把 `PG_PORT` 改成发布端口。
 3. **接口自检**：`curl -s <host>/api/health/ready` 必须 200；503 说明数据库或 Redis 有一项不通。
 
 ## 备份
@@ -65,6 +94,12 @@ location /orchard/ {
 
 主机实测总 3.64G、可用 1.8G、现负载 ~2.5G（2026-12-08）。orchard 首期 api + worker ≈ 330–510MB，叠加 xm-pro 后没有冗余；M6 起采集栈上线前必须升 8G 或与 xm-pro 严格错峰。所有容器必须配 `mem_limit`。
 
-当前只有本说明，compose / 站点片段 / 备份脚本待 M1 接口与前端产物确定后创建。
+镜像与运行内存是两回事：
+
+- **镜像只占磁盘**（约 350MB：python-slim + Node 二进制 + 依赖，已 non-root、`uv cache clean`、`.dockerignore` 排除前端与缓存），不常驻内存；`docker image prune` 清理旧 tag 即可。
+- **常驻内存看容器 RSS**：api 约 100–150MB、worker 约 80–150MB（Node 解析子进程仅 worker 内按需拉起，并发 2），已由 `mem_limit: 512m / 384m` 兜底。
+- api 与 worker **共用同一个镜像**：代码本来就同包，分开构建只会多占一份磁盘；「单独部署」用 compose 指定服务即可（`up -d --build worker`），不需要拆镜像。
+
+部署产物已落地：整体编排在本目录 `compose.yaml`，后端服务级编排与镜像在 `orchard/apps/api/deploy/compose.yaml`、`orchard/apps/api/Dockerfile`；备份脚本待建。
 
 > AI生成

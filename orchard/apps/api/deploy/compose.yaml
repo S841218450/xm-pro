@@ -1,0 +1,102 @@
+# orchard 后端服务编排（api / worker / migrate）
+# 口径依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
+# 数据层复用主机 1Panel PG/Redis（独立库 + 独立 redis db index），本文件不自带。
+#
+# 单服务部署（只重建/重启目标服务，不重新编排其他服务）：
+#   docker compose -f orchard/apps/api/deploy/compose.yaml up -d --build worker
+#   docker compose -f orchard/apps/api/deploy/compose.yaml up -d --build --no-deps api
+# 整体编排见 orchard/infra/compose.yaml（include 本文件，无需重复定义服务）。
+#
+# 迁移 / 种子（一次性任务，不常驻）：
+#   docker compose -f orchard/apps/api/deploy/compose.yaml run --rm migrate
+#   docker compose -f orchard/apps/api/deploy/compose.yaml run --rm api python -m app.modules.auth.seed
+#   docker compose -f orchard/apps/api/deploy/compose.yaml run --rm api python -m app.modules.decision.seed
+
+name: orchard
+
+x-build: &orchard-build
+  # 构建上下文是仓库根：镜像需要同时带上 orchard/apps/api 与 packages/extractor
+  context: ../../../..
+  dockerfile: orchard/apps/api/Dockerfile
+
+networks:
+  1panel-network:
+    external: true
+
+volumes:
+  # 固定卷名：无论从本文件单服务起，还是经 orchard/infra 整体起，都挂同一份数据
+  orchard-data:
+    name: orchard-data
+  orchard-logs:
+    name: orchard-logs
+
+services:
+  api:
+    build: *orchard-build
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-api
+    # 只绑回环，由 1Panel nginx 反代 /orchard/api/
+    ports:
+      - "127.0.0.1:8100:8000"
+    env_file: .env
+    environment:
+      - APP_ENV=production
+    volumes:
+      - orchard-data:/app/data
+      - orchard-logs:/app/logs
+    networks: [1panel-network]
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; r=u.urlopen('http://127.0.0.1:8000/api/health', timeout=3); exit(0 if r.status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  worker:
+    build: *orchard-build
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-worker
+    # PG 表即队列：worker = claim 循环 + APScheduler tick（不再用 ARQ）
+    command: ["python", "-m", "app.worker.main"]
+    env_file: .env
+    environment:
+      - APP_ENV=production
+      - ORCHARD_WORKER_ID=worker-1
+      # api 与 worker 共写同一日志卷，分目录避免互相追加同一文件
+      - LOG_DIR=/app/logs/worker
+    volumes:
+      - orchard-data:/app/data
+      - orchard-logs:/app/logs
+    networks: [1panel-network]
+    mem_limit: 384m
+    restart: unless-stopped
+    # 停调度器 → 关 Redis → 关连接池，留出收尾时间
+    stop_grace_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q app.worker.main /proc/1/cmdline"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging: *logging
+
+  # 一次性迁移任务：只在显式 run 时执行，不参与 up 的常驻编排
+  migrate:
+    profiles: ["tools"]
+    build: *orchard-build
+    image: orchard-api:${IMAGE_TAG:-local}
+    env_file: .env
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      - APP_ENV=production
+    networks: [1panel-network]
+    restart: "no"
+    logging: *logging

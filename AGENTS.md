@@ -22,7 +22,7 @@ xm-pro/
 ├── packages/extractor/ # 无依赖抽取函数 —— 待初始化
 ├── docs/               # 规范 + 架构 + 决策记录 —— 已有
 ├── extension/          # 浏览器插件 —— 规划中，勿提前创建
-└── deploy/             # compose / Dockerfile / nginx 片段 —— 旧 B0 口径待清理
+└── orchard/infra/      # 整体编排 compose + 1Panel nginx 片段（后端服务级 compose 在 orchard/apps/api/deploy/）
 ```
 
 > 2026-12-10：原 `apps/server` B0 骨架（2026-12-08 初始化）经确认属搭建位置错误，worker/scheduler 与 redis/apscheduler 依赖已并入 `orchard/apps/api`（arq 已随后续 PG 队列决策移除），骨架目录已删除；CI 的 xmpro-server job 同步移除。后端设计、开发与验证一律基于 `orchard/apps/api`（细则见 orchard/apps/api/AGENTS.md）。**前端已存在，勿重建**：orchard/apps/orchard-admin-web；xm-pro 前端批次另行处理。部署形态以 [docs/决策/2026-12-10-部署口径统一](orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md) 为准（B0 的 compose/18000 口径已被其取代）。
