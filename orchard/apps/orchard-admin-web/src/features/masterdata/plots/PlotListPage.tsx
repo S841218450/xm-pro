@@ -102,7 +102,7 @@ export function PlotListPage() {
         soil_type: values.soil_type || undefined,
       };
       if (editing) {
-        // 所属果园创建后不迁移（首版约束，避免批次/树档案漂移）
+        // 所属果园创建后不迁移（首版约束，避免批次漂移）
         const { farm_id: _ignored, ...rest } = payload;
         await updatePlot(editing.id, rest);
         message.success?.("地块已更新");
