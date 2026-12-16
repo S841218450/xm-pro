@@ -41,7 +41,25 @@ orchard/apps/api/
 
 - 当前是「服务器源码构建」模式（需要 git + docker），不是镜像仓库分发；构建峰值吃内存，和 xm-pro 重活错峰执行。
 - 回滚：`git checkout <上一个提交>` 后重跑脚本；迁移不会自动回退，需要时手工 `alembic downgrade`。
-- CI 目前只做门禁，`deploy` job（Actions SSH → deploy.sh）仍待补，现阶段手动执行即可。
+
+## 自动部署（GitHub Actions SSH）
+
+CI（`.github/workflows/ci.yml`）在 main 上全绿后，`.github/workflows/deploy.yml` 经 `workflow_run` 触发 `ubuntu-latest` runner，SSH 到服务器执行：
+
+```bash
+cd /opt/orchard && flock -w 900 /tmp/orchard-deploy.lock bash orchard/infra/deploy.sh --pull
+```
+
+- 不引入 Jenkins，也不加 webhook 监听器 / self-hosted runner（[B0 方案 §8](../../docs/方案/2026-12-08-B0-Monorepo初始化与部署方案.md) 已定）。
+- 触发条件：`push` 到 `main` 且 CI `conclusion == success`；PR 不触发。
+- 部署并发：`concurrency: orchard-deploy` 且 `cancel-in-progress: false`，新 push 排队不打断正在进行的构建；服务器端 `flock` 再保证与手动执行互斥。
+- 需要配置的 GitHub secrets（Settings → Secrets and variables → Actions）：
+  - `ORCHARD_DEPLOY_HOST` / `ORCHARD_DEPLOY_USER` / `ORCHARD_DEPLOY_PORT`（默认 22）
+  - `ORCHARD_DEPLOY_SSH_KEY`：专用部署私钥
+  - `ORCHARD_DEPLOY_KNOWN_HOSTS`：`ssh-keyscan -p <port> <host>` 的输出，非 22 端口要写成 `[host]:port` 形式
+- 服务器前置：仓库固定在 `/opt/orchard`；部署用户在 `docker` 组（可免密执行 docker）；仓库 remote 支持非交互拉取（私有库用 SSH remote + 只读 deploy key，或 PAT）；防火墙允许 GitHub 托管 runner 访问 SSH。生产 `.env` 只留服务器，不进 GitHub Secrets。
+- 已知边界：`--pull` 拉的是服务器当前 main，不保证恰为 CI 验证的那个 commit（短时间连续 push 可能多带一个未验证提交）；CI 路径过滤未命中时不触发部署；`deploy.sh` 先 `up` 后 `migrate`，迁移失败时新代码已起而 schema 未升级，需看 Actions 失败与容器日志处理。
+- 首次部署仍手动：seed、nginx 片段、`.env` 不归自动部署管。
 
 分期（与 M 批次绑定，避免空转占内存）：
 
