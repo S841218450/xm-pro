@@ -55,6 +55,7 @@ $radius-pill: 999px;
 $shadow-card: 0 1px 2px rgba(28, 42, 33, 0.05), 0 18px 44px -18px rgba(28, 42, 33, 0.13);
 $shadow-card-hover: 0 2px 4px rgba(28, 42, 33, 0.06), 0 22px 52px -18px rgba(28, 42, 33, 0.17);
 $shadow-pill-btn: 0 6px 16px -6px rgba(23, 106, 67, 0.55);
+$shadow-content: 0 1px 2px rgba(28, 42, 33, 0.04), 0 14px 36px -20px rgba(28, 42, 33, 0.18); // 内容卡轻浮（比壳层轻一档，避免卡中卡）
 
 /* ---------- 字号 ---------- */
 $font-size-base: 14px;

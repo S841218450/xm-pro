@@ -1,131 +1,388 @@
+// 生产看板内容区：物候历版式（决策 2026-12-16，样张 B2/B3）
+// 只改内容区，外壳 AppLayout 不动；颜色 / 圆角 / 阴影统一引用 tokens。
 @use "@/assets/styles/variables" as *;
 
 .page {
-  position: relative;
-}
-
-.kpiRow {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: $space-4;
-  margin-bottom: $space-4;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: $space-4;
-}
-
-.barLegend {
   display: flex;
-  gap: 14px;
-  margin-left: auto;
-  color: $color-text-secondary;
-  font-size: 11px;
+  flex-direction: column;
+  gap: $space-4;
+}
 
-  i {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 4px;
-    border-radius: 3px;
-    vertical-align: -1px;
+.card {
+  min-width: 0;
+  background: #fff;
+  border-radius: $radius-card;
+  box-shadow: $shadow-content;
+}
+
+/* ---------- 首卡：日期 / 物候尺 / 读数 / 警示 ---------- */
+.hero {
+  padding: 24px 26px;
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $space-4;
+}
+
+.eyebrow {
+  color: $color-ink-3;
+  font-size: 11.5px;
+}
+
+.heroTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 6px 0 0;
+  color: $color-ink;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+
+  small {
+    color: $color-ink-2;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 }
 
-.barChart {
+.heroSide {
+  flex: none;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  line-height: 1.8;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroSide span {
+  display: block;
+}
+
+/* 物候尺：圆角软段 + 今日标线 */
+.ruler {
+  position: relative;
+  margin-top: 26px;
+}
+
+.bands {
+  display: flex;
+  gap: 3px;
+  height: 26px;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  color: $color-ink-2;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.bandDormant {
+  background: rgba($color-ink, 0.05);
+  color: $color-ink-3;
+}
+
+.bandSprout {
+  background: rgba($color-primary-bright, 0.08);
+}
+
+.bandBloom {
+  background: rgba($color-primary-bright, 0.14);
+}
+
+.bandSet {
+  background: rgba($color-primary-bright, 0.1);
+}
+
+.bandSwell {
+  background: rgba($color-primary-bright, 0.07);
+}
+
+.bandColor {
+  background: rgba($color-amber, 0.14);
+}
+
+.bandPick {
+  background: rgba($color-primary, 0.22);
+  color: $color-ink;
+  font-weight: 600;
+}
+
+.months {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 0 2px;
+}
+
+.months span {
+  color: $color-ink-3;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.today {
+  position: absolute;
+  top: -6px;
+  bottom: 22px;
+  width: 2px;
+  border-radius: 2px;
+  background: $color-primary;
+  pointer-events: none;
+}
+
+.today span {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  transform: translateX(35%);
+  color: $color-primary;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 读数：直接落在卡片上，无分栏线 */
+.readouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.readoutLabel {
+  color: $color-ink-3;
+  font-size: 11.5px;
+}
+
+.readoutValue {
+  margin-top: 5px;
+  color: $color-ink;
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutValue small {
+  margin-left: 4px;
+  color: $color-ink-2;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.readoutNote {
+  margin-top: 5px;
+  color: $color-ink-3;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutNoteUp {
+  color: $color-primary;
+}
+
+.warnLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: $color-ink-2;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.warnLine strong {
+  color: $color-ink;
+  font-weight: 600;
+}
+
+.warnDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: $color-amber;
+  transform: translateY(-1px);
+}
+
+/* ---------- 双栏内容卡 ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: $space-4;
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 0;
+}
+
+.cardTitle {
+  margin: 0;
+  color: $color-ink;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cardMeta {
+  color: $color-ink-3;
+  font-size: 11.5px;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  color: $color-ink-3;
+  font-size: 11px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legendSwatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legendHarvested {
+  background: $color-primary;
+}
+
+.legendEstimated {
+  background: rgba($color-primary, 0.12);
+}
+
+/* 产量对比：无网格柱图，采集/预估拆成两段圆角块 */
+.chart {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  height: 250px;
-  padding: 20px 10px 10px;
+  gap: 8px;
+  height: 238px;
+  padding: 12px 20px 18px;
 }
 
 .barCol {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  height: 100%;
   justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+
+.barTotal {
+  color: $color-ink-2;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.barTotal small {
+  margin-left: 2px;
+  color: $color-ink-3;
+  font-size: 10px;
 }
 
 .barStack {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-}
-
-.barHarvested {
-  width: 30px;
-  border-radius: 5px 5px 0 0;
-  background: $color-primary;
+  gap: 3px;
+  width: 32px;
+  height: 160px;
 }
 
 .barEstimated {
-  width: 30px;
-  border-radius: 0 0 5px 5px;
-  background: #c9eed2;
+  border-radius: 6px;
+  background: rgba($color-primary, 0.1);
+}
+
+.barHarvested {
+  border-radius: 6px;
+  background: $color-primary;
 }
 
 .barLabel {
-  color: $color-text-secondary;
+  color: $color-ink-3;
   font-size: 11px;
+  white-space: nowrap;
 }
 
+/* 采收进度：软轨道 + 单色填充 */
 .progressList {
-  padding: 10px 18px 16px;
+  padding: 14px 24px 20px;
 }
 
 .progressRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 44px;
   align-items: center;
-  gap: $space-3;
+  gap: 12px;
   padding: 9px 0;
-  font-size: 12px;
 }
 
 .progressName {
-  flex-shrink: 0;
-  width: 84px;
-  color: $color-text-secondary;
+  color: $color-ink-2;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .progressTrack {
-  flex: 1;
-  height: 8px;
-  border-radius: 999px;
-  background: #eff1ea;
+  height: 6px;
   overflow: hidden;
+  border-radius: 999px;
+  background: $color-bg-sunken;
 }
 
 .progressFill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #23c343, $color-primary);
+  background: $color-primary;
 }
 
-.progressWarn {
-  background: linear-gradient(90deg, #fdcb5b, $color-amber);
+.progressFillWarn {
+  background: $color-amber;
 }
 
 .progressVal {
-  flex-shrink: 0;
-  width: 56px;
+  color: $color-ink-2;
+  font-size: 12px;
   text-align: right;
-  color: $color-text-secondary;
-  font-family: Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.progressWarnTip {
-  display: flex;
-  align-items: center;
-  gap: $space-3;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: $color-amber-bg;
-  color: #8c5b00;
-  font-size: 12px;
+@media (max-width: 1100px) {
+  .readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
