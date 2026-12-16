@@ -1,0 +1,57 @@
+# 自动部署：CI 全绿后在服务器执行 deploy.sh（不引入 Jenkins，也不加 webhook 监听器）
+# 依据：docs/方案/2026-12-08-B0-Monorepo初始化与部署方案.md §8、
+#       orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
+#
+# 需要的 GitHub secrets（Settings → Secrets and variables → Actions）：
+#   ORCHARD_DEPLOY_HOST / ORCHARD_DEPLOY_USER / ORCHARD_DEPLOY_PORT
+#   ORCHARD_DEPLOY_SSH_KEY / ORCHARD_DEPLOY_KNOWN_HOSTS
+# 服务器前置：仓库固定在 /opt/orchard；部署用户可免密用 docker；
+#             remote 支持非交互拉取；防火墙允许 GitHub 托管 runner 访问 SSH。
+# 说明：deploy 不放进 ci.yml，避免其顶层 concurrency(cancel-in-progress) 取消正在进行的部署。
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+# 部署串行且不取消：构建到一半被 kill 会留下半套容器/镜像
+concurrency:
+  group: orchard-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: 服务器部署（Actions SSH）
+    # 只认 main 上的 push 且 CI 成功；PR / fork 触发的 CI 成功不部署
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: SSH 执行 deploy.sh --pull
+        env:
+          SSH_KEY: ${{ secrets.ORCHARD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ORCHARD_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.ORCHARD_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.ORCHARD_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.ORCHARD_DEPLOY_PORT }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/orchard_deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/orchard_deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/orchard_deploy_key \
+            -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            'cd /opt/orchard && flock -w 900 /tmp/orchard-deploy.lock bash orchard/infra/deploy.sh --pull'

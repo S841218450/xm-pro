@@ -70,4 +70,5 @@ jobs:
         run: pnpm build
 
   # xm-pro portal job 待前端批次补（lint + build）
-  # deploy job 待 CI/自动部署技术面敲定后补（docs/方案/2026-12-08-B0 §8：Actions SSH → deploy.sh）
+  # deploy 不在本 workflow：见 deploy.yml（CI 成功后 Actions SSH 执行部署），
+  # 避免本文件顶层 concurrency cancel-in-progress 取消正在进行的部署
