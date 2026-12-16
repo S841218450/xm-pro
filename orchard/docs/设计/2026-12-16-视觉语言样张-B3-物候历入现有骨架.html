@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉语言样张 B3 · 物候历入现有骨架（2026-12-16）</title>
+<style>
+/* 样张 B3：B2 的内容设计放进「现有」AppLayout —— 浮岛侧栏 + 双行顶栏 + 胶囊页签不动，只替换内容区。
+   只做静态评审，不改源码。 */
+:root{
+  --canvas:#F6F2EA; --card:#FFFFFF;
+  --ink:#22302A; --ink-2:#68746C; --ink-3:#9AA49D;
+  --green:#176A43; --green-deep:#0C3B26; --green-bright:#2E9E5F; --green-soft:rgba(23,106,67,.12);
+  --amber:#B97A1E; --clay:#C0492E;
+  --shell-shadow:0 1px 2px rgba(28,42,33,.05),0 18px 44px -18px rgba(28,42,33,.13);
+  --card-shadow:0 1px 2px rgba(28,42,33,.04),0 14px 36px -22px rgba(28,42,33,.18);
+  --font:"MiSans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{padding:16px 16px 60px}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+svg{display:block;flex:none}
+
+/* 样张说明（评审用，不属于页面） */
+.spec{display:flex;gap:22px;align-items:flex-start;padding:2px 4px 16px}
+.spec .tag{font-size:11px;font-weight:600;color:var(--green);white-space:nowrap}
+.spec h1{margin-top:2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.spec .side{width:200px;flex:none}
+.spec p{flex:1;color:var(--ink-2);font-size:12px;line-height:1.75;padding-top:2px}
+.spec p b{color:var(--ink);font-weight:600}
+
+/* ============ 现有骨架（AppLayout，保持不动） ============ */
+.layout{display:flex;gap:16px;padding:16px 0 0;align-items:flex-start}
+.sider{display:flex;flex-direction:column;flex-shrink:0;width:232px;height:calc(100vh - 48px);position:sticky;top:16px;padding:18px 12px 12px;overflow:hidden;background:#fff;border-radius:24px;box-shadow:var(--shell-shadow)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px;color:var(--ink)}
+.brandLogo{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:34px;height:34px;border-radius:12px;background:linear-gradient(140deg,var(--green-deep),var(--green-bright));color:#fff}
+.brandName{font-size:15px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.brandSub{margin-top:2px;color:var(--ink-3);font-size:11px;letter-spacing:.06em}
+.menu{flex:1;overflow:hidden}
+.grp{display:flex;align-items:center;gap:10px;height:38px;padding:0 8px;border-radius:8px;color:var(--ink);font-size:13px;font-weight:500}
+.grp svg{color:var(--ink-2)}
+.grp .chev{margin-left:auto;color:var(--ink-3)}
+.item{display:flex;align-items:center;gap:10px;height:34px;margin:1px 0;padding:0 8px 0 22px;border-radius:8px;color:var(--ink-2);font-size:12.5px;text-decoration:none}
+.item svg{color:var(--ink-2)}
+.item.on{background:var(--green-soft);color:var(--green);font-weight:600}
+.item.on svg{color:var(--green)}
+.siderFoot{display:flex;align-items:center;gap:10px;margin-top:8px;padding:12px 8px 4px;border-top:1px solid rgba(34,48,42,.08)}
+.avatar{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,#e8dfc9,#cbd8c6);color:var(--green-deep);font-size:12px;font-weight:600}
+.who{flex:1;min-width:0;color:var(--ink);font-size:13px;font-weight:600;line-height:1.4}
+.who small{display:block;color:var(--ink-3);font-size:11px;font-weight:400}
+.logout{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:none;border-radius:8px;background:transparent;color:var(--ink-3);cursor:pointer}
+
+.main{display:flex;flex:1;flex-direction:column;gap:16px;min-width:0}
+.topbar{display:flex;flex-direction:column;gap:2px;flex-shrink:0;padding:10px 16px 8px;background:#fff;border-radius:24px;box-shadow:var(--shell-shadow)}
+.topbarRow{display:flex;align-items:center;gap:12px}
+.collapseBtn{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:10px;background:var(--canvas);color:var(--ink-2)}
+.crumb{color:var(--ink-2);font-size:13px;font-weight:500}
+.search{display:flex;align-items:center;gap:8px;width:240px;height:34px;padding:0 14px;margin-left:auto;border-radius:999px;background:var(--canvas);color:var(--ink-3);font-size:12px}
+.search kbd{margin-left:auto;padding:1px 5px;border-radius:6px;background:#fff;color:var(--ink-3);font-family:inherit;font-size:10px}
+.iconBtn{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:var(--ink-2)}
+.userTag{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--canvas);color:var(--ink-2);font-size:12px}
+.pageTabs{display:flex;gap:6px;padding:2px 0}
+.pageTab{display:flex;align-items:center;gap:4px;padding:6px 10px 6px 14px;border-radius:999px;color:var(--ink-2);font-size:12.5px;white-space:nowrap}
+.pageTab.on{background:var(--green);color:#fff;font-weight:600;box-shadow:0 6px 16px -6px rgba(23,106,67,.55)}
+.pageTab .x{display:flex;align-items:center;justify-content:center;width:16px;height:16px;opacity:.75}
+
+.content{flex:1;min-width:0}
+
+/* ============ 内容区：B2 版式 ============ */
+.card{background:var(--card);border-radius:18px;box-shadow:var(--card-shadow);padding:24px 26px}
+.card + .card{margin-top:18px}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.card-head h3{font-size:13.5px;font-weight:600}
+.card-head span{font-size:11.5px;color:var(--ink-3)}
+
+.hero .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.hero .eyebrow{font-size:11.5px;color:var(--ink-3)}
+.hero h2{display:flex;align-items:baseline;gap:12px;margin-top:6px;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.hero h2 small{font-size:14px;font-weight:400;color:var(--ink-2);letter-spacing:0}
+.hero .side{text-align:right;color:var(--ink-3);font-size:11.5px;line-height:1.8;font-variant-numeric:tabular-nums}
+
+.ruler{position:relative;margin-top:26px}
+.ruler .bands{display:flex;gap:3px;height:26px}
+.band{display:flex;align-items:center;padding-left:10px;border-radius:6px;font-size:10.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden}
+.band.dormant{background:rgba(34,48,42,.05);color:var(--ink-3)}
+.band.sprout{background:rgba(46,158,95,.08)}
+.band.bloom{background:rgba(46,158,95,.13)}
+.band.set{background:rgba(46,158,95,.10)}
+.band.swell{background:rgba(46,158,95,.07)}
+.band.color{background:rgba(185,122,30,.14)}
+.band.pick{background:rgba(23,106,67,.22);color:var(--ink);font-weight:600}
+.ruler .months{display:flex;justify-content:space-between;margin-top:6px;padding:0 2px}
+.ruler .months span{font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ruler .today{position:absolute;top:-6px;bottom:22px;left:95.4%;width:2px;border-radius:2px;background:var(--green)}
+.ruler .today em{position:absolute;bottom:calc(100% + 4px);right:0;font-style:normal;font-size:10.5px;font-weight:600;color:var(--green);white-space:nowrap;transform:translateX(35%)}
+
+.readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:30px}
+.readouts .k{font-size:11.5px;color:var(--ink-3)}
+.readouts .v{margin-top:5px;font-size:30px;font-weight:300;letter-spacing:-.025em;line-height:1.05;font-variant-numeric:tabular-nums}
+.readouts .v small{font-size:11.5px;font-weight:400;color:var(--ink-2);margin-left:4px;letter-spacing:0}
+.readouts .n{margin-top:5px;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.readouts .n.up{color:var(--green)}
+.readouts .n.warn{color:var(--amber)}
+
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:18px}
+.cols .card + .card{margin-top:18px}
+
+.week-head{display:grid;grid-template-columns:168px 1fr;margin-top:16px}
+.week-head .days{display:grid;grid-template-columns:repeat(7,1fr)}
+.week-head .days span{font-size:10.5px;color:var(--ink-3);padding-left:10px;font-variant-numeric:tabular-nums}
+.week-head .days span.on{color:var(--green);font-weight:600}
+.week-row{display:grid;grid-template-columns:168px 1fr;align-items:center;min-height:44px}
+.week-row .who{padding-right:14px}
+.week-row .who b{display:block;font-size:12.5px;font-weight:600}
+.week-row .who small{display:block;font-size:11px;color:var(--ink-3);margin-top:1px}
+.week-row .days{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;height:42px}
+.bar{grid-row:1;height:24px;border-radius:999px;display:flex;align-items:center;padding:0 10px;font-size:11px;white-space:nowrap;overflow:hidden;margin:0 3px}
+.bar.doing{background:var(--green);color:#fff}
+.bar.plan{background:rgba(23,106,67,.10);color:var(--green)}
+.bar.warn{background:rgba(185,122,30,.13);color:#8C5B00}
+.bar.done{background:rgba(34,48,42,.06);color:var(--ink-3)}
+
+.list .item2{display:flex;align-items:baseline;gap:12px;padding:9px 0}
+.list .nm{font-size:12.5px;font-weight:600}
+.list .nm small{font-weight:400;color:var(--ink-3);margin-left:6px;font-size:11px}
+.list .rt{margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.list .rt small{font-size:11px;color:var(--ink-3);margin-left:3px}
+.list .item2.void .nm,.list .item2.void .rt{color:var(--ink-3)}
+.list .item2.void .rt s{text-decoration-color:var(--clay)}
+.vtag{margin-left:7px;font-size:10.5px;color:var(--clay);border:1px solid rgba(192,73,46,.5);border-radius:4px;padding:0 5px;font-weight:600}
+.subhead{margin-top:20px}
+
+.grades .card-head{margin-bottom:6px}
+.grade-row{display:grid;grid-template-columns:200px repeat(4,1fr);align-items:center;padding:13px 0}
+.grade-row .b b{display:block;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.grade-row .b small{display:block;margin-top:2px;font-size:11px;color:var(--ink-3)}
+.grade-row .g{padding-left:8px}
+.grade-row .g b{display:block;font-size:18px;font-weight:350;font-variant-numeric:tabular-nums;line-height:1.1}
+.grade-row .g b i{font-style:normal;font-size:11px;color:var(--ink-3);margin-left:1px}
+.grade-row .g small{display:block;margin-top:3px;font-size:10.5px;color:var(--ink-3)}
+.grade-row .g.bad b{color:var(--clay)}
+
+.note{margin-top:12px;padding:0 4px;font-size:11px;color:var(--ink-3);line-height:1.7}
+.warnline{display:flex;align-items:baseline;gap:8px;font-size:11.5px;color:var(--ink-2);margin-top:14px}
+.warnline .dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--amber);transform:translateY(-1px)}
+.warnline b{font-weight:600;color:var(--ink)}
+
+@media (max-width:1000px){
+  .sider{display:none}
+  .spec{flex-direction:column;gap:8px}
+  .spec .side{width:auto}
+  .readouts{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:1fr}
+  .grade-row{grid-template-columns:130px repeat(4,1fr)}
+  .week-head{grid-template-columns:120px 1fr}
+  .week-row{grid-template-columns:120px 1fr}
+  .search{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- 图标 sprite（内联，与 lucide-react 图标库等价的静态替身） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M12 20v-8"/><path d="M12 12c0-3 2-5 5-5 0 3-2 5-5 5Z"/><path d="M12 15c0-2.5-1.7-4.5-4.5-4.5 0 2.5 1.8 4.5 4.5 4.5Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="m8 16 4-5 3 3 5-7"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><path d="M9 14h.01M15 14h.01"/><path d="M9 17h6"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 21c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16.5 11.2a3 3 0 1 0-1.3-5.7"/><path d="M18 20.8c0-2.6-1.2-4.7-3.2-5.8 3.3-.5 6.7 1.6 6.7 5.8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-workflow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h3.5A3.5 3.5 0 0 1 17 10v4"/></symbol>
+  <symbol id="i-tractor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3"/><circle cx="18" cy="18" r="3.5"/><path d="M3 17v-7h8l2 4h5V17"/><path d="M11 10V5h4"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M21 7v6h-6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.5 21h3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+</svg>
+
+<div class="spec">
+  <div class="side">
+    <span class="tag">视觉语言样张 B3</span>
+    <h1>B2 入现有骨架</h1>
+  </div>
+  <p><b>外层骨架保持不动</b>：浮岛侧栏（232px / 24px 圆角）、双行顶栏、胶囊页签、16px 间距，全部按现有 AppLayout 复刻（含现有壳的 24px 圆角与投影）。<b>只替换内容区</b>：B2 的物候历版式直接落在内容区。<b>要点</b>：内容卡圆角 18px、表单类组件不改；壳与内容靠留白区分，不互相抢视觉。</p>
+</div>
+
+<div class="layout">
+  <!-- 现有浮岛侧栏 -->
+  <aside class="sider">
+    <div class="brand">
+      <span class="brandLogo"><svg width="18" height="18"><use href="#i-leaf"/></svg></span>
+      <div>
+        <div class="brandName">果园台</div>
+        <div class="brandSub">生产管理台</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <div class="grp"><svg width="16" height="16"><use href="#i-sprout"/></svg><span>生产经营</span><svg class="chev" width="14" height="14"><use href="#i-chev-r"/></svg></div>
+      <div class="grp"><svg width="16" height="16"><use href="#i-chart"/></svg><span>市场洞察</span><svg class="chev" width="14" height="14"><use href="#i-chev-r"/></svg></div>
+      <div class="grp"><svg width="16" height="16"><use href="#i-radar"/></svg><span>采集管理</span><svg class="chev" width="14" height="14"><use href="#i-chev-r"/></svg></div>
+      <div class="grp"><svg width="16" height="16"><use href="#i-bot"/></svg><span>AI 助手</span><svg class="chev" width="14" height="14"><use href="#i-chev-r"/></svg></div>
+      <div class="grp"><svg width="16" height="16"><use href="#i-layout"/></svg><span>数据展示</span><svg class="chev" width="14" height="14"><use href="#i-chev-d"/></svg></div>
+      <a class="item on" href="#"><svg width="16" height="16"><use href="#i-layout"/></svg><span>生产看板</span></a>
+      <a class="item" href="#"><svg width="16" height="16"><use href="#i-trend"/></svg><span>行情看板</span></a>
+      <div class="grp"><svg width="16" height="16"><use href="#i-db"/></svg><span>系统管理</span><svg class="chev" width="14" height="14"><use href="#i-chev-r"/></svg></div>
+    </nav>
+
+    <div class="siderFoot">
+      <span class="avatar">王</span>
+      <div class="who">王强<small>场长</small></div>
+      <button class="logout" aria-label="退出登录"><svg width="16" height="16"><use href="#i-logout"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- 现有主区：双行顶栏 + 内容 -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbarRow">
+        <button class="collapseBtn" aria-label="收起侧栏"><svg width="16" height="16"><use href="#i-panel"/></svg></button>
+        <span class="crumb">数据展示 / 生产看板</span>
+        <span class="search"><svg width="14" height="14"><use href="#i-search"/></svg>搜索<kbd>⌘K</kbd></span>
+        <button class="iconBtn" aria-label="通知"><svg width="16" height="16"><use href="#i-bell"/></svg></button>
+        <span class="userTag"><svg width="14" height="14"><use href="#i-user"/></svg>王强</span>
+      </div>
+      <div class="pageTabs">
+        <span class="pageTab">工作台<span class="x"><svg width="12" height="12"><use href="#i-x"/></svg></span></span>
+        <span class="pageTab on">生产看板<span class="x"><svg width="12" height="12"><use href="#i-x"/></svg></span></span>
+        <span class="pageTab">价格趋势<span class="x"><svg width="12" height="12"><use href="#i-x"/></svg></span></span>
+      </div>
+    </div>
+
+    <!-- ============ 内容区：B2 ============ -->
+    <main class="content">
+      <section class="card hero">
+        <div class="top">
+          <div>
+            <div class="eyebrow">生产经营</div>
+            <h2>12 月 16 日<small>大雪后第九日</small></h2>
+          </div>
+          <div class="side">采收季收尾 · 转入清园与冬剪<br>距冬至 5 天</div>
+        </div>
+
+        <div class="ruler" aria-label="全年物候尺">
+          <div class="today"><em>今日</em></div>
+          <div class="bands">
+            <div class="band dormant" style="flex:2 1 0">休眠</div>
+            <div class="band sprout" style="flex:1 1 0">萌芽</div>
+            <div class="band bloom" style="flex:1 1 0">开花</div>
+            <div class="band set" style="flex:1 1 0">坐果</div>
+            <div class="band swell" style="flex:2 1 0">膨大</div>
+            <div class="band color" style="flex:2 1 0">着色</div>
+            <div class="band pick" style="flex:2 1 0">采收</div>
+            <div class="band dormant" style="flex:1 1 0">休眠</div>
+          </div>
+          <div class="months"><span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span></div>
+        </div>
+
+        <div class="readouts">
+          <div>
+            <div class="k">在管地块</div>
+            <div class="v num">12<small>个</small></div>
+            <div class="n num">东区 5 · 北区 3 · 西区 4</div>
+          </div>
+          <div>
+            <div class="k">本季采收</div>
+            <div class="v num">38.6<small>吨</small></div>
+            <div class="n num up">较上季 +4.2 吨</div>
+          </div>
+          <div>
+            <div class="k">待执行农事</div>
+            <div class="v num">5<small>项</small></div>
+            <div class="n num">今日 2 项</div>
+          </div>
+          <div>
+            <div class="k">本月销售</div>
+            <div class="v num">21.4<small>万元</small></div>
+            <div class="n num warn">已回款 18.9 万</div>
+          </div>
+        </div>
+
+        <div class="warnline"><span class="dot"></span><span><b>北区 2 号</b>糖度均值 11.8°，低于采收下限 1.2°，采前需复核成熟度。</span></div>
+      </section>
+
+      <div class="cols">
+        <section class="card">
+          <div class="card-head"><h3>农事排期</h3><span>12-16 → 12-22</span></div>
+          <div class="week-head">
+            <div></div>
+            <div class="days num"><span class="on">16 三</span><span>17 四</span><span>18 五</span><span>19 六</span><span>20 日</span><span>21 一</span><span>22 二</span></div>
+          </div>
+          <div class="week-row">
+            <div class="who"><b>采摘</b><small>北区 2 号 · 红富士</small></div>
+            <div class="days"><div class="bar doing" style="grid-column:1 / span 1">执行中</div></div>
+          </div>
+          <div class="week-row">
+            <div class="who"><b>修剪</b><small>东区 1 号 · 红富士</small></div>
+            <div class="days"><div class="bar plan" style="grid-column:2 / span 2">王强班组</div></div>
+          </div>
+          <div class="week-row">
+            <div class="who"><b>巡检</b><small>北区 2 号 · 红富士</small></div>
+            <div class="days"><div class="bar warn" style="grid-column:2 / span 1">糖度复核</div></div>
+          </div>
+          <div class="week-row">
+            <div class="who"><b>清园</b><small>东区 3 号 · 秦脆</small></div>
+            <div class="days"><div class="bar plan" style="grid-column:3 / span 2">李芳班组</div></div>
+          </div>
+          <div class="week-row">
+            <div class="who"><b>施肥</b><small>西区 1 号 · 嘎啦</small></div>
+            <div class="days"><div class="bar done" style="grid-column:1 / span 1">已完成</div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h3>地块读数</h3><span>最近一次采收</span></div>
+          <div class="list" style="margin-top:10px">
+            <div class="item2"><span class="nm">东区 1 号<small>红富士</small></span><span class="rt num">1,240<small>kg</small></span></div>
+            <div class="item2"><span class="nm">北区 2 号<small>红富士</small></span><span class="rt num">980<small>kg</small></span></div>
+            <div class="item2"><span class="nm">西区 1 号<small>嘎啦</small></span><span class="rt num">760<small>kg</small></span></div>
+            <div class="item2"><span class="nm">东区 3 号<small>秦脆</small></span><span class="rt num">520<small>kg</small></span></div>
+          </div>
+
+          <div class="card-head subhead"><h3>销售台账</h3><span>本页 3 笔</span></div>
+          <div class="list" style="margin-top:10px">
+            <div class="item2"><span class="nm">XS-1216-03<small>青禾果业</small></span><span class="rt num">¥9,646</span></div>
+            <div class="item2"><span class="nm">XS-1216-02<small>城北批发</small></span><span class="rt num">¥8,160</span></div>
+            <div class="item2 void"><span class="nm">XS-1215-04<small>果香商贸</small></span><span class="rt num"><s>¥6,480</s><span class="vtag">作废</span></span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card grades">
+        <div class="card-head"><h3>收获分级</h3><span>特级 / 一级 / 次级 / 等外</span></div>
+        <div class="grade-row">
+          <div class="b"><b>H-1216-02</b><small>东区 1 号 · 红富士 · 1,240 kg</small></div>
+          <div class="g"><b>62<i>%</i></b><small>特级</small></div>
+          <div class="g"><b>28<i>%</i></b><small>一级</small></div>
+          <div class="g"><b>8<i>%</i></b><small>次级</small></div>
+          <div class="g bad"><b>2<i>%</i></b><small>等外</small></div>
+        </div>
+        <div class="grade-row">
+          <div class="b"><b>H-1216-01</b><small>北区 2 号 · 红富士 · 980 kg</small></div>
+          <div class="g"><b>45<i>%</i></b><small>特级</small></div>
+          <div class="g"><b>35<i>%</i></b><small>一级</small></div>
+          <div class="g"><b>16<i>%</i></b><small>次级</small></div>
+          <div class="g bad"><b>4<i>%</i></b><small>等外</small></div>
+        </div>
+        <div class="grade-row">
+          <div class="b"><b>H-1215-03</b><small>西区 1 号 · 嘎啦 · 760 kg</small></div>
+          <div class="g"><b>38<i>%</i></b><small>特级</small></div>
+          <div class="g"><b>40<i>%</i></b><small>一级</small></div>
+          <div class="g"><b>18<i>%</i></b><small>次级</small></div>
+          <div class="g bad"><b>4<i>%</i></b><small>等外</small></div>
+        </div>
+      </section>
+
+      <p class="note">分级口径与账页合计一致，等外单列不入优果率；作废单据划销后不计入销售合计。12 月累计销售 ¥214,000。</p>
+    </main>
+  </div>
+</div>
+
+</body>
+</html>

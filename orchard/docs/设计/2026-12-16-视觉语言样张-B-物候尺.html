@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉语言样张 B · 物候尺（2026-12-16）</title>
+<style>
+/* 样张 B · 物候尺：把「刻度」当布局语法——全年物候尺、农时甘特区段、读数式指标、刻点式分级。
+   只做静态评审，不改源码；数据与 A/C 样张一致。 */
+:root{
+  --canvas:#F7F4EE; --ink:#22302A; --ink-2:#6B766E; --ink-3:#9AA49D;
+  --hair:rgba(34,48,42,.10); --rule:rgba(34,48,42,.26);
+  --green:#176A43; --green-2:#2E9E5F; --amber:#B97A1E; --clay:#C0492E;
+  --font:"MiSans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{padding:28px 20px 72px}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+
+/* 样张说明 */
+.spec{max-width:1120px;margin:0 auto 22px;padding:16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;gap:28px;align-items:flex-start}
+.spec .side{width:210px;flex:none}
+.spec .tag{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--green)}
+.spec h1{margin-top:4px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.spec p{flex:1;color:var(--ink-2);font-size:12px;line-height:1.75}
+.spec p b{color:var(--ink);font-weight:600}
+
+/* 应用壳：顶栏式，无侧栏 */
+.app{max-width:1120px;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:26px;height:56px;border-bottom:1px solid var(--rule)}
+.topbar .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;letter-spacing:.06em}
+.topbar .brand svg{color:var(--green)}
+.topbar nav{display:flex;gap:22px;height:100%;align-items:center}
+.topbar nav a{position:relative;height:100%;display:flex;align-items:center;color:var(--ink-2);font-size:12.5px;text-decoration:none}
+.topbar nav a.on{color:var(--ink);font-weight:600}
+.topbar nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--green)}
+.topbar .right{margin-left:auto;color:var(--ink-3);font-size:12px;font-variant-numeric:tabular-nums}
+
+.content{padding:34px 0 0}
+
+/* 标题区 */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.hero .eyebrow{font-size:11px;letter-spacing:.16em;color:var(--ink-3)}
+.hero h2{margin-top:8px;font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.hero h2 small{font-size:14px;font-weight:400;color:var(--ink-2);margin-left:12px;letter-spacing:0}
+.hero .side{text-align:right;color:var(--ink-3);font-size:11.5px;line-height:1.8;font-variant-numeric:tabular-nums}
+
+/* 物候尺 */
+.ruler{position:relative;margin-top:30px;padding:0 0 4px}
+.ruler .bands{display:grid;grid-template-columns:repeat(12,1fr);height:34px;border-bottom:1px solid var(--rule)}
+.ruler .band{display:flex;align-items:center;padding-left:9px;font-size:10.5px;color:var(--ink-2);letter-spacing:.06em;border-left:1px solid var(--hair);white-space:nowrap;overflow:hidden}
+.ruler .band:first-child{border-left:1px solid var(--rule)}
+.ruler .band.dormant{background:rgba(34,48,42,.045);color:var(--ink-3)}
+.ruler .band.sprout{background:rgba(46,158,95,.07)}
+.ruler .band.bloom{background:rgba(46,158,95,.13)}
+.ruler .band.set{background:rgba(46,158,95,.09)}
+.ruler .band.swell{background:rgba(46,158,95,.06)}
+.ruler .band.color{background:rgba(185,122,30,.14)}
+.ruler .band.pick{background:rgba(23,106,67,.20);color:var(--ink);font-weight:600}
+.ruler .months{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px}
+.ruler .months span{padding-left:9px;font-size:11px;color:var(--ink-3);border-left:1px solid var(--hair);font-variant-numeric:tabular-nums}
+.ruler .months span:first-child{border-left:1px solid var(--rule)}
+.ruler .today{position:absolute;top:-20px;bottom:0;left:95.4%;width:1px;background:var(--ink);pointer-events:none}
+.ruler .today em{position:absolute;top:0;right:6px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;background:var(--canvas);padding:0 4px}
+.ruler .today::after{content:"";position:absolute;top:-4px;left:-2px;width:5px;height:5px;background:var(--green)}
+
+/* 读数式指标 */
+.readouts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:36px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.readouts .r{padding:20px 22px 19px;border-left:1px solid var(--hair)}
+.readouts .r:first-child{border-left:none;padding-left:0}
+.readouts .k{font-size:11px;letter-spacing:.10em;color:var(--ink-3)}
+.readouts .v{margin-top:8px;font-size:36px;font-weight:300;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.readouts .v small{font-size:12px;font-weight:400;color:var(--ink-2);margin-left:5px;letter-spacing:0}
+.readouts .n{margin-top:8px;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.readouts .n.up{color:var(--green)}
+.readouts .n.warn{color:var(--amber)}
+
+/* 主体两栏 */
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:0 56px;margin-top:36px}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:10px}
+.sec-t h3{font-size:12px;font-weight:600;letter-spacing:.12em}
+.sec-t span{font-size:11px;color:var(--ink-3)}
+
+/* 农时甘特 */
+.gantt .head{display:grid;grid-template-columns:178px 1fr;border-bottom:1px solid var(--rule)}
+.gantt .head .days{display:grid;grid-template-columns:repeat(7,1fr)}
+.gantt .head .days span{padding:0 0 7px 10px;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.gantt .head .days span.on{color:var(--green);font-weight:600}
+.gantt .row{display:grid;grid-template-columns:178px 1fr;border-bottom:1px solid var(--hair);min-height:46px;align-items:center}
+.gantt .who{padding-right:16px}
+.gantt .who b{display:block;font-size:12.5px;font-weight:600}
+.gantt .who small{display:block;margin-top:1px;font-size:11px;color:var(--ink-3)}
+.gantt .days{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;height:45px;
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(100% / 7 - 1px),var(--hair) calc(100% / 7 - 1px) calc(100% / 7));
+  background-position:left center;background-size:100% 100%}
+.bar{grid-row:1;height:24px;border-radius:3px;display:flex;align-items:center;padding:0 9px;font-size:11px;white-space:nowrap;overflow:hidden}
+.bar.doing{background:var(--green);color:#fff}
+.bar.plan{background:rgba(23,106,67,.09);box-shadow:inset 0 0 0 1px rgba(23,106,67,.38);color:var(--green)}
+.bar.done{background:rgba(34,48,42,.07);color:var(--ink-3)}
+.bar.warn{background:rgba(185,122,30,.12);box-shadow:inset 0 0 0 1px rgba(185,122,30,.45);color:#8C5B00}
+
+/* 地块读数 / 台账 */
+.list .item{display:flex;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair)}
+.list .item:first-child{border-top:1px solid var(--rule)}
+.list .nm{font-size:12.5px;font-weight:600}
+.list .nm small{font-weight:400;color:var(--ink-3);margin-left:6px;font-size:11px}
+.list .rt{margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.list .rt small{font-size:11px;color:var(--ink-3);margin-left:3px}
+.list .item.void .nm,.list .item.void .rt{color:var(--ink-3)}
+.list .item.void .rt s{text-decoration-color:var(--clay)}
+.vtag{margin-left:8px;font-size:10.5px;color:var(--clay);border:1px solid rgba(192,73,46,.5);border-radius:2px;padding:0 4px;font-weight:600}
+
+/* 等级刻度 */
+.grades{margin-top:34px}
+.grade-row{display:grid;grid-template-columns:210px repeat(4,1fr);align-items:end;border-top:1px solid var(--hair);padding:12px 0 14px}
+.grade-row:first-of-type{border-top:1px solid var(--rule)}
+.grade-row .b b{display:block;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.grade-row .b small{display:block;margin-top:2px;font-size:11px;color:var(--ink-3)}
+.grade-row .g{padding-left:16px;border-left:1px solid var(--hair)}
+.grade-row .g em{display:block;font-style:normal;width:10px;height:1px;background:var(--ink-3);margin-bottom:7px}
+.grade-row .g b{display:block;font-size:19px;font-weight:400;font-variant-numeric:tabular-nums;line-height:1}
+.grade-row .g b i{font-style:normal;font-size:11px;color:var(--ink-3);margin-left:2px}
+.grade-row .g small{display:block;margin-top:5px;font-size:10.5px;color:var(--ink-3);letter-spacing:.06em}
+.grade-row .g.bad b{color:var(--clay)}
+
+.note{margin-top:22px;font-size:11px;color:var(--ink-3);line-height:1.7}
+
+@media (max-width:960px){
+  .topbar nav{display:none}
+  .spec{flex-direction:column;gap:10px}
+  .spec .side{width:auto}
+  .readouts{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:1fr;gap:36px}
+  .grade-row{grid-template-columns:140px repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="spec">
+  <div class="side">
+    <span class="tag">视觉语言样张 B</span>
+    <h1>物候尺 · 用刻度组织页面</h1>
+  </div>
+  <p><b>母题</b>：果园的农时与物候。页面的主角是一把全年刻度尺，其余内容都挂到刻度上：农事排期变成区段，分级变成刻点读数。<b>新元素</b>：物候尺（8 段季相 + 月份刻度 + 今日标线）、农时甘特区段、读数式指标（轻字重大数字）、刻点式等级。<b>去掉</b>：卡片、投影、色块 KPI、状态 chip、装饰图形。</p>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+      果园台
+    </div>
+    <nav>
+      <a href="#">总览</a>
+      <a href="#" class="on">生产经营</a>
+      <a href="#">农事排产</a>
+      <a href="#">采收分级</a>
+      <a href="#">销售台账</a>
+      <a href="#">采集</a>
+    </nav>
+    <div class="right">2026-12-16 周三 · 第 50 周</div>
+  </header>
+
+  <main class="content">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">生产经营 · 物候读数</div>
+        <h2>大雪后第九日<small>采收季收尾，转入清园与冬剪</small></h2>
+      </div>
+      <div class="side">下一次物候节点：冬至 12-21<br>距年末 15 天</div>
+    </div>
+
+    <!-- 物候尺 -->
+    <div class="ruler" aria-label="全年物候尺">
+      <div class="today"><em>今日 12-16</em></div>
+      <div class="bands">
+        <div class="band dormant" style="grid-column:1 / span 2">休眠</div>
+        <div class="band sprout" style="grid-column:3">萌芽</div>
+        <div class="band bloom" style="grid-column:4">开花</div>
+        <div class="band set" style="grid-column:5">坐果</div>
+        <div class="band swell" style="grid-column:6 / span 2">膨大</div>
+        <div class="band color" style="grid-column:8 / span 2">着色</div>
+        <div class="band pick" style="grid-column:10 / span 2">采收</div>
+        <div class="band dormant" style="grid-column:12">休眠</div>
+      </div>
+      <div class="months">
+        <span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span>
+        <span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span>
+      </div>
+    </div>
+
+    <!-- 读数式指标 -->
+    <div class="readouts">
+      <div class="r">
+        <div class="k">在管地块</div>
+        <div class="v num">12<small>个</small></div>
+        <div class="n num">东区 5 · 北区 3 · 西区 4</div>
+      </div>
+      <div class="r">
+        <div class="k">本季采收</div>
+        <div class="v num">38.6<small>吨</small></div>
+        <div class="n num up">较上季 +4.2 吨</div>
+      </div>
+      <div class="r">
+        <div class="k">待执行农事</div>
+        <div class="v num">5<small>项</small></div>
+        <div class="n num">今日 2 项</div>
+      </div>
+      <div class="r">
+        <div class="k">本月销售</div>
+        <div class="v num">21.4<small>万元</small></div>
+        <div class="n num warn">回款 18.9 万，待回 2.5 万</div>
+      </div>
+    </div>
+
+    <!-- 主体 -->
+    <div class="cols">
+      <!-- 农时甘特 -->
+      <section class="gantt">
+        <div class="sec-t"><h3>农事排期</h3><span>12-16 → 12-22</span></div>
+        <div class="head">
+          <div></div>
+          <div class="days num">
+            <span class="on">16 三</span><span>17 四</span><span>18 五</span><span>19 六</span><span>20 日</span><span>21 一</span><span>22 二</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="who"><b>采摘</b><small>北区 2 号 · 红富士</small></div>
+          <div class="days"><div class="bar doing" style="grid-column:1 / span 1">执行中</div></div>
+        </div>
+        <div class="row">
+          <div class="who"><b>修剪</b><small>东区 1 号 · 红富士</small></div>
+          <div class="days"><div class="bar plan" style="grid-column:2 / span 2">王强班组</div></div>
+        </div>
+        <div class="row">
+          <div class="who"><b>巡检</b><small>北区 2 号 · 红富士</small></div>
+          <div class="days"><div class="bar warn" style="grid-column:2 / span 1">糖度复核</div></div>
+        </div>
+        <div class="row">
+          <div class="who"><b>清园</b><small>东区 3 号 · 秦脆</small></div>
+          <div class="days"><div class="bar plan" style="grid-column:3 / span 2">李芳班组</div></div>
+        </div>
+        <div class="row">
+          <div class="who"><b>施肥</b><small>西区 1 号 · 嘎啦</small></div>
+          <div class="days"><div class="bar done" style="grid-column:1 / span 1">已完成</div></div>
+        </div>
+      </section>
+
+      <!-- 地块读数 + 台账 -->
+      <section>
+        <div class="sec-t"><h3>地块读数</h3><span>最近一次采收</span></div>
+        <div class="list">
+          <div class="item"><span class="nm">东区 1 号<small>红富士</small></span><span class="rt num">1,240<small>kg</small></span></div>
+          <div class="item"><span class="nm">北区 2 号<small>红富士</small></span><span class="rt num">980<small>kg</small></span></div>
+          <div class="item"><span class="nm">西区 1 号<small>嘎啦</small></span><span class="rt num">760<small>kg</small></span></div>
+          <div class="item"><span class="nm">东区 3 号<small>秦脆</small></span><span class="rt num">520<small>kg</small></span></div>
+        </div>
+
+        <div class="sec-t" style="margin-top:30px"><h3>销售台账</h3><span>本页 3 笔</span></div>
+        <div class="list">
+          <div class="item"><span class="nm">XS-1216-03<small>青禾果业</small></span><span class="rt num">¥9,646</span></div>
+          <div class="item"><span class="nm">XS-1216-02<small>城北批发</small></span><span class="rt num">¥8,160</span></div>
+          <div class="item void"><span class="nm">XS-1215-04<small>果香商贸</small></span><span class="rt num"><s>¥6,480</s><span class="vtag">作废</span></span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 等级刻度 -->
+    <section class="grades">
+      <div class="sec-t"><h3>收获等级 · 按批次刻度</h3><span>特级 / 一级 / 次级 / 等外</span></div>
+      <div class="grade-row">
+        <div class="b"><b>H-1216-02</b><small>东区 1 号 · 红富士 · 1,240 kg</small></div>
+        <div class="g"><em></em><b>62<i>%</i></b><small>特级</small></div>
+        <div class="g"><em></em><b>28<i>%</i></b><small>一级</small></div>
+        <div class="g"><em></em><b>8<i>%</i></b><small>次级</small></div>
+        <div class="g bad"><em></em><b>2<i>%</i></b><small>等外</small></div>
+      </div>
+      <div class="grade-row">
+        <div class="b"><b>H-1216-01</b><small>北区 2 号 · 红富士 · 980 kg</small></div>
+        <div class="g"><em></em><b>45<i>%</i></b><small>特级</small></div>
+        <div class="g"><em></em><b>35<i>%</i></b><small>一级</small></div>
+        <div class="g"><em></em><b>16<i>%</i></b><small>次级</small></div>
+        <div class="g bad"><em></em><b>4<i>%</i></b><small>等外</small></div>
+      </div>
+      <div class="grade-row">
+        <div class="b"><b>H-1215-03</b><small>西区 1 号 · 嘎啦 · 760 kg</small></div>
+        <div class="g"><em></em><b>38<i>%</i></b><small>特级</small></div>
+        <div class="g"><em></em><b>40<i>%</i></b><small>一级</small></div>
+        <div class="g"><em></em><b>18<i>%</i></b><small>次级</small></div>
+        <div class="g bad"><em></em><b>4<i>%</i></b><small>等外</small></div>
+      </div>
+    </section>
+
+    <div class="note">注：北区 2 号糖度均值 11.8°，低于采收下限 1.2°；分级刻度与账页合计口径一致，等外单列不入优果率。</div>
+  </main>
+</div>
+
+</body>
+</html>

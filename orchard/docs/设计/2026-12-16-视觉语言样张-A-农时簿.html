@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉语言样张 A · 农时簿（2026-12-16）</title>
+<style>
+/* 样张 A · 农时簿：把「账页」当布局语法——账头、日期栏、发丝线账表、承前/过次页合计、划线作废。
+   只做静态评审，不改源码；数据与 B/C 样张一致。 */
+:root{
+  --canvas:#F6F2EA; --paper:#FCFAF4; --card:#FFFFFF;
+  --ink:#22302A; --ink-2:#68746C; --ink-3:#9AA49D;
+  --hair:rgba(34,48,42,.10); --rule:rgba(34,48,42,.28);
+  --green:#176A43; --green-soft:rgba(23,106,67,.07);
+  --amber:#B97A1E; --clay:#C0492E; --clay-soft:rgba(192,73,46,.06);
+  --font:"MiSans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{padding:28px 20px 72px}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+
+/* ---------- 样张说明（评审用，不属于页面） ---------- */
+.spec{max-width:1280px;margin:0 auto 22px;padding:16px 18px;border:1px solid var(--rule);border-radius:4px;background:var(--paper)}
+.spec .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--green);margin-bottom:6px}
+.spec h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.spec p{margin-top:6px;max-width:960px;color:var(--ink-2);font-size:12px;line-height:1.7}
+.spec p b{color:var(--ink);font-weight:600}
+.spec .kv{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.spec .kv i{font-style:normal;color:var(--ink-3);margin-right:6px}
+
+/* ---------- 应用壳：一张摊开的账页 ---------- */
+.app{max-width:1280px;margin:0 auto;display:flex;background:var(--paper);border:1px solid var(--rule);border-radius:4px;min-height:760px}
+.sider{width:196px;flex:none;border-right:1px solid var(--rule);padding:18px 0 14px;display:flex;flex-direction:column}
+.brand{padding:0 20px 16px;border-bottom:1px solid var(--hair)}
+.brand b{display:block;font-size:15px;font-weight:700;letter-spacing:.08em}
+.brand span{display:block;margin-top:2px;color:var(--ink-3);font-size:11px;letter-spacing:.16em}
+.nav{margin-top:10px}
+.nav a{display:flex;align-items:center;gap:12px;height:38px;padding:0 20px;color:var(--ink-2);font-size:13px;text-decoration:none;border-bottom:1px solid transparent}
+.nav a i{font-style:normal;width:18px;color:var(--ink-3);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.nav a.on{background:var(--green-soft);color:var(--ink);font-weight:600}
+.nav a.on i{color:var(--green)}
+.sider .foot{margin-top:auto;padding:14px 20px 0;border-top:1px solid var(--hair);color:var(--ink-3);font-size:11px;line-height:1.7}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:16px;height:48px;padding:0 32px;border-bottom:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+.topbar .crumb b{color:var(--ink);font-weight:600}
+.topbar .search{margin-left:auto;display:flex;align-items:center;gap:8px;width:220px;height:28px;padding:0 10px;border:1px solid var(--hair);border-radius:3px;background:#fff;color:var(--ink-3)}
+.topbar .date{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+
+.content{padding:26px 32px 32px;flex:1}
+
+/* ---------- 账头 ---------- */
+.ledger-head{border-bottom:1.5px solid var(--ink);padding-bottom:0}
+.ledger-head .eyebrow{display:flex;justify-content:space-between;align-items:baseline;color:var(--ink-3);font-size:11px;letter-spacing:.14em}
+.ledger-head h2{margin-top:6px;font-size:25px;font-weight:700;letter-spacing:.01em}
+.ledger-head h2 small{font-size:13px;font-weight:500;color:var(--ink-2);margin-left:10px;letter-spacing:.02em}
+.meta{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1fr;margin-top:14px;border-top:1px solid var(--hair)}
+.meta div{padding:9px 14px 10px;border-right:1px solid var(--hair)}
+.meta div:first-child{padding-left:0}
+.meta div:last-child{border-right:none}
+.meta dt{font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+.meta dd{margin-top:2px;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---------- 合计条（KPI 的账页形态） ---------- */
+.totals{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--rule)}
+.totals .cell{padding:16px 18px 15px;border-right:1px solid var(--hair)}
+.totals .cell:first-child{padding-left:0}
+.totals .cell:last-child{border-right:none}
+.totals .k{font-size:11.5px;color:var(--ink-2)}
+.totals .v{margin-top:4px;font-size:26px;font-weight:650;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.totals .v small{font-size:11.5px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0}
+.totals .n{margin-top:3px;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.totals .n.up{color:var(--green)}
+.totals .n.warn{color:var(--amber)}
+
+/* ---------- 注记行 ---------- */
+.memo{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--hair);font-size:12px;color:var(--ink-2)}
+.memo .stamp{flex:none;padding:1px 6px;border:1px solid var(--amber);border-radius:2px;color:var(--amber);font-size:11px;font-weight:600;letter-spacing:.08em}
+.memo b{color:var(--ink);font-weight:600}
+
+/* ---------- 账块 ---------- */
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:0 32px;margin-top:18px}
+.block{padding-top:4px}
+.block + .block{padding-top:18px}
+.sec-head{display:flex;align-items:baseline;gap:10px;padding-bottom:7px;border-bottom:1px solid var(--ink)}
+.sec-head h3{font-size:13px;font-weight:700;letter-spacing:.04em}
+.sec-head .no{font-size:11px;color:var(--green);font-variant-numeric:tabular-nums}
+.sec-head .more{margin-left:auto;font-size:11.5px;color:var(--ink-3);text-decoration:none}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:500;color:var(--ink-3);letter-spacing:.06em;text-align:left;padding:7px 8px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--hair);font-size:12.5px;vertical-align:middle;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+td.r,th.r{text-align:right}
+tr.total td{border-bottom:none;border-top:1px solid var(--rule);font-weight:650;padding-top:10px;padding-bottom:2px}
+tr.void td{color:var(--ink-3);background:var(--clay-soft)}
+tr.void td.amt{text-decoration:line-through;text-decoration-color:var(--clay)}
+.vtag{display:inline-block;padding:0 5px;border:1px solid var(--clay);border-radius:2px;color:var(--clay);font-size:10.5px;font-weight:600;line-height:1.5;margin-left:8px;text-decoration:none}
+.st{white-space:nowrap;font-size:12px}
+.st-doing{color:var(--green);font-weight:600}
+.st-plan{color:var(--ink-2)}
+.st-done{color:var(--ink-3)}
+.st-late{color:var(--clay);font-weight:600}
+.plot{font-weight:600}
+.var{color:var(--ink-3);font-size:11.5px;margin-left:4px}
+.tfoot{margin-top:8px;font-size:11px;color:var(--ink-3);line-height:1.7;display:flex;justify-content:space-between;gap:12px}
+
+/* 收获：批次为单位的两行式条目，不用卡片 */
+.batch{padding:10px 0;border-bottom:1px solid var(--hair)}
+.batch .l1{display:flex;align-items:baseline;gap:10px}
+.batch .code{color:var(--green);font-weight:600;font-size:12px;letter-spacing:.02em}
+.batch .pt{font-size:12.5px;font-weight:600}
+.batch .w{margin-left:auto;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.batch .w small{font-size:11px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.batch .l2{margin-top:4px;display:flex;gap:14px;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.batch .l2 s{text-decoration:none;color:var(--ink-3);margin-right:3px}
+.batch .l2 .bad{color:var(--clay)}
+
+@media (max-width:1040px){
+  .sider{display:none}
+  .grid{grid-template-columns:1fr}
+  .totals{grid-template-columns:repeat(2,1fr)}
+  .meta{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="spec">
+  <span class="tag">视觉语言样张 A</span>
+  <h1>农时簿 · 把账页当布局语法</h1>
+  <p><b>母题</b>：果园的账页。整页是一张摊开的簿子，而不是「卡片缸」。<b>新元素</b>：账头（期间 / 册次 / 记账 / 轧账，竖发丝线分栏）、日期栏 + 发丝线账表、合计行与脚注、作废划线（只给真作废用，不做装饰）。<b>去掉</b>：KPI 装饰圆、胶囊 chip、彩色图标块、渐变、阴影卡片、大圆角。</p>
+  <div class="kv"><span><i>布局语法</i>单页摊开 + 双栏对账</span><span><i>字重</i>标题 700 / 账数 650 / 注 500</span><span><i>圆角</i>≤ 4px</span><span><i>颜色</i>墨绿只做链接、日期与生效态</span></div>
+</div>
+
+<div class="app">
+  <aside class="sider">
+    <div class="brand">
+      <b>果园台</b>
+      <span>生产经营簿</span>
+    </div>
+    <nav class="nav">
+      <a href="#"><i>01</i>总览</a>
+      <a href="#"><i>02</i>生产经营</a>
+      <a href="#" class="on"><i>03</i>账簿</a>
+      <a href="#"><i>04</i>农事排产</a>
+      <a href="#"><i>05</i>采收分级</a>
+      <a href="#"><i>06</i>销售台账</a>
+      <a href="#"><i>07</i>采集</a>
+    </nav>
+    <div class="foot">2026 年 12 月<br>第 12 册 · 共 12 册</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="crumb">生产经营 / <b>账簿</b></span>
+      <span class="search">搜索地块、批次、单号</span>
+      <span class="date">2026-12-16 周三</span>
+    </div>
+
+    <div class="content">
+      <!-- 账头 -->
+      <div class="ledger-head">
+        <div class="eyebrow"><span>生产经营账</span><span>账页 01 / 04</span></div>
+        <h2>2026 年 12 月<small>生产经营簿</small></h2>
+        <dl class="meta">
+          <div><dt>期间</dt><dd>2026-12-01 ~ 2026-12-31</dd></div>
+          <div><dt>册次</dt><dd>第 12 册</dd></div>
+          <div><dt>记账</dt><dd>场长 · 王强</dd></div>
+          <div><dt>轧账</dt><dd>未轧账</dd></div>
+        </dl>
+      </div>
+
+      <!-- 合计条 -->
+      <div class="totals">
+        <div class="cell">
+          <div class="k">在管地块</div>
+          <div class="v num">12<small>个</small></div>
+          <div class="n num">东区 5 · 北区 3 · 西区 4</div>
+        </div>
+        <div class="cell">
+          <div class="k">本季采收</div>
+          <div class="v num">38.6<small>吨</small></div>
+          <div class="n num up">较上季 +4.2</div>
+        </div>
+        <div class="cell">
+          <div class="k">待执行农事</div>
+          <div class="v num">5<small>项</small></div>
+          <div class="n num">其中今日 2 项</div>
+        </div>
+        <div class="cell">
+          <div class="k">本月销售</div>
+          <div class="v num">21.4<small>万元</small></div>
+          <div class="n num">已回款 18.9</div>
+        </div>
+      </div>
+
+      <div class="memo">
+        <span class="stamp">注</span>
+        <span><b>北区 2 号</b>糖度均值 11.8°，低于采收下限 1.2°，排产前需复核成熟度。</span>
+      </div>
+
+      <!-- 双栏：农事排产 + 收获记录 -->
+      <div class="grid">
+        <div class="block">
+          <div class="sec-head"><span class="no">01</span><h3>农事排产</h3><a class="more" href="#">查看全部</a></div>
+          <table>
+            <thead><tr><th>日期</th><th>事务</th><th>地块 / 品种</th><th>班组</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>12-16</td><td>采摘</td><td><span class="plot">北区 2 号</span><span class="var">红富士</span></td><td>陈磊班组</td><td class="st st-doing">执行中</td></tr>
+              <tr><td>12-17</td><td>修剪</td><td><span class="plot">东区 1 号</span><span class="var">红富士</span></td><td>王强班组</td><td class="st st-plan">待开始</td></tr>
+              <tr><td>12-17</td><td>巡检</td><td><span class="plot">北区 2 号</span><span class="var">红富士</span></td><td>赵敏</td><td class="st st-plan">待开始</td></tr>
+              <tr><td>12-18</td><td>清园</td><td><span class="plot">东区 3 号</span><span class="var">秦脆</span></td><td>李芳班组</td><td class="st st-plan">待开始</td></tr>
+              <tr><td>12-15</td><td>施肥</td><td><span class="plot">西区 1 号</span><span class="var">嘎啦</span></td><td>李芳班组</td><td class="st st-done">已完成</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="block">
+          <div class="sec-head"><span class="no">02</span><h3>收获记录</h3><a class="more" href="#">查看全部</a></div>
+          <div class="batch">
+            <div class="l1"><span class="code num">H-1216-02</span><span class="pt">东区 1 号 · 红富士</span><span class="w num">1,240<small>kg</small></span></div>
+            <div class="l2 num"><span><s>特级</s>62%</span><span><s>一级</s>28%</span><span><s>次级</s>8%</span><span class="bad"><s>等外</s>2%</span></div>
+          </div>
+          <div class="batch">
+            <div class="l1"><span class="code num">H-1216-01</span><span class="pt">北区 2 号 · 红富士</span><span class="w num">980<small>kg</small></span></div>
+            <div class="l2 num"><span><s>特级</s>45%</span><span><s>一级</s>35%</span><span><s>次级</s>16%</span><span class="bad"><s>等外</s>4%</span></div>
+          </div>
+          <div class="batch">
+            <div class="l1"><span class="code num">H-1215-03</span><span class="pt">西区 1 号 · 嘎啦</span><span class="w num">760<small>kg</small></span></div>
+            <div class="l2 num"><span><s>特级</s>38%</span><span><s>一级</s>40%</span><span><s>次级</s>18%</span><span class="bad"><s>等外</s>4%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 销售台账 -->
+      <div class="block" style="margin-top:20px">
+        <div class="sec-head"><span class="no">03</span><h3>销售台账</h3><a class="more" href="#">查看全部</a></div>
+        <table>
+          <thead><tr><th>单号</th><th>日期</th><th>客户</th><th>货品</th><th class="r">重量</th><th class="r">金额（元）</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td class="num">XS-1216-03</td><td>12-16</td><td>青禾果业</td><td>红富士 · 特级</td><td class="r num">1,820 kg</td><td class="r amt num">¥9,646</td><td>已出库</td></tr>
+            <tr><td class="num">XS-1216-02</td><td>12-16</td><td>城北批发</td><td>嘎啦 · 一级</td><td class="r num">2,400 kg</td><td class="r amt num">¥8,160</td><td>已出库</td></tr>
+            <tr class="void"><td class="num">XS-1215-04</td><td>12-15</td><td>果香商贸</td><td>红富士 · 二级</td><td class="r num">1,200 kg</td><td class="r amt num">¥6,480</td><td>作废<span class="vtag">划销</span></td></tr>
+            <tr class="total"><td colspan="4">合计（有效 2 笔，作废 1 笔不入合计）</td><td class="r num">4,220 kg</td><td class="r num">¥17,806</td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="tfoot">
+          <span>账页口径：金额单位元、重量单位 kg；作废行划销后不入合计；12 月累计销售 ¥214,000。</span>
+          <span>承前页 ¥196,194 · 过次页 ¥214,000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

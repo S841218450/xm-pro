@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉语言样张 C · 田头牌（2026-12-16）</title>
+<style>
+/* 样张 C · 田头牌：把「田间标牌」当布局语法——深墨绿边栏、章节桩号、方角地号牌、警示条纹、硬发丝表格。
+   只做静态评审，不改源码；数据与 A/B 样张一致。 */
+:root{
+  --canvas:#F6F2EA; --paper:#FCFAF4; --white:#FFFFFF;
+  --ink:#22302A; --ink-2:#68746C; --ink-3:#9AA49D;
+  --hair:rgba(34,48,42,.12); --rule:rgba(34,48,42,.30);
+  --green:#176A43; --green-dark:#0E2B1E; --amber:#B97A1E; --clay:#C0492E;
+  --font:"MiSans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{padding:28px 20px 72px}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+
+/* 样张说明 */
+.spec{max-width:1280px;margin:0 auto 20px;padding:14px 16px;border:1px solid var(--rule);border-radius:2px;background:var(--paper)}
+.spec .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--green);margin-bottom:5px}
+.spec h1{font-size:19px;font-weight:750;letter-spacing:-.01em}
+.spec p{margin-top:6px;max-width:1000px;color:var(--ink-2);font-size:12px;line-height:1.7}
+.spec p b{color:var(--ink);font-weight:600}
+
+/* 应用壳 */
+.app{max-width:1280px;margin:0 auto;display:flex;background:var(--canvas);border:1px solid var(--rule);border-radius:2px;min-height:780px;overflow:hidden}
+.sider{width:214px;flex:none;background:var(--green-dark);color:#EDE9DD;padding:16px 10px 14px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px;border-bottom:1px solid rgba(237,233,221,.16)}
+.brand .mono{display:grid;place-items:center;width:34px;height:34px;background:#F6F2EA;color:var(--green-dark);font-size:18px;font-weight:800;border-radius:2px}
+.brand b{display:block;font-size:14px;font-weight:700;letter-spacing:.14em}
+.brand small{display:block;margin-top:1px;font-size:10.5px;color:#9FBFA8;letter-spacing:.14em}
+.nav{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;height:38px;padding:0 10px;border-radius:2px;color:#C9D8CC;font-size:12.5px;text-decoration:none;border-bottom:1px solid rgba(237,233,221,.08)}
+.nav a i{font-style:normal;font-size:10.5px;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#7FA48C}
+.nav a.on{background:var(--canvas);color:var(--ink);font-weight:700}
+.nav a.on i{color:var(--green)}
+.sider .foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid rgba(237,233,221,.16);font-size:10.5px;color:#8FAF99;line-height:1.8}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;height:48px;padding:0 24px;background:var(--white);border-bottom:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+.topbar .crumb b{color:var(--ink);font-weight:700}
+.topbar .date{margin-left:auto;font-variant-numeric:tabular-nums}
+.topbar .me{padding:3px 9px;border:1px solid var(--rule);border-radius:2px;font-size:11.5px;color:var(--ink);font-weight:600}
+
+.content{padding:22px 26px 28px;flex:1}
+
+/* 页头 */
+.pagehead{display:flex;align-items:flex-end;gap:14px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.pagehead .code{font-size:11px;font-weight:700;color:var(--green);letter-spacing:.16em;padding-bottom:3px}
+.pagehead h2{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.pagehead .meta{margin-left:auto;display:flex;gap:8px}
+.pagehead .meta span{padding:3px 9px;border:1px solid var(--rule);border-radius:2px;background:var(--paper);font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pagehead .meta b{color:var(--ink)}
+
+/* 警示带：唯一使用条纹的地方，只给真警示 */
+.alert{margin-top:14px;border:1px solid rgba(185,122,30,.65);border-radius:2px;background:var(--paper);overflow:hidden}
+.alert .stripes{height:6px;background:repeating-linear-gradient(135deg,var(--amber) 0 7px,transparent 7px 14px)}
+.alert .body{display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:12px}
+.alert .tag{flex:none;padding:2px 8px;background:var(--amber);color:#fff;font-size:11px;font-weight:700;letter-spacing:.12em;border-radius:2px}
+.alert b{font-weight:700}
+.alert a{margin-left:auto;color:var(--amber);font-size:11.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+
+/* 指标格：1px 墨线分格，无卡片投影 */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:16px}
+.kpi{background:var(--paper);padding:14px 16px 13px}
+.kpi .k{font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
+.kpi .v{margin-top:6px;font-size:29px;font-weight:750;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:11.5px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0}
+.kpi .n{margin-top:5px;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.kpi .n.up{color:var(--green)}
+.kpi .n.warn{color:var(--amber)}
+
+/* 主体 */
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:0 26px;margin-top:22px}
+.sec-head{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.sec-head .idx{display:inline-block;padding:2px 6px;background:var(--ink);color:var(--canvas);font-size:10.5px;font-weight:700;letter-spacing:.06em;border-radius:2px;font-variant-numeric:tabular-nums}
+.sec-head h3{font-size:13px;font-weight:750;letter-spacing:.03em}
+.sec-head .more{margin-left:auto;font-size:11.5px;color:var(--ink-3);text-decoration:none}
+
+table{width:100%;border-collapse:collapse}
+th{padding:7px 9px;background:#EFEBE1;color:var(--ink-2);font-size:11px;font-weight:600;letter-spacing:.05em;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:8px 9px;border-bottom:1px solid var(--hair);font-size:12.5px;vertical-align:middle;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{padding-left:8px}
+td.r,th.r{text-align:right}
+tr.void td{color:var(--ink-3)}
+tr.void td.amt{text-decoration:line-through;text-decoration-color:var(--clay)}
+.vtag{display:inline-block;padding:0 5px;border:1px solid var(--clay);border-radius:2px;color:var(--clay);font-size:10.5px;font-weight:700;line-height:1.55;margin-left:7px;letter-spacing:.06em}
+.st{display:inline-block;padding:1px 6px;border-radius:2px;font-size:11px;font-weight:600;white-space:nowrap}
+.st-doing{background:rgba(23,106,67,.12);color:var(--green)}
+.st-plan{background:rgba(34,48,42,.06);color:var(--ink-2)}
+.st-done{background:transparent;color:var(--ink-3);border:1px solid var(--hair)}
+
+/* 地号牌：地块 + 品种两格牌，全站唯一的地块标注形态 */
+.plate{display:inline-flex;align-items:stretch;border:1px solid var(--ink);border-radius:2px;background:var(--white);line-height:1;overflow:hidden;white-space:nowrap}
+.plate b{padding:4px 7px;background:rgba(23,106,67,.09);font-size:11.5px;font-weight:750;letter-spacing:.02em;border-right:1px solid rgba(34,48,42,.4)}
+.plate span{padding:4px 7px;font-size:11px;color:var(--ink-2);display:flex;align-items:center}
+
+/* 收获条目 */
+.batch{padding:10px 0;border-bottom:1px solid var(--hair)}
+.batch .l1{display:flex;align-items:center;gap:10px}
+.batch .code{font-size:11.5px;font-weight:700;color:var(--green);letter-spacing:.03em}
+.batch .w{margin-left:auto;font-size:13px;font-weight:750}
+.batch .w small{font-size:11px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.batch .l2{display:flex;gap:14px;margin-top:6px;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.batch .l2 s{text-decoration:none;color:var(--ink-3);margin-right:3px}
+.batch .l2 .bad{color:var(--clay)}
+
+.totals-row td{border-top:1px solid var(--rule);border-bottom:none;font-weight:750}
+.note{margin-top:16px;padding-top:8px;border-top:1px solid var(--hair);font-size:11px;color:var(--ink-3);line-height:1.7;display:flex;justify-content:space-between;gap:12px}
+
+@media (max-width:980px){
+  .sider{display:none}
+  .cols{grid-template-columns:1fr;gap:22px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .pagehead{flex-wrap:wrap}
+  .pagehead .meta{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<div class="spec">
+  <span class="tag">视觉语言样张 C</span>
+  <h1>田头牌 · 把标牌当布局语法</h1>
+  <p><b>母题</b>：果园地头的搪瓷牌与木桩牌。靠方角、粗墨线、桩号索引和高对比来建立秩序。<b>新元素</b>：深墨绿边栏 + 纸色激活牌、章节桩号、地号牌（地块 | 品种两格）、警示条纹带（全页仅此一处）、方角墨线表格。<b>去掉</b>：大圆角、柔和投影、装饰圆、渐变 logo、胶囊 chip；拟物只保留「牌」这一种形态，用笔画与边框表达，不用木纹贴图。</p>
+</div>
+
+<div class="app">
+  <aside class="sider">
+    <div class="brand">
+      <span class="mono">果</span>
+      <div><b>果园台</b><small>田间管理</small></div>
+    </div>
+    <nav class="nav">
+      <a href="#"><i>01</i>总览</a>
+      <a href="#"><i>02</i>生产经营</a>
+      <a href="#" class="on"><i>03</i>田间账簿</a>
+      <a href="#"><i>04</i>农事排产</a>
+      <a href="#"><i>05</i>采收分级</a>
+      <a href="#"><i>06</i>销售台账</a>
+      <a href="#"><i>07</i>采集</a>
+    </nav>
+    <div class="foot">东区 5 · 北区 3 · 西区 4<br>在管地块 12 个</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="crumb">生产经营 / <b>田间账簿</b></span>
+      <span class="date">2026-12-16 周三</span>
+      <span class="me">王强 · 场长</span>
+    </div>
+
+    <div class="content">
+      <div class="pagehead">
+        <span class="code">编号 02 · 生产经营</span>
+        <h2>生产经营</h2>
+        <div class="meta">
+          <span><b>12 月</b> · 第 12 册</span>
+          <span>在管地块 <b>12</b></span>
+        </div>
+      </div>
+
+      <div class="alert">
+        <div class="stripes"></div>
+        <div class="body">
+          <span class="tag">警示</span>
+          <span><b>北区 2 号</b> 糖度均值 11.8°，低于采收下限 1.2°，采前需复核成熟度。</span>
+          <a href="#">去复核 →</a>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="k">在管地块</div>
+          <div class="v num">12<small>个</small></div>
+          <div class="n num">东区 5 · 北区 3 · 西区 4</div>
+        </div>
+        <div class="kpi">
+          <div class="k">本季采收</div>
+          <div class="v num">38.6<small>吨</small></div>
+          <div class="n num up">较上季 +4.2 吨</div>
+        </div>
+        <div class="kpi">
+          <div class="k">待执行农事</div>
+          <div class="v num">5<small>项</small></div>
+          <div class="n num">其中今日 2 项</div>
+        </div>
+        <div class="kpi">
+          <div class="k">本月销售</div>
+          <div class="v num">21.4<small>万元</small></div>
+          <div class="n num warn">已回款 18.9 万</div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <!-- 农事排产 -->
+        <section>
+          <div class="sec-head"><span class="idx">01</span><h3>农事排产</h3><a class="more" href="#">查看全部</a></div>
+          <table>
+            <thead><tr><th>日期</th><th>事务</th><th>地块 · 品种</th><th>班组</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>12-16</td><td>采摘</td><td><span class="plate"><b>北区 2 号</b><span>红富士</span></span></td><td>陈磊班组</td><td><span class="st st-doing">执行中</span></td></tr>
+              <tr><td>12-17</td><td>修剪</td><td><span class="plate"><b>东区 1 号</b><span>红富士</span></span></td><td>王强班组</td><td><span class="st st-plan">待开始</span></td></tr>
+              <tr><td>12-17</td><td>巡检</td><td><span class="plate"><b>北区 2 号</b><span>红富士</span></span></td><td>赵敏</td><td><span class="st st-plan">待开始</span></td></tr>
+              <tr><td>12-18</td><td>清园</td><td><span class="plate"><b>东区 3 号</b><span>秦脆</span></span></td><td>李芳班组</td><td><span class="st st-plan">待开始</span></td></tr>
+              <tr><td>12-15</td><td>施肥</td><td><span class="plate"><b>西区 1 号</b><span>嘎啦</span></span></td><td>李芳班组</td><td><span class="st st-done">已完成</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 收获记录 + 销售台账 -->
+        <div>
+          <section>
+            <div class="sec-head"><span class="idx">02</span><h3>收获记录</h3><a class="more" href="#">查看全部</a></div>
+            <div class="batch">
+              <div class="l1"><span class="plate"><b>东区 1 号</b><span>红富士</span></span><span class="code num">H-1216-02</span><span class="w num">1,240<small>kg</small></span></div>
+              <div class="l2 num"><span><s>特级</s>62%</span><span><s>一级</s>28%</span><span><s>次级</s>8%</span><span class="bad"><s>等外</s>2%</span></div>
+            </div>
+            <div class="batch">
+              <div class="l1"><span class="plate"><b>北区 2 号</b><span>红富士</span></span><span class="code num">H-1216-01</span><span class="w num">980<small>kg</small></span></div>
+              <div class="l2 num"><span><s>特级</s>45%</span><span><s>一级</s>35%</span><span><s>次级</s>16%</span><span class="bad"><s>等外</s>4%</span></div>
+            </div>
+            <div class="batch">
+              <div class="l1"><span class="plate"><b>西区 1 号</b><span>嘎啦</span></span><span class="code num">H-1215-03</span><span class="w num">760<small>kg</small></span></div>
+              <div class="l2 num"><span><s>特级</s>38%</span><span><s>一级</s>40%</span><span><s>次级</s>18%</span><span class="bad"><s>等外</s>4%</span></div>
+            </div>
+          </section>
+
+          <section style="margin-top:20px">
+            <div class="sec-head"><span class="idx">03</span><h3>销售台账</h3><a class="more" href="#">查看全部</a></div>
+            <table>
+              <thead><tr><th>单号 / 客户</th><th class="r">金额</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td><b class="num" style="font-weight:650">XS-1216-03</b> · 青禾果业</td><td class="r amt num">¥9,646</td><td>已出库</td></tr>
+                <tr><td><b class="num" style="font-weight:650">XS-1216-02</b> · 城北批发</td><td class="r amt num">¥8,160</td><td>已出库</td></tr>
+                <tr class="void"><td><b class="num" style="font-weight:650">XS-1215-04</b> · 果香商贸</td><td class="r amt num">¥6,480</td><td>作废<span class="vtag">划销</span></td></tr>
+                <tr class="totals-row"><td>合计（有效 2 笔）</td><td class="r num">¥17,806</td><td></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+
+      <div class="note">
+        <span>账页口径：金额单位元、重量单位 kg；作废行划销后不入合计。12 月累计销售 ¥214,000。</span>
+        <span class="num">承前页 ¥196,194 · 过次页 ¥214,000</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
