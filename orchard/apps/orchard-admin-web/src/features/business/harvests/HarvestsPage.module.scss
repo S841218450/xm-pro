@@ -6,7 +6,233 @@
   gap: $space-4;
 }
 
+/* ---------- 批次卡片网格 ---------- */
+.batchGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-4;
+}
+
+@media (max-width: 1100px) {
+  .batchGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.batchCard {
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(34, 48, 42, 0.08);
+}
+
+.batchHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.batchTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px dashed rgba(34, 48, 42, 0.28);
+  border-radius: 6px;
+  background: #fffdf8;
+  color: $color-ink-2;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.batchTagHole {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $color-bg-sunken;
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.22),
+    0 1px 0 #fff;
+}
+
+.batchTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.batchDate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.batchWeightRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.batchWeight {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+
+  b {
+    color: $color-ink;
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  small {
+    color: $color-ink-3;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+}
+
+.batchWeightIcon {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  border-radius: 11px;
+  background: $color-primary-soft;
+  color: $color-primary;
+}
+
+.sugarChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: $radius-pill;
+  background: $color-amber-bg;
+  color: #8c5b00;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.batchGradeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(246, 242, 234, 0.75);
+  box-shadow: inset 0 1px 2px rgba(34, 48, 42, 0.04);
+}
+
+.sectionLabel {
+  color: $color-ink-3;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.qualityLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: $color-ink-2;
+  font-size: 12px;
+}
+
+.reportTag {
+  display: inline-flex;
+  padding: 1px 7px;
+  border: 1px solid $color-border;
+  border-radius: $radius-pill;
+  color: $color-ink-2;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.batchRemark {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid $color-amber;
+  border-radius: 0 8px 8px 0;
+  background: rgba(185, 122, 30, 0.08);
+  color: #8c5b00;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.batchFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.batchFootHint {
+  color: $color-ink-3;
+  font-size: 11px;
+}
+
 .sumRow {
   display: flex;
-  margin-top: $space-3;
+  align-items: center;
+  gap: $space-3;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed $color-border;
+}
+
+.hint {
+  margin-right: auto;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.total {
+  color: $color-ink-2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  b {
+    color: $color-ink;
+    font-weight: 600;
+  }
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-3;
+}
+
+.gradeFormRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-3;
 }

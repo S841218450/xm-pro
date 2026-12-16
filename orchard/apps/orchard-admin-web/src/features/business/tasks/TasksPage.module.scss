@@ -6,25 +6,127 @@
   gap: $space-4;
 }
 
-.toolbar {
+.tabTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabBody {
+  padding: 0 2px 4px;
+}
+
+.tabToolbar {
   display: flex;
   align-items: center;
   gap: $space-3;
+  margin-bottom: $space-3;
 }
 
-.summary {
-  color: #86909c;
-  font-size: 12.5px;
+.hint {
+  margin-right: auto;
+  color: $color-ink-3;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
+/* ---------- 生产计划卡片 ---------- */
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: $space-3;
+}
+
+.planCard {
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid $color-border;
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seasonTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: $radius-pill;
+  background: $color-primary-soft;
+  color: $color-primary;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.planTitle {
+  margin: 0;
+  color: $color-ink;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.planPeriod {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.emptyBlock {
+  padding: 28px 0;
+  border: 1px dashed $color-border;
+  border-radius: $radius-card;
+  color: $color-ink-3;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- 农事任务看板 ---------- */
 .board {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: $space-4;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: $space-3;
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .boardCol {
-  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  min-height: 280px;
+  padding: 10px;
+  border-radius: $radius-card;
+  background: linear-gradient(180deg, #f4f0e6 0%, #f1ede3 100%);
+}
+
+.boardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 4px;
+  color: $color-ink;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .cardList {
@@ -34,58 +136,296 @@
 }
 
 .taskCard {
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 10px 12px;
   border: 1px solid $color-border;
-  border-radius: 8px;
-  background: $color-bg-page;
-  cursor: default;
+}
 
-  &:hover {
-    border-color: $color-primary;
-  }
+.taskCardHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.taskTypeIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: $color-primary-soft;
+  color: $color-primary;
+}
+
+.typeLabel {
+  color: $color-ink-2;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .taskTitle {
-  color: $color-text;
-  font-size: 13px;
+  color: $color-ink;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
-.taskMeta {
-  margin-top: 4px;
-  color: $color-text-secondary;
-  font-size: 11.5px;
-}
-
-.taskFoot {
+.taskMetaRow {
   display: flex;
-  align-items: center;
-  margin-top: 8px;
-}
-
-.taskTime {
-  font-family: Menlo, monospace;
-  color: #86909c;
+  flex-direction: column;
+  gap: 3px;
+  color: $color-ink-3;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
-.taskFoot > .chip,
-.taskFoot > span:last-child {
-  margin-left: auto;
+.taskActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
 }
 
 .emptyCol {
-  padding: 24px 0;
-  color: #86909c;
-  font-size: 12px;
+  padding: 22px 0;
+  color: $color-ink-3;
+  font-size: 11.5px;
   text-align: center;
 }
 
-.formHint {
-  padding: 12px;
-  border: 1px dashed $color-border;
+/* ---------- 执行记录时间轴 ---------- */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding-left: 2px;
+}
+
+.recordItem {
+  display: flex;
+  align-items: stretch;
+  gap: $space-3;
+}
+
+.recordDate {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 66px;
+  padding-top: 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: $color-ink-2;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  small {
+    color: $color-ink-3;
+    font-size: 10.5px;
+  }
+}
+
+.recordCard {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+}
+
+.recordHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.recordIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: $color-primary-soft;
+  color: $color-primary;
+}
+
+.recordTitleWrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+
+  b {
+    color: $color-ink;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  small {
+    color: $color-ink-3;
+    font-size: 11px;
+  }
+}
+
+.stampTag {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1px solid $color-amber;
+  border-radius: 4px;
+  background: $color-amber-bg;
+  color: $color-amber;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transform: rotate(-5deg);
+}
+
+.materialChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: $radius-pill;
+  background: $color-amber-bg;
+  color: #8c5b00;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.recordNote {
+  margin: 8px 0 0;
+  color: $color-ink-2;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.recordFoot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: $color-ink-3;
+  font-size: 11px;
+}
+
+/* ---------- 巡园卡片 ---------- */
+.scoutingGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $space-3;
+}
+
+.scoutingCard {
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid $color-border;
+  border-left: 3px solid #cfc8b8;
+}
+
+.scoutingLow {
+  border-left-color: #cfc8b8;
+}
+
+.scoutingMedium {
+  border-left-color: $color-amber;
+}
+
+.scoutingHigh {
+  border-left-color: $color-red;
+}
+
+.scoutingHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scoutingIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: $color-red-bg;
+  color: $color-red;
+}
+
+.scoutingTitleWrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+
+  b {
+    color: $color-ink;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  small {
+    color: $color-ink-3;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.scoutingNote {
+  margin: 0;
+  color: $color-ink-2;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.photoStrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.photoTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(34, 48, 42, 0.08);
   border-radius: 8px;
-  background: $color-bg-page;
-  color: #86909c;
-  font-size: 12.5px;
-  line-height: 1.6;
+  background: linear-gradient(135deg, #f4efe4 0%, #e9e2d4 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: #9a917f;
+}
+
+.noPhoto {
+  color: $color-ink-3;
+  font-size: 11px;
+}
+
+.morePhoto {
+  color: $color-ink-3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.materialRow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: $space-3;
 }

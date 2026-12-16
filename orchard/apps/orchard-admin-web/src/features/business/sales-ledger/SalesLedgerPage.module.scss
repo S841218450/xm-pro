@@ -5,3 +5,228 @@
   flex-direction: column;
   gap: $space-4;
 }
+
+/* ---------- 销售台账纸单卡片 ---------- */
+.orderGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-4;
+}
+
+@media (max-width: 1100px) {
+  .orderGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.orderCard {
+  gap: 10px;
+  padding: 14px 16px 12px 26px;
+  border: 1px solid rgba(34, 48, 42, 0.08);
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 10px;
+    bottom: 10px;
+    border-left: 1px dashed rgba(192, 73, 46, 0.22);
+    pointer-events: none;
+  }
+}
+
+.orderCanceled {
+  background: linear-gradient(180deg, #faf7f1 0%, #f4efe6 100%);
+
+  .orderCustomer {
+    padding-right: 86px;
+  }
+
+  .orderAmount b {
+    color: $color-ink-3;
+    text-decoration: line-through;
+  }
+}
+
+.voidStamp {
+  position: absolute;
+  top: 46px;
+  right: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border: 2px solid rgba(192, 73, 46, 0.72);
+  border-radius: 6px;
+  background: rgba(192, 73, 46, 0.05);
+  color: rgba(192, 73, 46, 0.8);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  outline: 1px solid rgba(192, 73, 46, 0.3);
+  outline-offset: 2px;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.orderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.orderNo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: $color-ink-2;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.orderCustomer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: $color-ink-3;
+
+  b {
+    min-width: 0;
+    color: $color-ink;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+}
+
+.channelTag {
+  flex-shrink: 0;
+  margin-left: 2px;
+  padding: 1px 8px;
+  border-radius: $radius-pill;
+  background: $color-bg-sunken;
+  color: $color-ink-2;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.orderMetaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: $color-ink-3;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.orderItems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(246, 242, 234, 0.72);
+  box-shadow: inset 0 1px 2px rgba(34, 48, 42, 0.04);
+}
+
+.orderItemRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.itemName {
+  color: $color-ink-2;
+  font-size: 12px;
+  font-weight: 600;
+
+  small {
+    margin-left: 2px;
+    color: $color-ink-3;
+    font-size: 11px;
+    font-weight: 500;
+  }
+}
+
+.itemQty {
+  color: $color-ink-3;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.orderAmount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px dashed $color-border;
+
+  small {
+    color: $color-ink-3;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  b {
+    color: $color-ink;
+    font-size: 21px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+.orderRemark {
+  margin: 0;
+  padding: 7px 9px;
+  border-left: 2px solid $color-amber;
+  border-radius: 0 8px 8px 0;
+  background: rgba(185, 122, 30, 0.08);
+  color: #8c5b00;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.orderFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.orderFootHint {
+  color: $color-ink-3;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.footNote {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed $color-border;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-3;
+}

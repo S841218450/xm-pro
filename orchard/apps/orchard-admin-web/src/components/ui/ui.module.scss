@@ -187,3 +187,105 @@
   color: $color-ink-3;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- 指标卡（MetricCard）：带图标块的果卡式 KPI ---------- */
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-4;
+}
+
+@media (max-width: 1280px) {
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.metricCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: $radius-card;
+  background: #fff;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -26px;
+    bottom: -34px;
+    width: 104px;
+    height: 104px;
+    border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(23, 106, 67, 0.1), transparent 70%);
+    pointer-events: none;
+  }
+}
+
+.metricIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+
+.metricGreen {
+  background: $color-primary-soft;
+  color: $color-primary;
+}
+
+.metricAmber {
+  background: $color-amber-bg;
+  color: $color-amber;
+}
+
+.metricRed {
+  background: $color-red-bg;
+  color: $color-red;
+}
+
+.metricNeutral {
+  background: $color-bg-sunken;
+  color: $color-ink-2;
+}
+
+.metricMain {
+  min-width: 0;
+}
+
+.metricLabel {
+  color: $color-ink-3;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.metricValue {
+  margin-top: 2px;
+  color: $color-ink;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+
+  small {
+    margin-left: 3px;
+    color: $color-ink-2;
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.metricSub {
+  margin-top: 4px;
+  color: $color-ink-3;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
