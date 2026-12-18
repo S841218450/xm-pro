@@ -23,6 +23,7 @@ sys.path.insert(0, str(GUARDS_DIR))
 import check_api_contract  # noqa: E402
 import check_backend_layout  # noqa: E402
 import check_db_schema  # noqa: E402
+import check_docs  # noqa: E402
 import check_frontend  # noqa: E402
 from _common import LEVEL_WARN  # noqa: E402
 
@@ -469,6 +470,54 @@ class FrontendRulesTest(unittest.TestCase):
                 },
             )
             self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
+
+
+class DocRulesTest(unittest.TestCase):
+    """DOC-001：涉及业务流程的文档必须内嵌流程执行图。"""
+
+    DOC_WITH_FLOW_HEADING = (
+        "# 模块设计\n\n## 2. 任务上报（核心流程）\n\n先选任务，再拍照提交。\n"
+    )
+
+    def _check(self, content: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "docs"
+            build_tree(root, {"a.md": content})
+            return check_docs.check_doc_flow_diagram([root])
+
+    def test_flow_heading_without_diagram_reports(self) -> None:
+        violations = self._check(self.DOC_WITH_FLOW_HEADING)
+        self.assertEqual(rules_of(violations), ["DOC-001"])
+
+    def test_mermaid_diagram_passes(self) -> None:
+        content = (
+            self.DOC_WITH_FLOW_HEADING
+            + "\n```mermaid\nsequenceDiagram\n  用户->>系统: 上报\n```\n"
+        )
+        self.assertEqual(self._check(content), [])
+
+    def test_text_flow_diagram_passes(self) -> None:
+        content = self.DOC_WITH_FLOW_HEADING + (
+            "\n```text\n有可用字幕？ → 用字幕，结束\n        ↓ 没有，且任务允许 ASR\n准备好音频\n"
+            "        ├─ 开关打开？ → 调 ASR\n        └─ 按原流程入库\n```\n"
+        )
+        self.assertEqual(self._check(content), [])
+
+    def test_no_flow_heading_passes(self) -> None:
+        content = "# 设计\n\n这条链路很完整，但只在正文里提到，没有流程标题。\n"
+        self.assertEqual(self._check(content), [])
+
+    def test_non_flow_mermaid_does_not_count(self) -> None:
+        content = self.DOC_WITH_FLOW_HEADING + "\n```mermaid\npie title 占比\n  \"甲\" : 50\n```\n"
+        self.assertEqual(rules_of(self._check(content)), ["DOC-001"])
+
+    def test_heading_inside_fence_ignored(self) -> None:
+        content = "# 设计\n\n```text\n## 任务流程示例\nplain line\n```\n"
+        self.assertEqual(self._check(content), [])
+
+    def test_file_exemption_passes(self) -> None:
+        content = "<!-- guard: allow-DOC-001 流程另行评审 -->\n" + self.DOC_WITH_FLOW_HEADING
+        self.assertEqual(self._check(content), [])
 
 
 class RealRepoTest(unittest.TestCase):
