@@ -12,17 +12,19 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String
+from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.snowflake import SnowflakeModule
 from app.db.base import Base, IdTimestampMixin
 
-# 任务类型 / 状态 / 巡园严重度 / 田间记录类型：只存英文短码
+# 任务类型 / 状态 / 巡园严重度 / 田间记录类型 / 上报效果：只存英文短码
 TASK_TYPES = ("prune", "fertilize", "irrigate", "spray", "bag", "harvest", "other")
 TASK_STATUSES = ("planned", "assigned", "doing", "done", "canceled")
 SCOUTING_SEVERITIES = ("low", "medium", "high")
 WORK_RECORD_KINDS = ("pesticide", "fertilizer")
+REPORT_EFFECTS = ("better", "same", "worse", "unknown")
+REPORT_SOURCES = ("manual", "agent")
 
 
 class WorkPlan(Base, IdTimestampMixin):
@@ -54,6 +56,8 @@ class WorkTask(Base, IdTimestampMixin):
     assignee_id: Mapped[str | None] = mapped_column(ForeignKey("employee.id"), index=True)
     planned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     status: Mapped[str] = mapped_column(String(16), default="planned", server_default="planned")
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     remark: Mapped[str | None] = mapped_column(String(255))
 
 
@@ -79,13 +83,34 @@ class WorkRecord(Base, IdTimestampMixin):
 
     farm_id: Mapped[str] = mapped_column(ForeignKey("farm.id"), index=True)
     plot_id: Mapped[str] = mapped_column(ForeignKey("plot.id"), index=True)
+    task_id: Mapped[str | None] = mapped_column(ForeignKey("work_task.id"), index=True)
     kind: Mapped[str] = mapped_column(String(16))
     material_name: Mapped[str] = mapped_column(String(128))
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     unit: Mapped[str] = mapped_column(String(16))
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # 金额 元（现金流水制，选填）
+    effect: Mapped[str | None] = mapped_column(String(16))  # 效果短码 better/same/worse/unknown
     operator_employee_id: Mapped[str | None] = mapped_column(
         ForeignKey("employee.id"), index=True
     )
     operated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     note: Mapped[str | None] = mapped_column(String(255))
+
+
+class TaskReport(Base, IdTimestampMixin):
+    """任务上报事件：追加式记录，进度/效果/照片/材料挂在一次上报上。"""
+
+    __tablename__ = "task_report"
+    __snowflake_module__ = SnowflakeModule.TASK_REPORT
+
+    farm_id: Mapped[str] = mapped_column(ForeignKey("farm.id"), index=True)
+    task_id: Mapped[str | None] = mapped_column(ForeignKey("work_task.id"), index=True)
+    progress: Mapped[int] = mapped_column(Integer, default=0)
+    effect: Mapped[str | None] = mapped_column(String(16))
+    effect_note: Mapped[str | None] = mapped_column(String(255))
+    note: Mapped[str | None] = mapped_column(String(255))
+    operator_employee_id: Mapped[str | None] = mapped_column(
+        ForeignKey("employee.id"), index=True
+    )
+    reported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    source: Mapped[str] = mapped_column(String(16), default="manual", server_default="manual")

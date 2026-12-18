@@ -215,6 +215,7 @@ async def test_task_crud_and_refs(
         "assignee_id",
         "planned_at",
         "status",
+        "progress",
         "updated_at",
     }
 

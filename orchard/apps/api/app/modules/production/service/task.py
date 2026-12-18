@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import PROD_TASK_NOT_FOUND, SCOPE_NOT_FOUND
 from app.core.exceptions import BizError
+from app.core.utils import utc_now
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo
@@ -78,6 +79,8 @@ async def update_task(
         await require_employee(session, data["assignee_id"])
     for field, value in data.items():
         setattr(task, field, value)
+    if task.status == "done" and task.done_at is None:
+        task.done_at = utc_now()
     await session.flush()
     return task
 

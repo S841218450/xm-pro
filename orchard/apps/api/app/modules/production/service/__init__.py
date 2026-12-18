@@ -8,6 +8,7 @@ from .record import (
     list_work_records,
     update_work_record,
 )
+from .report import list_task_reports, report_task
 from .scouting import (
     create_scouting_record,
     delete_scouting_record,
@@ -32,8 +33,10 @@ __all__ = [
     "get_work_record",
     "list_plans",
     "list_scouting_records",
+    "list_task_reports",
     "list_tasks",
     "list_work_records",
+    "report_task",
     "update_plan",
     "update_scouting_record",
     "update_task",

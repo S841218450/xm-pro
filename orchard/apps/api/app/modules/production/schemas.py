@@ -11,11 +11,13 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.core.pagination import PageParams
+from app.modules.media.schemas import MediaAssetOut
 
 TaskType = Literal["prune", "fertilize", "irrigate", "spray", "bag", "harvest", "other"]
 TaskStatus = Literal["planned", "assigned", "doing", "done", "canceled"]
 ScoutingSeverity = Literal["low", "medium", "high"]
 WorkRecordKind = Literal["pesticide", "fertilizer"]
+ReportEffect = Literal["better", "same", "worse", "unknown"]
 
 
 # ---- 查询参数 ----
@@ -125,6 +127,7 @@ class WorkTaskOut(BaseModel):
     assignee_id: str | None = None
     planned_at: datetime
     status: str
+    progress: int
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -132,6 +135,7 @@ class WorkTaskOut(BaseModel):
 
 class WorkTaskDetailOut(WorkTaskOut):
     farm_id: str
+    done_at: datetime | None = None
     remark: str | None = None
     created_at: datetime
 
@@ -223,6 +227,75 @@ class WorkRecordOut(BaseModel):
 
 class WorkRecordDetailOut(WorkRecordOut):
     farm_id: str
+    task_id: str | None = None
+    effect: str | None = None
     operator_employee_id: str | None = None
     note: str | None = None
     created_at: datetime
+
+
+# ---- 任务上报（追加式） ----
+
+
+class TaskReportMaterialIn(BaseModel):
+    """一次上报追加的用药/施肥明细（0..n 条）。"""
+
+    kind: WorkRecordKind
+    material_name: str = Field(min_length=1, max_length=128)
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    unit: str = Field(min_length=1, max_length=16)
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+
+
+class TaskReportIn(BaseModel):
+    """上报入参：进度必填，其余选填；complete 与 progress=100 等价。"""
+
+    progress: int = Field(ge=0, le=100)
+    complete: bool = Field(default=False, description="显式完成，等价于 progress=100")
+    reported_at: AwareDatetime | None = None
+    note: str | None = Field(default=None, max_length=255)
+    effect: ReportEffect | None = None
+    effect_note: str | None = Field(default=None, max_length=255)
+    operator_employee_id: str | None = Field(default=None, max_length=32)
+    photo_asset_ids: list[str] = Field(default_factory=list, max_length=3)
+    materials: list[TaskReportMaterialIn] = Field(default_factory=list, max_length=20)
+
+
+class TaskReportQuery(PageParams):
+    pass
+
+
+class TaskReportOut(BaseModel):
+    """上报历史条目：不内嵌材料明细（材料走记录接口）。"""
+
+    id: str
+    task_id: str | None = None
+    progress: int
+    effect: str | None = None
+    effect_note: str | None = None
+    note: str | None = None
+    operator_employee_id: str | None = None
+    reported_at: datetime
+    source: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TaskStatusOut(BaseModel):
+    """上报后的任务最新状态。"""
+
+    id: str
+    status: str
+    progress: int
+    done_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TaskReportResultOut(BaseModel):
+    """上报响应：上报摘要 + 任务最新状态 + 已绑定媒体 URL。"""
+
+    report: TaskReportOut
+    task: TaskStatusOut
+    media: list[MediaAssetOut]
