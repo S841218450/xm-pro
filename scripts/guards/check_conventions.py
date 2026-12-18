@@ -9,6 +9,7 @@
 - FE-*：前端规范 §5.1 轮询约束（手写定时器 / 写死间隔）
 - COMMENT-*：工程规范 §8（docstring 行数 / 字段备注 / 变更日期注记）
 - DOC-*：工程规范 §7（文档业务流程图）
+- SYNC-*：后端规范 §9（前后端错误码同步）
 
 用法：
     python3 scripts/guards/check_conventions.py            # error 判失败，warn 只提示
@@ -32,6 +33,7 @@ import check_comments  # noqa: E402
 import check_db_schema  # noqa: E402
 import check_docs  # noqa: E402
 import check_frontend  # noqa: E402
+import check_sync  # noqa: E402
 from _common import LEVEL_ERROR, LEVEL_WARN, Violation  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +41,7 @@ API_ROOT = REPO_ROOT / "orchard" / "apps" / "api"
 API_APP = API_ROOT / "app"
 API_MIGRATIONS = API_ROOT / "migrations"
 WEB_SRC = REPO_ROOT / "orchard" / "apps" / "orchard-admin-web" / "src"
+SHARED_SRC = REPO_ROOT / "packages" / "shared" / "src"
 
 RULES: dict[str, str] = {
     "LAYOUT-001": "任意源码 > 1500 行",
@@ -73,6 +76,7 @@ RULES: dict[str, str] = {
     "COMMENT-002": "字段 JSDoc 超过 1 行",
     "COMMENT-003": "注释含变更日期注记（历史只进 docs/decisions）",
     "DOC-001": "涉及业务流程的文档缺流程执行图（mermaid/文本流程图）",
+    "SYNC-001": "前后端错误码不一致（error_codes.py 与 CODE_TEXT）",
 }
 
 
@@ -87,6 +91,7 @@ def collect() -> tuple[list[Violation], list[str]]:
         lambda: check_frontend.run(WEB_SRC),
         lambda: check_comments.run(API_APP, WEB_SRC),
         lambda: check_docs.run(REPO_ROOT / "docs", REPO_ROOT / "orchard" / "docs"),
+        lambda: check_sync.run(API_APP, SHARED_SRC),
     ):
         found, exempted = runner()
         violations += found
