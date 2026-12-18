@@ -7,8 +7,8 @@ import time
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import AUTH_FORBIDDEN, SCOPE_NOT_FOUND, VALIDATION_ERROR
-from app.core.exceptions import BizError
+from app.core.http.error_codes import AUTH_FORBIDDEN, SCOPE_NOT_FOUND, VALIDATION_ERROR
+from app.core.http.exceptions import BizError
 from app.core.storage import get_storage
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope
 

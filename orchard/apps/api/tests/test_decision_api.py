@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     COLLECT_FIELD_INVALID,
     DECISION_PLAN_NOT_FOUND,
 )

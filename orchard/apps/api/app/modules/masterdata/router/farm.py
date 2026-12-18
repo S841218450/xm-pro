@@ -4,8 +4,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.pagination import PageData, page_data
-from app.core.response import Envelope, ok
+from app.core.http.pagination import PageData, page_data
+from app.core.http.response import Envelope, ok
 
 from .. import service
 from ..schemas import FarmIn, FarmOut, FarmQuery, FarmUpdate

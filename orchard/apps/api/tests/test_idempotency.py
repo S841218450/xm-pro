@@ -5,7 +5,7 @@ import asyncio
 import httpx
 import pytest
 
-from app.core.error_codes import IDEMPOTENCY_KEY_CONFLICT
+from app.core.http.error_codes import IDEMPOTENCY_KEY_CONFLICT
 
 pytestmark = pytest.mark.asyncio
 

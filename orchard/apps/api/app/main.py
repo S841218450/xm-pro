@@ -7,13 +7,13 @@ from fastapi.responses import ORJSONResponse
 from loguru import logger
 
 from app.core.config import settings
-from app.core.exceptions import register_exception_handlers
-from app.core.idempotency import IdempotencyMiddleware, get_idempotency_store
+from app.core.http.exceptions import register_exception_handlers
+from app.core.http.idempotency import IdempotencyMiddleware, get_idempotency_store
+from app.core.http.middleware import RequestContextMiddleware
+from app.core.http.rate_limit import RateLimitMiddleware, get_rate_limit_store
+from app.core.http.routing import CommitOnSuccessRoute
 from app.core.logging import setup_logging
-from app.core.middleware import RequestContextMiddleware
-from app.core.rate_limit import RateLimitMiddleware, get_rate_limit_store
 from app.core.redis import close_redis
-from app.core.routing import CommitOnSuccessRoute
 from app.db.engine import engine_lifespan
 from app.modules.auth.router import router as auth_router
 from app.modules.decision.router import router as decision_router

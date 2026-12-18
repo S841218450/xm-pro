@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from loguru import logger
 
-from app.core.error_codes import GENERIC_ERROR
+from app.core.http.error_codes import GENERIC_ERROR
 
 
 class CommitOnSuccessRoute(APIRoute):

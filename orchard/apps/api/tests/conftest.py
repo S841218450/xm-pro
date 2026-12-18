@@ -16,9 +16,9 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.db.models  # noqa: F401  注册全部模型，保证 create_all 建全表
-from app.core.idempotency import InMemoryIdempotencyStore
+from app.core.http.idempotency import InMemoryIdempotencyStore
+from app.core.http.rate_limit import InMemoryRateLimitStore
 from app.core.permissions import MASTERDATA_READ
-from app.core.rate_limit import InMemoryRateLimitStore
 from app.core.session_store import InMemorySessionStore, get_session_store
 from app.db.base import Base
 from app.db.session import get_session

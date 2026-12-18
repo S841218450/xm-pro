@@ -10,13 +10,13 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     AUTH_INVALID_CREDENTIALS,
     AUTH_TOKEN_INVALID,
     AUTH_TOO_MANY_ATTEMPTS,
     AUTH_USER_DISABLED,
 )
-from app.core.exceptions import BizError
+from app.core.http.exceptions import BizError
 from app.core.session_store import SessionStore, new_refresh_token, rotate
 
 from . import repo, security

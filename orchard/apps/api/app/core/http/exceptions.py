@@ -6,8 +6,8 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.context import request_id_var
-from app.core.error_codes import GENERIC_ERROR, HTTP_ERROR, NOT_FOUND, VALIDATION_ERROR
+from app.core.http.context import request_id_var
+from app.core.http.error_codes import GENERIC_ERROR, HTTP_ERROR, NOT_FOUND, VALIDATION_ERROR
 
 
 class BizError(Exception):

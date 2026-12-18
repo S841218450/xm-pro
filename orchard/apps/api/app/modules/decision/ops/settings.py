@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import COLLECT_COLLECTOR_NOT_FOUND
-from app.core.exceptions import BizError
+from app.core.http.error_codes import COLLECT_COLLECTOR_NOT_FOUND
+from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
 
 from ..collectors import list_collectors

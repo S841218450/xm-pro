@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.config import settings
-from app.core.response import Envelope, ok
+from app.core.http.response import Envelope, ok
 from app.core.session_store import SessionStore, get_session_store
 from app.db.session import SessionDep
 

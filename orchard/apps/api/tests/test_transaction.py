@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 
-from app.core.response import Envelope, ok
-from app.core.routing import CommitOnSuccessRoute
+from app.core.http.response import Envelope, ok
+from app.core.http.routing import CommitOnSuccessRoute
 
 
 class FakeSession:

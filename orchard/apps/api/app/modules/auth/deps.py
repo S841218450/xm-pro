@@ -18,8 +18,8 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 
-from app.core.error_codes import AUTH_FORBIDDEN, AUTH_TOKEN_INVALID
-from app.core.exceptions import BizError
+from app.core.http.error_codes import AUTH_FORBIDDEN, AUTH_TOKEN_INVALID
+from app.core.http.exceptions import BizError
 from app.db.session import SessionDep
 
 from . import service

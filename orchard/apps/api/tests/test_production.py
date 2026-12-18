@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     AUTH_FORBIDDEN,
     PROD_PLAN_HAS_TASKS,
     PROD_PLAN_NOT_FOUND,

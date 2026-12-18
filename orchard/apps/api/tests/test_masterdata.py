@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     MD_FARM_HAS_PLOTS,
     MD_NAME_EXISTS,
     MD_NOT_FOUND,

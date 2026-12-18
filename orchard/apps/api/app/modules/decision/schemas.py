@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from app.core.pagination import PageParams
+from app.core.http.pagination import PageParams
 
 PlanMode = Literal["continuous", "backfill"]
 # 价格分类（与 models.PRICE_CATEGORIES 对应）：produce 产地价 / fertilizer 化肥 /

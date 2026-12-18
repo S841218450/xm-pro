@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.pagination import PageParams
+from app.core.http.pagination import PageParams
 
 # ---- 状态/类型码值（英文短码，数据模型 §7） ----
 

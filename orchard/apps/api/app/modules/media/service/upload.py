@@ -13,8 +13,8 @@ from urllib.parse import urlencode
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.error_codes import VALIDATION_ERROR
-from app.core.exceptions import BizError
+from app.core.http.error_codes import VALIDATION_ERROR
+from app.core.http.exceptions import BizError
 from app.core.snowflake import SnowflakeModule, snowflake_id
 from app.core.storage import get_storage
 from app.core.utils import utc_now

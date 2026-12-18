@@ -6,7 +6,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp
 
-from app.core.context import request_id_var
+from app.core.http.context import request_id_var
 from app.core.utils import new_request_id
 
 

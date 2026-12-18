@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.core.error_codes import DECISION_DUPLICATE
+from app.core.http.error_codes import DECISION_DUPLICATE
 
 pytestmark = pytest.mark.asyncio
 

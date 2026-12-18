@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.response import Envelope, ok
+from app.core.http.response import Envelope, ok
 
 from .. import service
 from ..schemas import (

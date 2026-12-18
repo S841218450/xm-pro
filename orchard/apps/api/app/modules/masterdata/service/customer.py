@@ -2,8 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import MD_NAME_EXISTS
-from app.core.exceptions import BizError
+from app.core.http.error_codes import MD_NAME_EXISTS
+from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
 
 from .. import repo

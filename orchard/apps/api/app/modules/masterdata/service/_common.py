@@ -1,7 +1,7 @@
 """模块内共享的业务错误构造。"""
 
-from app.core.error_codes import MD_NOT_FOUND
-from app.core.exceptions import BizError
+from app.core.http.error_codes import MD_NOT_FOUND
+from app.core.http.exceptions import BizError
 
 
 def not_found(entity: str) -> BizError:

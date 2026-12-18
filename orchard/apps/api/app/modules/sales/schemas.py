@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from app.core.pagination import PageParams
+from app.core.http.pagination import PageParams
 
 
 class SalesOrderQuery(PageParams):

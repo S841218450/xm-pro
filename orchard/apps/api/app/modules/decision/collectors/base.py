@@ -14,13 +14,13 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     COLLECT_COLLECTOR_NOT_FOUND,
     COLLECT_FIELD_INVALID,
     COLLECT_PARAM_INVALID,
     COLLECT_RISK_TOO_AGGRESSIVE,
 )
-from app.core.exceptions import BizError
+from app.core.http.exceptions import BizError
 
 
 class RiskLevel(StrEnum):

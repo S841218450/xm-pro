@@ -45,7 +45,7 @@ def _ts_codes(path: Path) -> dict[int, int]:
 
 def run(api_app: Path, shared_src: Path) -> tuple[list[Violation], list[str]]:
     """双向比对错误码注册表，返回 (违规, 豁免)。"""
-    py_path = api_app / "core" / "error_codes.py"
+    py_path = api_app / "core" / "http" / "error_codes.py"
     ts_path = shared_src / "statusText.ts"
     if not py_path.is_file() or not ts_path.is_file():
         return [], []

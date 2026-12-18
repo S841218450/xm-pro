@@ -8,8 +8,8 @@ V1 仅可翻转已收/未收。
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import SALE_ORDER_NOT_FOUND, SALE_REF_NOT_FOUND, SCOPE_NOT_FOUND
-from app.core.exceptions import BizError
+from app.core.http.error_codes import SALE_ORDER_NOT_FOUND, SALE_REF_NOT_FOUND, SCOPE_NOT_FOUND
+from app.core.http.exceptions import BizError
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 from app.modules.masterdata import repo as masterdata_repo
 

@@ -17,7 +17,7 @@ from typing import Any, Protocol
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.config import settings
-from app.core.error_codes import RATE_LIMITED
+from app.core.http.error_codes import RATE_LIMITED
 from app.core.redis import get_redis
 
 WINDOW_SECONDS = 60

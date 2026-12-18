@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from app.core.config import settings
-from app.core.error_codes import RATE_LIMITED
+from app.core.http.error_codes import RATE_LIMITED
 
 pytestmark = pytest.mark.asyncio
 

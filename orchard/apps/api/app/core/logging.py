@@ -22,7 +22,7 @@ from typing import Any, TextIO
 
 from loguru import logger
 
-from app.core.context import request_id_var
+from app.core.http.context import request_id_var
 
 _LOG_FORMAT = (
     "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | "

@@ -21,7 +21,7 @@ from typing import Any, Protocol
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import settings
-from app.core.error_codes import IDEMPOTENCY_KEY_CONFLICT
+from app.core.http.error_codes import IDEMPOTENCY_KEY_CONFLICT
 from app.core.redis import get_redis
 
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}

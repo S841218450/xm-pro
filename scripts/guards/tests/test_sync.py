@@ -33,7 +33,7 @@ class SyncRulesTest(unittest.TestCase):
     def _run(self, py: str, ts: str) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            api_app = build_tree(root / "api", {"app/core/error_codes.py": py})
+            api_app = build_tree(root / "api", {"app/core/http/error_codes.py": py})
             shared = root / "shared"
             shared.mkdir()
             (shared / "statusText.ts").write_text(ts, encoding="utf-8")

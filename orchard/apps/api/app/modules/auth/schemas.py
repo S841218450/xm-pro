@@ -12,8 +12,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.core.error_codes import SCOPE_NOT_FOUND
-from app.core.exceptions import BizError
+from app.core.http.error_codes import SCOPE_NOT_FOUND
+from app.core.http.exceptions import BizError
 from app.core.permissions import ALL_PERMISSIONS
 
 from .models import SysUser

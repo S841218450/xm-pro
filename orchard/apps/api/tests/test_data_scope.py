@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.db.models  # noqa: F401  注册全部模型
 from app.core.config import settings
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     AUTH_FORBIDDEN,
     PROD_REF_NOT_FOUND,
     PROD_TASK_NOT_FOUND,

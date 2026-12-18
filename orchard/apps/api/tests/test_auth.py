@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     AUTH_FORBIDDEN,
     AUTH_INVALID_CREDENTIALS,
     AUTH_TOKEN_INVALID,

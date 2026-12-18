@@ -223,8 +223,8 @@ async def test_manual_price_duplicate_rejected_per_category(session: AsyncSessio
     )
     await price_service.create_price(session, base)
 
-    from app.core.error_codes import DECISION_DUPLICATE
-    from app.core.exceptions import BizError
+    from app.core.http.error_codes import DECISION_DUPLICATE
+    from app.core.http.exceptions import BizError
 
     with pytest.raises(BizError) as exc:
         await price_service.create_price(session, base)

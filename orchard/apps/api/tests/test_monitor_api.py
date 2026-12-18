@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     COLLECT_COLLECTOR_NOT_FOUND,
     DECISION_COLLECT_DISABLED,
 )

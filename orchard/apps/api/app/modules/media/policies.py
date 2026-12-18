@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.core.error_codes import VALIDATION_ERROR
-from app.core.exceptions import BizError
+from app.core.http.error_codes import VALIDATION_ERROR
+from app.core.http.exceptions import BizError
 
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})

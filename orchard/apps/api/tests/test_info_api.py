@@ -7,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.error_codes import DECISION_INFO_NOT_FOUND
+from app.core.http.error_codes import DECISION_INFO_NOT_FOUND
 from app.modules.decision.models import CollectBaseItem
 
 pytestmark = pytest.mark.asyncio

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from app.core.error_codes import COLLECT_FIELD_INVALID
-from app.core.exceptions import BizError
+from app.core.http.error_codes import COLLECT_FIELD_INVALID
+from app.core.http.exceptions import BizError
 from app.modules.decision.collectors import get_collector_impl, validate_subtask
 from app.modules.decision.collectors.stats_agri_input.collector import (
     StatsAgriCollector,

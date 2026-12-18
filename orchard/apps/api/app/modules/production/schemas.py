@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from app.core.pagination import PageParams
+from app.core.http.pagination import PageParams
 from app.modules.media.schemas import MediaAssetOut
 
 TaskType = Literal["prune", "fertilize", "irrigate", "spray", "bag", "harvest", "other"]

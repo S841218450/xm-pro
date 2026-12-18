@@ -4,9 +4,9 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.core.error_codes import HTTP_ERROR, NOT_FOUND
-from app.core.exceptions import BizError
-from app.core.response import ok
+from app.core.http.error_codes import HTTP_ERROR, NOT_FOUND
+from app.core.http.exceptions import BizError
+from app.core.http.response import ok
 from app.main import app
 
 # 临时挂一个业务路由，覆盖 BizError / 参数校验 / 未预期异常三条出口

@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     SALE_ORDER_NOT_FOUND,
     SALE_REF_NOT_FOUND,
     SCOPE_NOT_FOUND,

@@ -8,13 +8,13 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     PROD_PLAN_HAS_TASKS,
     PROD_PLAN_NOT_FOUND,
     PROD_TIME_RANGE_INVALID,
     SCOPE_NOT_FOUND,
 )
-from app.core.exceptions import BizError
+from app.core.http.exceptions import BizError
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo

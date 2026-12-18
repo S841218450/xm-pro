@@ -2,8 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_codes import PROD_REF_NOT_FOUND
-from app.core.exceptions import BizError
+from app.core.http.error_codes import PROD_REF_NOT_FOUND
+from app.core.http.exceptions import BizError
 from app.modules.masterdata import repo as masterdata_repo
 from app.modules.masterdata import service as masterdata_service
 from app.modules.masterdata.models import Employee, Plot

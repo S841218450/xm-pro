@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
-from app.core.error_codes import (
+from app.core.http.error_codes import (
     PROD_REF_NOT_FOUND,
     PROD_REPORT_CONFLICT,
     PROD_TASK_ALREADY_DONE,

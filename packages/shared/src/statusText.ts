@@ -1,4 +1,4 @@
-/** 业务错误码 → 展示文案（与 orchard/apps/api/app/core/error_codes.py 同源维护；
+/** 业务错误码 → 展示文案（与 orchard/apps/api/app/core/http/error_codes.py 同源维护；
  * 新码先在接口规范注册表登记再进本表；未命中给通用兜底，不裸拼 code）。
  */
 
