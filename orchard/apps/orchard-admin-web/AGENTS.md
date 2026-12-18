@@ -25,10 +25,10 @@ React 19 + Vite + TypeScript + Arco Design 2.66 + `react-19-adapter` + lucide-re
 ## 常用命令
 
 ```bash
-cd apps/orchard-admin-web
-pnpm dev       # 5173，/api 代理到 8000
-pnpm lint      # oxlint
-pnpm build     # tsc -b && vite build
+# 在仓库根执行（@orchard/shared 走 workspace，--dir/cd 会触发孤立安装失败）
+pnpm --filter orchard-admin-web dev    # 5173，/api 代理到 8000
+pnpm --filter orchard-admin-web lint   # oxlint
+pnpm --filter orchard-admin-web build  # tsc -b && vite build
 ```
 
 ## 完成前检查

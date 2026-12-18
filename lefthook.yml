@@ -9,7 +9,7 @@ pre-commit:
     oxlint:
       # 任一 ts/tsx 暂存即全量 lint admin-web（全项目 lint 实测 <100ms）
       glob: "*.{ts,tsx}"
-      run: pnpm --dir orchard/apps/orchard-admin-web exec oxlint
+      run: pnpm --filter orchard-admin-web exec oxlint
 
 commit-msg:
   commands:

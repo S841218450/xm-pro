@@ -36,7 +36,7 @@ uv sync --directory orchard/apps/api
 uv run --directory orchard/apps/api pytest
 
 # PC 前端（细则见 orchard/apps/orchard-admin-web/AGENTS.md）
-pnpm --dir orchard/apps/orchard-admin-web install
+pnpm install
 
 # 提交钩子（commit-msg 中文类型+emoji 校验 / pre-commit ruff+oxlint）
 # lefthook 可执行文件未装时：从 npmmirror 下载 lefthook-darwin-x64 二进制放 ~/.local/bin，
@@ -78,7 +78,7 @@ pnpm --dir orchard/apps/orchard-admin-web install
 
 1. `orchard/apps/api`（动了后端）：`uv run pytest` / `uv run ruff check .` / `uv run mypy app`
 2. `orchard/apps/api`（改了模型或迁移）：`uv run alembic check`（检测模型与迁移 drift；需本地库已启动）
-3. `orchard/apps/orchard-admin-web`（动了前端）：`pnpm lint` + `pnpm build`
+3. `orchard/apps/orchard-admin-web`（动了前端）：`pnpm --filter orchard-admin-web lint` + `pnpm --filter orchard-admin-web build`
 4. 规范红线自查：`python3 scripts/guards/check_conventions.py --strict`（0 违规 0 预警；CI 也会跑）
 5. 守门脚本自测：`python3 scripts/guards/tests/test_rules.py`（每条规则「坏样本必报 / 好样本必过」，脚本改动后必跑）
 6. 验收结论按 [测试规范](docs/规范/测试规范.md)：只认脚本退出码与断言输出，留痕 `.temp/`，禁止主观判断
