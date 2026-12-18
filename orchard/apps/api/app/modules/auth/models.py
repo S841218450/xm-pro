@@ -1,8 +1,8 @@
 """auth 模块 ORM：角色与员工账号。
 
 - role：角色与 `module:action` 权限码集合（JSONB 数组，"*" 为超管通配）；
-- sys_user：后台登录账号。员工档案 employee 表归 masterdata 模块，
-  employee_id 暂存裸列，employee 表建立后再补外键与约束。
+- sys_user：后台登录账号。employee_id/farm_id 关联 masterdata 的员工档案与果园
+  （H5-0 数据范围：登录态由此携带果园归属；全局账号两者为空 = 不限果园）。
 """
 
 from datetime import datetime
@@ -41,7 +41,8 @@ class SysUser(Base, IdTimestampMixin):
     password_hash: Mapped[str] = mapped_column(String(128))
     name: Mapped[str] = mapped_column(String(64))
     phone: Mapped[str | None] = mapped_column(String(20))
-    employee_id: Mapped[str | None] = mapped_column(String(32))
+    employee_id: Mapped[str | None] = mapped_column(ForeignKey("employee.id"), index=True)
+    farm_id: Mapped[str | None] = mapped_column(ForeignKey("farm.id"), index=True)
     role_id: Mapped[str] = mapped_column(ForeignKey("role.id"), index=True)
     status: Mapped[int] = mapped_column(Integer, default=1)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

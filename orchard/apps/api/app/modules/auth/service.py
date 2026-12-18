@@ -33,7 +33,7 @@ class LoginResult:
 
 
 def _issue(user: AuthedUser) -> tuple[str, int]:
-    return security.create_access_token(user.id, user.username)
+    return security.create_access_token(user.id, user.username, user.farm_id)
 
 
 def _token_out(user: AuthedUser) -> TokenOut:

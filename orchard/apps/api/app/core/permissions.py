@@ -9,6 +9,10 @@
 MASTERDATA_READ = "masterdata:read"
 MASTERDATA_WRITE = "masterdata:write"
 
+# production：生产计划 / 农事排产 / 巡园 / 用药与施肥记录
+PRODUCTION_READ = "production:read"
+PRODUCTION_WRITE = "production:write"
+
 # decision：采集计划 / 执行记录 / 采集器能力
 DECISION_READ = "decision:read"
 DECISION_WRITE = "decision:write"

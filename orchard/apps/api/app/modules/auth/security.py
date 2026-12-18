@@ -32,8 +32,11 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str, username: str) -> tuple[str, int]:
-    """签发员工 access token，返回 (token, 有效期秒数)。"""
+def create_access_token(user_id: str, username: str, farm_id: str | None = None) -> tuple[str, int]:
+    """签发员工 access token，返回 (token, 有效期秒数)。
+
+    farm_id 写入载荷供端侧读取果园归属（H5-0）；范围判定仍以库内快照为准。
+    """
     expires_in = settings.access_token_expire_seconds
     now = datetime.now(UTC)
     payload = {
@@ -42,6 +45,8 @@ def create_access_token(user_id: str, username: str) -> tuple[str, int]:
         "iat": int(now.timestamp()),
         "exp": now + timedelta(seconds=expires_in),
     }
+    if farm_id is not None:
+        payload["farm_id"] = farm_id
     token = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
     return token, expires_in
 

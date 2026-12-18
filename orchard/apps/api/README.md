@@ -33,7 +33,8 @@ uv run python -m app.modules.decision.seed   # 初始采集计划（幂等，同
 业务模块：
 
 - `auth`：员工登录（JWT）、`/me`、登出；RBAC 权限依赖 `require_permission`；内置角色/超管 seed。
-- `masterdata`：果园/地块/品种 CRUD（软删、名称唯一、按果园过滤）。
+- `masterdata`：果园/地块/品种/员工/客户 CRUD（软删、名称唯一、按果园过滤）。
+- `production`：2026-12-17 简化版——生产计划、农事排产、巡园/病虫害、用药/施肥记录（`/api/admin/production/*`）。
 
 ## 目录约定
 

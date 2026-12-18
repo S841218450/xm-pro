@@ -20,6 +20,7 @@ AUTH_TOKEN_INVALID = 1102  # 令牌缺失/无效/已过期（HTTP 401）
 AUTH_FORBIDDEN = 1103  # 权限不足（HTTP 403）
 AUTH_USER_DISABLED = 1104  # 账号已禁用
 AUTH_TOO_MANY_ATTEMPTS = 1105  # 登录失败次数过多被锁定（HTTP 429，决策 2026-12-14 §2.2）
+SCOPE_NOT_FOUND = 1106  # 资源不存在或不属于当前用户/果园（数据范围越权，不泄露存在性，H5-0）
 
 # ---- 20xx 决策辅助 / 采集 ----
 COLLECT_COLLECTOR_NOT_FOUND = 2001  # 采集器不存在或已停用
@@ -40,3 +41,18 @@ MD_NOT_FOUND = 1201  # 目标不存在（含软删后）
 MD_NAME_EXISTS = 1202  # 同类目下名称重复
 MD_REF_NOT_FOUND = 1203  # 引用的关联数据不存在（如地块所属果园）
 MD_FARM_HAS_PLOTS = 1204  # 果园下仍有未删除地块
+
+# ---- 13xx 生产（2026-12-17 简化版） ----
+PROD_PLAN_NOT_FOUND = 1301  # 生产计划不存在
+PROD_TASK_NOT_FOUND = 1302  # 农事排产任务不存在
+PROD_RECORD_NOT_FOUND = 1303  # 用药/施肥记录不存在
+PROD_SCOUTING_NOT_FOUND = 1304  # 巡园记录不存在
+PROD_REF_NOT_FOUND = 1305  # 引用的地块/计划/员工不存在或不可用
+PROD_PLAN_HAS_TASKS = 1306  # 生产计划下仍有任务，禁止删除
+PROD_TIME_RANGE_INVALID = 1307  # 计划结束时间早于开始时间
+PROD_TASK_ALREADY_DONE = 1308  # 任务已完成，不可重复上报（先登记，随移动端上报接口启用）
+PROD_REPORT_CONFLICT = 1309  # 离线补传与线上数据冲突，需人工确认（先登记，随移动端上报接口启用）
+
+# ---- 19xx 系统（Agent 草稿/降级，随移动端 Agent 接口启用） ----
+MOBILE_ACTION_EXPIRED = 1901  # 草稿卡片已过期或已处理（先登记）
+MOBILE_AGENT_UNAVAILABLE = 1902  # Agent 不可用，已降级为列表/表单（先登记）

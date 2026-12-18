@@ -24,9 +24,16 @@ async def get_farm(session: AsyncSession, farm_id: str) -> Farm | None:
 
 
 async def list_farms(
-    session: AsyncSession, *, keyword: str | None, limit: int, offset: int
+    session: AsyncSession,
+    *,
+    keyword: str | None,
+    farm_id: str | None,
+    limit: int,
+    offset: int,
 ) -> tuple[list[Farm], int]:
     conditions: list[ColumnElement[bool]] = [Farm.deleted_at.is_(None)]
+    if farm_id:
+        conditions.append(Farm.id == farm_id)
     if keyword:
         conditions.append(Farm.name.icontains(keyword))
     total = (await session.scalar(select(func.count(Farm.id)).where(*conditions))) or 0
