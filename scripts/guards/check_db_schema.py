@@ -1,7 +1,7 @@
 """DB 规则：外键索引、时区、数值类型、表名、无界查询、拼 SQL、排序索引。
 
 对应规范：[数据库规范](../docs/规范/数据库规范.md) §2/§3.5/§5/§9。
-规则 ID：DB-001 ~ DB-008。
+规则 ID：DB-001 ~ DB-009。
 """
 
 from __future__ import annotations
@@ -369,6 +369,60 @@ def check_order_by_index(api_app: Path) -> list[Violation]:
     return violations
 
 
+SQL_LOOP_METHODS = {"get", "scalar", "scalars", "execute"}
+
+
+def check_loop_queries(api_app: Path) -> list[Violation]:
+    """DB-009：for 循环内禁止逐条执行 session 查询（N+1）。"""
+    violations: list[Violation] = []
+    seen: set[tuple[Path, int]] = set()
+    for path in iter_files(api_app, {".py"}):
+        text = read_text(path)
+        allows = parse_allows(text)
+        tree = parse_ast(path)
+        if tree is None:
+            continue
+        functions = (
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
+        for function in functions:
+            loops = (
+                node
+                for node in ast.walk(function)
+                if isinstance(node, (ast.For, ast.AsyncFor))
+            )
+            for loop in loops:
+                for node in ast.walk(loop):
+                    if not isinstance(node, ast.Await) or not isinstance(node.value, ast.Call):
+                        continue
+                    call = node.value
+                    if not isinstance(call.func, ast.Attribute):
+                        continue
+                    if call.func.attr not in SQL_LOOP_METHODS:
+                        continue
+                    owner = call.func.value
+                    if not (isinstance(owner, ast.Name) and owner.id == "session"):
+                        continue
+                    key = (path, node.lineno)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    if is_allowed("DB-009", node.lineno, allows):
+                        continue
+                    violations.append(
+                        Violation(
+                            "DB-009",
+                            path,
+                            node.lineno,
+                            "for 循环内逐条执行 session 查询（N+1），改批量 IN/join "
+                            "或把查询移到循环外（数据库规范 §5.4）",
+                        )
+                    )
+    return violations
+
+
 def run(api_app: Path) -> tuple[list[Violation], list[str]]:
     violations: list[Violation] = []
     violations += check_fk_index(api_app)
@@ -379,4 +433,5 @@ def run(api_app: Path) -> tuple[list[Violation], list[str]]:
     violations += check_star_select(api_app)
     violations += check_sql_string_interp(api_app)
     violations += check_order_by_index(api_app)
+    violations += check_loop_queries(api_app)
     return violations, []

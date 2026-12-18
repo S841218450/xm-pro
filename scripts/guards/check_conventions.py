@@ -67,6 +67,7 @@ RULES: dict[str, str] = {
     "DB-006": "SELECT *",
     "DB-007": "f-string/format 拼 SQL",
     "DB-008": "order_by 使用无索引列（warn）",
+    "DB-009": "for 循环内逐条 session 查询（N+1）",
     "BASIC-001": "CHECK 约束",
     "BASIC-002": "TS enum",
     "FE-001": "手写 setInterval/setTimeout 轮询",
