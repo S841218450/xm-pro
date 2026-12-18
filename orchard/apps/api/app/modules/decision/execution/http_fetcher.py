@@ -29,11 +29,10 @@ class FetchError(RuntimeError):
 
 
 class FetchBlocked(FetchError):
-    """被目标站拒绝/限流（应触发平台冷却，不要重试）。
+    """被目标站拒绝/限流：应触发平台冷却，不要重试。
 
-    `retry_after` 是站点通过 `Retry-After` 头给出的等待秒数（若提供），
-    冷却时长取它与风险档估算值的较大者；`body` 是被拒页面的文本片段，
-    由上层落成失败快照（`file_asset`）便于复盘。
+    `retry_after` 为站点给出的等待秒数，冷却取它与风险档估算值的较大者；
+    `body` 由上层落失败快照，便于复盘。
     """
 
     def __init__(

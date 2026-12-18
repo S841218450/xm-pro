@@ -24,10 +24,9 @@ class HomeTaskItem(BaseModel):
 
 
 class HomeTasksBlock(BaseModel):
-    """进度口径：total/done = 今日计划任务（planned_at 在今日）；
-    overdue = 未完成且已过计划时间（含往日顺延，记录本「顺延不考核」
-    只豁免考核不豁免提醒）；items = 待做任务（open 且 planned_at 不晚于
-    今日末，顺延在前、本人在前，截断 20 条）。"""
+    """今日任务进度口径：total/done 为今日计划任务，overdue 为已过计划时间的
+    未完成任务（含往日顺延，顺延不考核但提醒）；items 为待做任务（open 且不晚于
+    今日末，顺延与本人优先，截断 20 条）。"""
 
     total: int
     done: int

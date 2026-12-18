@@ -42,7 +42,7 @@ MD_NAME_EXISTS = 1202  # 同类目下名称重复
 MD_REF_NOT_FOUND = 1203  # 引用的关联数据不存在（如地块所属果园）
 MD_FARM_HAS_PLOTS = 1204  # 果园下仍有未删除地块
 
-# ---- 13xx 生产（2026-12-17 简化版） ----
+# ---- 13xx 生产 ----
 PROD_PLAN_NOT_FOUND = 1301  # 生产计划不存在
 PROD_TASK_NOT_FOUND = 1302  # 农事排产任务不存在
 PROD_RECORD_NOT_FOUND = 1303  # 用药/施肥记录不存在

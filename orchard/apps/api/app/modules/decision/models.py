@@ -176,13 +176,10 @@ class CollectBaseItem(Base, IdTimestampMixin):
 
 
 class GoodsPriceSnapshot(Base, IdTimestampMixin):
-    """产地行情快照（价格类**不做内容去重**，按时序留档）。
+    """产地行情快照：价格类不做内容去重，按时序留档。
 
-    同一采样时刻幂等：唯一键 `(source, category, region, variety, sample_at)`；
-    不同时刻的价格变化全部保留，趋势由查询聚合。
-
-    `category` 区分产地价（produce）/化肥（fertilizer）/农药（pesticide）/指数（index）：
-    同一 `variety` 名在不同分类下语义不同（如「尿素」只可能是农资）。
+    同一 `(source, category, region, variety, sample_at)` 幂等；`category`
+    区分产地价/化肥/农药/指数，同名品种在不同分类下语义不同。
     """
 
     __tablename__ = "goods_price_snapshot"

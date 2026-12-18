@@ -11,13 +11,10 @@ session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_comm
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
-    """FastAPI 依赖：按请求提供数据库会话。
+    """按请求提供数据库会话：成功提交、异常回滚（commit-on-success）。
 
-    事务约定（commit-on-success）：
-    - 默认在请求收尾提交；若 `CommitOnSuccessRoute` 已在响应发出前提交
-      （见 core/routing.py），这里按 `session.info["committed"]` 跳过，避免二次提交；
-    - 抛出任何异常（含 BizError）→ 自动 rollback；
-    - service 层内部多步写操作在同一会话内完成，无需自行 commit/rollback。
+    已由 `CommitOnSuccessRoute` 提前提交时按 `session.info["committed"]` 跳过；
+    service 层不自行 commit/rollback。
     """
     async with session_factory() as session:
         request.state.db_session = session

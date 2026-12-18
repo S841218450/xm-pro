@@ -306,12 +306,10 @@ async def _persist_items(
     now: datetime,
     match_keywords: list[str] | None = None,
 ) -> tuple[int, int, int]:
-    """落 raw + 过滤 + 去重入基底；返回 (新增数, 被过滤数)。
+    """落 raw + 关键词过滤 + 去重入基底；返回 (新增, 被过滤, 重复)。
 
-    `match_keywords` 非空时（列表型采集器），标题/摘要不含任一关键词的条目
-    记为 `keyword_miss` 过滤，避免把整站无关公告灌进基底。
-
-    返回 (新增, 被过滤, 重复)；重复只统计指纹已在基底里的条目。
+    `match_keywords` 非空时，标题/摘要不含任一关键词的条目记 `keyword_miss` 过滤，
+    避免整站无关公告灌入；重复只统计指纹已在基底里的条目。
     """
     new_count = 0
     filtered_count = 0
@@ -458,10 +456,8 @@ async def _upsert_price(
 ) -> tuple[bool, bool]:
     """价格落时序表：返回 (是否新增, 是否因字段缺失跳过)。
 
-    价格**不做内容去重**：同一采样时刻幂等，不同时刻全部保留；
-    缺 region/variety/price/sample_at 任一项则不入库（记为不完整）。
-    分类优先取解析器给的 `extra["category"]`（一份旬报里既有化肥又有农药），
-    缺省才用 spec 声明的分类。
+    同一采样时刻幂等、不同时刻全保留；缺 region/variety/price/sample_at 不入库。
+    分类优先取解析器 `extra["category"]`，缺省用 spec 声明分类。
     """
     region = str(item.extra.get("region") or "").strip()
     variety = str(item.extra.get("variety") or "").strip()
@@ -511,13 +507,10 @@ async def _enrich_details(
     pacing: Any,
     keywords: list[str] | None = None,
 ) -> list[ParsedItem]:
-    """两段式：列表页给了链接但价格等字段在正文，逐条补抓详情并合并。
+    """两段式补抓：列表条目缺价格等字段时逐条抓详情并合并（可扇出多条）。
 
-    - 一条列表条目可能扇出多条（正文是一张表，如旬报的 5 行农资价格）；
-    - `keywords` 非空时只补抓命中条目，未命中的原样保留（落库阶段记为关键词过滤）；
-    - 单页最多补抓 `DETAIL_LIMIT_PER_PAGE` 条，其余原样保留给下一轮；
-    - 单条详情失败不拖垮整轮（保留列表条目，价格缺失会在落库时记为不完整）；
-    - 被目标站拒绝（FetchBlocked）必须向上抛，否则会绕过平台冷却。
+    只补抓命中 `keywords` 的条目，单页上限 `DETAIL_LIMIT_PER_PAGE`；单条失败保留
+    列表数据，`FetchBlocked` 必须上抛以触发平台冷却。
     """
     enriched: list[ParsedItem] = []
     fetched = 0

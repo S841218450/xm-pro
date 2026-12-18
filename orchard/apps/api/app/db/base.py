@@ -23,16 +23,9 @@ class Base(DeclarativeBase):
 
 
 class SnowflakeIdMixin:
-    """主键规范 mixin：id 用模块前缀雪花字符串（String(32)），不用自增/UUID。
+    """主键规范 mixin：id 为模块前缀雪花字符串（String(32)），禁自增/UUID。
 
-    用法（业务模型声明模块即可）：
-        class CropVariety(Base, IdTimestampMixin):
-            __tablename__ = "crop_variety"
-            __snowflake_module__ = SnowflakeModule.CROP_VARIETY
-            name: Mapped[str] = mapped_column(String(64))
-
-    未声明 `__snowflake_module__` 的模型没有主键默认值，插入时报 NOT NULL
-    fail fast，避免静默生成无前缀 id。
+    业务模型需声明 `__snowflake_module__`；未声明则插入时报 NOT NULL（fail fast）。
     """
 
     __snowflake_module__: SnowflakeModule | None = None
