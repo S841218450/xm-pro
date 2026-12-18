@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import (
     MASTERDATA_READ,
     MASTERDATA_WRITE,
+    MEDIA_UPLOAD,
     PRODUCTION_READ,
     PRODUCTION_WRITE,
     SALES_READ,
@@ -53,8 +54,9 @@ BUILTIN_ROLES: list[tuple[str, str, list[str], str]] = [
             PRODUCTION_WRITE,
             SALES_READ,
             SALES_WRITE,
+            MEDIA_UPLOAD,
         ],
-        "主数据/生产模块维护 + 销售台账（V1 家人记账沿用）",
+        "主数据/生产模块维护 + 销售台账 + 媒体上传（V1 家人记账沿用）",
     ),
     (
         "agronomist",

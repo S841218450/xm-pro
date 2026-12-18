@@ -18,6 +18,7 @@ from app.db.engine import engine_lifespan
 from app.modules.auth.router import router as auth_router
 from app.modules.decision.router import router as decision_router
 from app.modules.masterdata.router import router as masterdata_router
+from app.modules.media.router import router as media_router
 from app.modules.mobile.router import router as mobile_router
 from app.modules.production.router import router as production_router
 from app.modules.sales.router import router as sales_router
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(auth_router, prefix=settings.api_prefix)
     app.include_router(masterdata_router, prefix=settings.api_prefix)
+    app.include_router(media_router, prefix=settings.api_prefix)
     app.include_router(production_router, prefix=settings.api_prefix)
     app.include_router(sales_router, prefix=settings.api_prefix)
     app.include_router(mobile_router, prefix=settings.api_prefix)

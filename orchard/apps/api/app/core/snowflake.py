@@ -56,6 +56,7 @@ class SnowflakeModule(StrEnum):
     SCOUTING_RECORD = "2004"  # 巡园/病虫害
     MATERIAL = "2005"      # 农资档案
     MATERIAL_TXN = "2006"  # 农资流水
+    TASK_REPORT = "2007"   # 任务上报事件
 
     # ---- 30xx 采收与库存模块 ----
     HARVEST_BATCH = "3001"  # 采收批次
@@ -98,6 +99,7 @@ class SnowflakeModule(StrEnum):
     NOTIFICATION = "8005"  # 通知
     JOB_RUN = "8008"       # 队列执行（通用任务事实）
     JOB_EVENT = "8009"     # 执行事件（链路追踪）
+    MEDIA_ASSET = "8010"   # 公共媒体资产（用户上传）
 
     # ---- 90xx 决策辅助模块（采集） ----
     GOODS_PRICE_SNAPSHOT = "9001"  # 产地行情价格快照（时序）

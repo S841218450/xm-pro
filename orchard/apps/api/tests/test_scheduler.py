@@ -50,14 +50,18 @@ async def test_start_is_idempotent() -> None:
 async def test_reload_registers_ticks_once(
     factory: async_sessionmaker[AsyncSession],
 ) -> None:
-    """重复 reload 不重复注册：采集 tick + 每日清理 tick 各一个（replace_existing）。"""
+    """重复 reload 不重复注册：采集、保留清理、媒体清理各一个（replace_existing）。"""
     shutdown_scheduler()
     start_scheduler()
     try:
         first = await reload_schedule(factory, InMemoryCooldownStore())
         second = await reload_schedule(factory, InMemoryCooldownStore())
 
-        assert first == second == 2
-        assert [job.id for job in get_scheduler().get_jobs()] == ["collect_tick", "retention_tick"]
+        assert first == second == 3
+        assert {job.id for job in get_scheduler().get_jobs()} == {
+            "collect_tick",
+            "retention_tick",
+            "media_cleanup_tick",
+        }
     finally:
         shutdown_scheduler()

@@ -21,5 +21,8 @@ SALES_WRITE = "sales:write"
 DECISION_READ = "decision:read"
 DECISION_WRITE = "decision:write"
 
+# media：公共媒体上传（照片/导入文件）
+MEDIA_UPLOAD = "media:upload"
+
 # 通配权限（仅 super_admin 角色持有）
 ALL_PERMISSIONS = "*"

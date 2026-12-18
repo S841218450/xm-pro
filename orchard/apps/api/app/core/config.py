@@ -75,6 +75,21 @@ class Settings(BaseSettings):
     collect_raw_retention_days: int = 90
     # 文件资产根目录（相对 apps/api；生产建议挂卷）
     asset_dir: str = "data/assets"
+    # 公共媒体存储：local 本地卷（默认）/ cos 腾讯云私有桶
+    storage_backend: str = "local"
+    # 临时媒体保留小时数：上传未绑定即过期，由清理任务删除
+    media_temp_ttl_hours: int = 24
+    # 媒体访问签名有效期（秒）：本地 raw 与 COS 预签名共用，建议 10–30 分钟
+    media_url_ttl_seconds: int = 900
+    # 本地 raw URL HMAC 密钥；留空回退 JWT_SECRET（仅内部签名，不影响登录令牌）
+    media_signing_secret: str = ""
+    # 清理任务单批条数（避免一次拉满内存）
+    media_cleanup_batch: int = 200
+    # 腾讯云 COS（仅 storage_backend=cos 时使用；密钥只进 env）
+    cos_region: str = ""
+    cos_bucket: str = ""
+    cos_secret_id: str = ""
+    cos_secret_key: str = ""
 
     @property
     def allowed_origins(self) -> list[str]:
