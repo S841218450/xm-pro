@@ -164,12 +164,13 @@ def _subtask_payload(seed: SeedSubtask) -> SubTaskIn:
 
 async def seed_plans(session: AsyncSession) -> list[str]:
     """按计划名幂等创建初始计划；返回本次新建的计划名（已存在的不动）。"""
+    names = [item.name for item in SEED_PLANS]
+    existing = set(
+        (await session.scalars(select(CollectPlan.name).where(CollectPlan.name.in_(names)))).all()
+    )
     created: list[str] = []
     for item in SEED_PLANS:
-        existing = await session.scalar(
-            select(CollectPlan.id).where(CollectPlan.name == item.name)
-        )
-        if existing is not None:
+        if item.name in existing:
             continue
         await create_plan(
             session,

@@ -78,12 +78,14 @@ BUILTIN_ROLES: list[tuple[str, str, list[str], str]] = [
 
 async def seed_roles(session: AsyncSession) -> None:
     """按 code 幂等写入内置角色；已存在的不覆盖（允许管理员自行调整）。"""
+    codes = [code for code, _name, _permissions, _remark in BUILTIN_ROLES]
+    existing = set((await session.scalars(select(Role.code).where(Role.code.in_(codes)))).all())
     for code, name, permissions, remark in BUILTIN_ROLES:
-        existing = await session.scalar(select(Role).where(Role.code == code))
-        if existing is None:
-            session.add(
-                Role(code=code, name=name, permissions=permissions, is_builtin=True, remark=remark)
-            )
+        if code in existing:
+            continue
+        session.add(
+            Role(code=code, name=name, permissions=permissions, is_builtin=True, remark=remark)
+        )
     await session.flush()
 
 

@@ -1,7 +1,13 @@
 """采集模块数据访问：按资源拆分后统一 re-export（调用点不感知拆分）。"""
 
 from .assets import get_asset, list_assets_before
-from .infos import get_info, get_info_by_fingerprint, list_infos
+from .infos import (
+    existing_fingerprints,
+    get_info,
+    get_info_by_fingerprint,
+    list_infos,
+    touch_base_items,
+)
 from .keywords import list_keywords
 from .monitor import collect_counts, recent_collect_runs
 from .plans import (
@@ -11,7 +17,12 @@ from .plans import (
     list_plans,
     list_subtasks,
 )
-from .prices import get_price_snapshot, list_price_points, list_price_varieties
+from .prices import (
+    existing_price_keys,
+    get_price_snapshot,
+    list_price_points,
+    list_price_varieties,
+)
 from .raw import count_filters, get_raw_item, list_raw_items
 from .runs import get_run, list_events, list_runs, list_runs_by_ids
 
@@ -19,6 +30,8 @@ __all__ = [
     "collect_counts",
     "count_filters",
     "count_subtasks",
+    "existing_fingerprints",
+    "existing_price_keys",
     "get_asset",
     "get_info",
     "get_info_by_fingerprint",
@@ -39,4 +52,5 @@ __all__ = [
     "list_runs_by_ids",
     "list_subtasks",
     "recent_collect_runs",
+    "touch_base_items",
 ]

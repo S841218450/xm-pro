@@ -220,6 +220,20 @@ async def test_repeat_ratio_stops_paging(session: AsyncSession) -> None:
     assert stats["fetched"] == 2
 
 
+async def test_within_page_duplicate_counts_once(session: AsyncSession) -> None:
+    """同页两条同指纹：只入一条基底，另一条计重复（批内集合判定）。"""
+    subtask = await _subtask(session)
+    run = await _run(session, subtask)
+    same = _item("关于同一项补贴政策的通知", "http://g/same")
+    pages = {"补贴": [[same, same], []]}
+
+    stats = await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
+
+    assert stats["new"] == 1
+    assert stats["duplicate"] == 1
+    assert await session.scalar(select(func.count(CollectBaseItem.id))) == 1
+
+
 async def test_max_pages_stops_paging(session: AsyncSession) -> None:
     subtask = await _subtask(session, max_pages=2)
     run = await _run(session, subtask)

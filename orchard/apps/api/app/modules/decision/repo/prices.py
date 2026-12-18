@@ -30,6 +30,32 @@ async def get_price_snapshot(
     return (await session.scalars(stmt)).first()
 
 
+async def existing_price_keys(
+    session: AsyncSession, *, source: str, sample_ats: list[datetime]
+) -> list[tuple[str, str, str, datetime]]:
+    """按页批量取价格唯一键（分类/地区/品种/采样时间），避免逐条查询。
+
+    查询范围限定在本页出现过的 `sample_at` 集合，不扫全表。
+    """
+    unique = list(dict.fromkeys(sample_ats))
+    if not unique:
+        return []
+    stmt = select(
+        GoodsPriceSnapshot.category,
+        GoodsPriceSnapshot.region,
+        GoodsPriceSnapshot.variety,
+        GoodsPriceSnapshot.sample_at,
+    ).where(
+        GoodsPriceSnapshot.source == source,
+        GoodsPriceSnapshot.sample_at.in_(unique),
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        (str(category), str(region), str(variety), sample_at)
+        for category, region, variety, sample_at in rows
+    ]
+
+
 async def list_price_points(
     session: AsyncSession,
     *,
@@ -79,36 +105,57 @@ async def list_price_varieties(
         .order_by(func.max(GoodsPriceSnapshot.sample_at).desc())
         .limit(limit)
     )
-    result: list[tuple[str, str, int, str, datetime, str, list[str]]] = []
-    for variety, variety_category, samples, latest_at in (await session.execute(agg)).all():
-        latest = (
-            await session.scalars(
-                select(GoodsPriceSnapshot)
-                .where(
-                    GoodsPriceSnapshot.variety == variety,
-                    GoodsPriceSnapshot.category == variety_category,
-                    GoodsPriceSnapshot.sample_at == latest_at,
-                )
-                .order_by(GoodsPriceSnapshot.id)
-                .limit(1)
+    rows = list((await session.execute(agg)).all())
+    if not rows:
+        return []
+
+    varieties = list(dict.fromkeys(str(row[0]) for row in rows))
+    categories = list(dict.fromkeys(str(row[1]) for row in rows))
+    dates = list(dict.fromkeys(row[3] for row in rows))
+
+    latest_rows = (
+        await session.scalars(
+            select(GoodsPriceSnapshot)
+            .where(
+                GoodsPriceSnapshot.variety.in_(varieties),
+                GoodsPriceSnapshot.category.in_(categories),
+                GoodsPriceSnapshot.sample_at.in_(dates),
             )
-        ).first()
+            .order_by(GoodsPriceSnapshot.id)
+        )
+    ).all()
+    latest_map: dict[tuple[str, str, datetime], GoodsPriceSnapshot] = {}
+    for snapshot in latest_rows:
+        latest_map.setdefault(
+            (snapshot.variety, snapshot.category, snapshot.sample_at), snapshot
+        )
+
+    region_rows = (
+        await session.execute(
+            select(
+                GoodsPriceSnapshot.variety,
+                GoodsPriceSnapshot.category,
+                GoodsPriceSnapshot.region,
+            )
+            .where(
+                GoodsPriceSnapshot.variety.in_(varieties),
+                GoodsPriceSnapshot.category.in_(categories),
+                GoodsPriceSnapshot.sample_at >= since,
+            )
+            .distinct()
+        )
+    ).all()
+    region_map: dict[tuple[str, str], list[str]] = {}
+    for variety, category, region in region_rows:
+        bucket = region_map.setdefault((str(variety), str(category)), [])
+        if len(bucket) < 20:
+            bucket.append(str(region))
+
+    result: list[tuple[str, str, int, str, datetime, str, list[str]]] = []
+    for variety, variety_category, samples, latest_at in rows:
+        latest = latest_map.get((str(variety), str(variety_category), latest_at))
         if latest is None:
             continue
-        regions = list(
-            (
-                await session.scalars(
-                    select(GoodsPriceSnapshot.region)
-                    .where(
-                        GoodsPriceSnapshot.variety == variety,
-                        GoodsPriceSnapshot.category == variety_category,
-                        GoodsPriceSnapshot.sample_at >= since,
-                    )
-                    .distinct()
-                    .limit(20)
-                )
-            ).all()
-        )
         result.append(
             (
                 str(variety),
@@ -117,7 +164,7 @@ async def list_price_varieties(
                 str(latest.price),
                 latest_at,
                 latest.unit,
-                regions,
+                region_map.get((str(variety), str(variety_category)), []),
             )
         )
     return result
