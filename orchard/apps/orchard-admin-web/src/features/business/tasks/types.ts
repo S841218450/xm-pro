@@ -1,4 +1,4 @@
-/** 生产域契约类型（对齐 orchard/apps/api production 简化口径，2026-12-17 决策）。
+/** 生产域契约类型（对齐后端 production 简化口径）。
  *
  * 字段为后端 snake_case 原样：只存英文短码/UTC 时间。计划无状态与品种；
  * 任务类型无 patrol（归入 other）；执行记录 = 用药/施肥记录，按 kind 区分。

@@ -3,10 +3,8 @@ import type { CSSProperties, ReactNode } from "react";
 import styles from "./FilterField.module.scss";
 
 /**
- * 筛选字段容器：字段名以"贴纸"形式半嵌在控件左上边框上。
- * 控件输入/选择后再有值也不会忘记当前筛选条件是什么；active 时贴纸变主色，
- * 便于一眼识别哪些筛选已生效。子节点只放一个控件（Input / Select / InputNumber
- * / 多选 Select 均可），宽度由容器 style 控制，控件自动撑满。
+ * 筛选字段容器：字段名以「贴纸」半嵌在控件左上边框，active 时贴纸变主色；
+ * 有值也不会忘记当前筛选条件，子节点只放一个控件、宽度由容器 style 控制。
  */
 export function FilterField({
   label,
