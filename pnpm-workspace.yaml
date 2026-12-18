@@ -1,0 +1,5 @@
+# pnpm 工作区：根 package.json 的 workspaces 字段为 npm 兼容镜像，二者同步维护
+packages:
+  - apps/*
+  - packages/*
+  - orchard/apps/*

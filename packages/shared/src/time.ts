@@ -1,5 +1,5 @@
 /**
- * 时间格式化工具
+ * 时间格式化工具（PC src/utils/timeUtils.ts 平移，行为不变，零依赖）
  * - 默认智能模式：刚刚 / N分钟前 / 今天 HH:mm / 昨天 HH:mm / 今年 M月D日 / 往年 YYYY年M月D日
  * - 也可传入自定义格式模板，占位符：YYYY MM DD HH mm ss
  */

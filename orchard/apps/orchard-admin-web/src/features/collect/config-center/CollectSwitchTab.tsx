@@ -4,9 +4,10 @@ import { useRequest } from "ahooks";
 import { RefreshCw, Save } from "lucide-react";
 import { useState } from "react";
 
+import { formatTime } from "@orchard/shared/time";
+
 import { useArcoFeedback } from "@/components/arco-feedback";
 import { KpiStrip, PanelCard, StatusPill, type PillTone } from "@/components/ui";
-import { formatTime } from "@/utils/timeUtils";
 
 import { getMonitorOverview, updateCollectSwitches } from "../services";
 import type { MonitorChannel } from "../types";
