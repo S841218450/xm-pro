@@ -7,6 +7,7 @@
 - DB-*：docs/规范/数据库规范.md §9（外键索引、时区、浮点、无界查询、拼 SQL）
 - BASIC-*：数据库规范 CHECK 约束、工程规范 TS enum
 - FE-*：前端规范 §5.1 轮询约束（手写定时器 / 写死间隔）
+- COMMENT-*：工程规范 §8（docstring 行数 / 字段备注 / 变更日期注记）
 - DOC-*：工程规范 §7（文档业务流程图）
 
 用法：
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_api_contract  # noqa: E402
 import check_backend_layout  # noqa: E402
 import check_basics  # noqa: E402
+import check_comments  # noqa: E402
 import check_db_schema  # noqa: E402
 import check_docs  # noqa: E402
 import check_frontend  # noqa: E402
@@ -67,6 +69,9 @@ RULES: dict[str, str] = {
     "FE-001": "手写 setInterval/setTimeout 轮询",
     "FE-002": "轮询间隔写死数字",
     "FE-003": "业务代码直接 fetch/XHR",
+    "COMMENT-001": "函数/类 docstring 超过 3 行",
+    "COMMENT-002": "字段 JSDoc 超过 1 行",
+    "COMMENT-003": "注释含变更日期注记（历史只进 docs/decisions）",
     "DOC-001": "涉及业务流程的文档缺流程执行图（mermaid/文本流程图）",
 }
 
@@ -80,6 +85,7 @@ def collect() -> tuple[list[Violation], list[str]]:
         lambda: check_db_schema.run(API_APP),
         lambda: check_basics.run(API_APP, API_MIGRATIONS, WEB_SRC),
         lambda: check_frontend.run(WEB_SRC),
+        lambda: check_comments.run(API_APP, WEB_SRC),
         lambda: check_docs.run(REPO_ROOT / "docs", REPO_ROOT / "orchard" / "docs"),
     ):
         found, exempted = runner()

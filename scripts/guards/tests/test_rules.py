@@ -22,6 +22,7 @@ sys.path.insert(0, str(GUARDS_DIR))
 
 import check_api_contract  # noqa: E402
 import check_backend_layout  # noqa: E402
+import check_comments  # noqa: E402
 import check_db_schema  # noqa: E402
 import check_docs  # noqa: E402
 import check_frontend  # noqa: E402
@@ -518,6 +519,70 @@ class DocRulesTest(unittest.TestCase):
     def test_file_exemption_passes(self) -> None:
         content = "<!-- guard: allow-DOC-001 流程另行评审 -->\n" + self.DOC_WITH_FLOW_HEADING
         self.assertEqual(self._check(content), [])
+
+
+class CommentRulesTest(unittest.TestCase):
+    """COMMENT-001~003：docstring 行数、字段 JSDoc、变更日期注记。"""
+
+    def _py(self, content: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / "app"
+            build_tree(app, {"m.py": content})
+            return check_comments.check_py_docstrings(app)
+
+    def _ts(self, content: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp) / "src"
+            build_tree(web, {"a.tsx": content})
+            return check_comments.check_ts_docs(web)
+
+    def _notes(self, py: str = "", ts: str = ""):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / "api"
+            build_tree(app, {"m.py": py})
+            web = Path(tmp) / "web"
+            build_tree(web, {"a.tsx": ts})
+            return check_comments.check_change_notes(app, web)
+
+    def test_function_docstring_over_three_lines_reports(self) -> None:
+        found = self._py('def f():\n    """a\n\n    b\n    c\n    d\n    """\n')
+        self.assertEqual(rules_of(found), ["COMMENT-001"])
+
+    def test_function_docstring_three_lines_passes(self) -> None:
+        self.assertEqual(self._py('def f():\n    """a\n\n    b\n    """\n'), [])
+
+    def test_module_docstring_exempt(self) -> None:
+        self.assertEqual(self._py('"""a\n\nb\nc\nd\n"""\n'), [])
+
+    def test_ts_function_jsdoc_over_three_lines_reports(self) -> None:
+        content = "/**\n * a\n * b\n * c\n * d\n */\nexport function Foo() {}\n"
+        self.assertEqual(rules_of(self._ts(content)), ["COMMENT-001"])
+
+    def test_ts_field_jsdoc_over_one_line_reports(self) -> None:
+        content = "interface A {\n  /**\n   * a\n   * b\n   */\n  name: string;\n}\n"
+        self.assertEqual(rules_of(self._ts(content)), ["COMMENT-002"])
+
+    def test_ts_single_line_docs_pass(self) -> None:
+        content = (
+            "/** 组件职责 */\nexport function Foo() {}\n"
+            "interface A {\n  /** 字段含义 */\n  name: string;\n}\n"
+        )
+        self.assertEqual(self._ts(content), [])
+
+    def test_change_date_note_reports(self) -> None:
+        self.assertEqual(rules_of(self._notes(py="# 2026-12-17 新增缓存\n")), ["COMMENT-003"])
+
+    def test_decision_reference_passes(self) -> None:
+        self.assertEqual(self._notes(py="# TTL 口径（决策 2026-12-14 §2.1）\n"), [])
+
+    def test_docs_path_passes(self) -> None:
+        self.assertEqual(
+            self._notes(ts="// 契约见 docs/决策/2026-12-17-家庭经营定位.md\n"), []
+        )
+
+    def test_guard_allow_suppresses(self) -> None:
+        content = "# guard: allow-COMMENT-003 演示豁免\n# 2026-12-17 新增缓存\n"
+        self.assertEqual(self._notes(py=content), [])
 
 
 class RealRepoTest(unittest.TestCase):

@@ -60,8 +60,9 @@ pnpm --dir orchard/apps/orchard-admin-web install
 11. **图标**：应用图标仅用 `lucide-react`（16/20）；业务代码不 import `@arco-design/web-react/icon`，Arco 组件内部自带图标除外。→ [前端规范 §6.7](docs/规范/前端规范.md)
 12. **后端结构与文件边界**：模块优先（禁止全局 `services/`、`repositories/`）；同一功能多个文件必须用目录收集，只有确实单文件才允许 `service.py` 平铺；**单文件 > 1500 行 CI 直接失败**，模块层文件超上限（service/repo/router 200 行、schemas/models 400 行）必须拆目录。→ [后端规范 §2/§4](docs/规范/后端规范.md)
 13. **CRUD 与返回体**：列表必须分页且**不得内嵌明细**；状态轮询只返回状态，基础数据走详情接口；禁止全量查询、禁止冗余字段、禁止 `XxxIn` 带服务端字段、禁止 `select("*")` 与拼 SQL。→ [接口规范 §3/§5](docs/规范/接口规范.md)、[数据库规范 §5](docs/规范/数据库规范.md)
-14. **守门即契约**：规范里每条硬约束都有规则 ID（`LAYOUT-*`/`API-*`/`DB-*`/`BASIC-*`/`FE-*`/`DOC-*`），由 `scripts/guards/check_conventions.py` 机器校验；改规范必须同批改脚本与自测，**禁止只在文档里加约束**。豁免只能写 `# guard: allow-<规则ID> <理由>`（报告可审计）。
+14. **守门即契约**：规范里每条硬约束都有规则 ID（`LAYOUT-*`/`API-*`/`DB-*`/`BASIC-*`/`FE-*`/`COMMENT-*`/`DOC-*`），由 `scripts/guards/check_conventions.py` 机器校验；改规范必须同批改脚本与自测，**禁止只在文档里加约束**。豁免只能写 `# guard: allow-<规则ID> <理由>`（报告可审计）。
 15. **流程图**：文档涉及业务流程（存在含「流程/闭环/链路/时序」的标题）时必须内嵌流程执行图——mermaid（`flowchart`/`sequenceDiagram`）或文本流程图（text 围栏代码块含 `→ ↓ ├ └` 连接符）均可；守门规则 `DOC-001`，md 豁免在文档头 10 行写 `<!-- guard: allow-DOC-001 理由 -->`。→ [工程规范 §7](docs/规范/工程规范.md)
+16. **注释**：函数/类 docstring ≤3 行、字段备注 ≤1 行、注释不写变更日期（历史只进 `docs/decisions/`），改代码时直接改写原注释语义；模块头可写契约但同样禁变更日志。→ [工程规范 §8](docs/规范/工程规范.md)
 
 ## 其他约束（真实项目常见坑位）
 
@@ -90,7 +91,7 @@ pnpm --dir orchard/apps/orchard-admin-web install
 
 | 文档 | 内容 |
 | ---- | ---- |
-| [docs/规范/工程规范.md](docs/规范/工程规范.md) | 结构/命名/Git/工具链/环境/CI/协作 |
+| [docs/规范/工程规范.md](docs/规范/工程规范.md) | 结构/命名/Git/工具链/环境/CI/注释/协作 |
 | [docs/规范/前端规范.md](docs/规范/前端规范.md) | 前端目录/组件/请求层/Arco 红线/Next 16 注意事项 |
 | [docs/规范/接口规范.md](docs/规范/接口规范.md) | 统一信封/错误码/分页/Schema |
 | [docs/规范/数据库规范.md](docs/规范/数据库规范.md) | PostgreSQL/扩展/命名/事务/索引/Redis/备份/迁移纪律 |
