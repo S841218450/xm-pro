@@ -61,8 +61,8 @@ class Farm(Base, IdTimestampMixin):
 ROUTER_GOOD = '''
 from fastapi import APIRouter
 
-from app.core.pagination import PageData
-from app.core.response import Envelope, ok
+from app.core.http.pagination import PageData
+from app.core.http.response import Envelope, ok
 from app.db.session import SessionDep
 
 router = APIRouter(prefix="/admin/x")
@@ -187,7 +187,7 @@ class ApiRulesTest(unittest.TestCase):
         app = self._app(
             {
                 "app/modules/m/router.py": 'from fastapi import APIRouter\n'
-                "from app.core.response import Envelope\n"
+                "from app.core.http.response import Envelope\n"
                 "router = APIRouter()\n\n"
                 '@router.get("/things", response_model=Envelope[list[ThingOut]])\n'
                 "async def list_things() -> Envelope[list[ThingOut]]:\n    return None\n"
@@ -199,8 +199,8 @@ class ApiRulesTest(unittest.TestCase):
         app = self._app(
             {
                 "app/modules/m/router.py": 'from fastapi import APIRouter\n'
-                "from app.core.pagination import PageData\n"
-                "from app.core.response import Envelope\n"
+                "from app.core.http.pagination import PageData\n"
+                "from app.core.http.response import Envelope\n"
                 "router = APIRouter()\n\n"
                 '@router.get("/things", response_model=Envelope[PageData[ThingOut]])\n'
                 "async def list_things() -> Envelope[PageData[ThingOut]]:\n    return None\n",
