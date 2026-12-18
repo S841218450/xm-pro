@@ -13,10 +13,10 @@ FastAPI + Python 3.12 + SQLAlchemy 2 async + asyncpg + Alembic + Pydantic v2；�
 1. **模块化单体**：`app/modules/<module>/{router,service,schemas,models,repo}.py`；**多资源时必须收成 `router/`、`service/`、`repo/` 目录**（单文件形态上限：router/service/repo 200 行，schemas/models 400 行，超限必须拆）；router 薄，service 厚，不直接在 router 写 SQL，router 不写 try/except（异常由全局 handler 收敛为信封）。
    - 1a. **路由归属**：`app/routers/` 只放运维探针（health/ready）；业务接口一律在 `modules/<module>/router.py` 注册，新增业务不往 `routers/` 加文件。
    - 1b. **事务约定**：统一用 `db/session.py` 的 `get_session`（commit-on-success）——路由正常返回自动 commit，任何异常自动 rollback；service 层不自行 commit/rollback，多步写操作在同一会话内完成。
-   - 1c. **请求上下文**：请求 ID 由中间件写入 `core/context.py` 的 `request_id_var`，日志/异常/业务统一从 `core.context` 读取（`get_request_id()`），禁止从 middleware import。
+   - 1c. **请求上下文**：请求 ID 由中间件写入 `core/http/context.py` 的 `request_id_var`，日志/异常/业务统一从 `core.http.context` 读取（`get_request_id()`），禁止从 middleware import。
    - 1d. **生命周期**：数据库连接池经 `engine_lifespan` 挂在 FastAPI lifespan 创建/释放；日志初始化在 lifespan startup；不在模块 import 时做有副作用的全局操作。
    - 1e. **id 细则**：业务模型声明 `__snowflake_module__ = SnowflakeModule.XXX` 自动生成主键；新实体先在枚举追加成员（大类按 10/20/30… 错开），未注册模块不生成主键（fail fast）。仅令牌/溯源码/核销码等防猜测场景才另用随机码。
-   - 1f. **错误码/权限码**：BizError 的 code 一律取 `core/error_codes.py` 常量（1000 通用/1100 认证/1200 主数据/2000 决策辅助…），禁止魔法数字；权限码取 `core/permissions.py`（`module:action`，`"*"` 超管通配），新接口用 `Depends(require_permission(...))` 挂码。
+   - 1f. **错误码/权限码**：BizError 的 code 一律取 `core/http/error_codes.py` 常量（1000 通用/1100 认证/1200 主数据/2000 决策辅助…），禁止魔法数字；权限码取 `core/permissions.py`（`module:action`，`"*"` 超管通配），新接口用 `Depends(require_permission(...))` 挂码。
 2. **信封实现**：`/api/admin/*` 统一信封（外部路径为 `/orchard/api/admin/*`，由 nginx 剥前缀，应用层仍是 `/api`）；写操作支持 `Idempotency-Key`；采集触发、人工录入、台账登记必须幂等。`/api/h5/*`、`/api/public/*` 随 H5 移出，不再实现。
 3. **台账只追加**：`sales_order` 更正走「作废 + 重开」，不物理删除、不原地改金额；执行记录补录不覆盖原值。库存流水（`stock_lot`/`stock_txn`/`material_txn`）属未纳入交付的表，**恢复时必须**「余额只能由流水汇总、禁止直接 UPDATE」。
 4. **AI 两段式**：AI 只读业务数据、只产出草稿；落库必须人工确认并写 `audit_log`，禁止 AI 路径直接写业务表。

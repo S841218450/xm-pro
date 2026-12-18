@@ -61,7 +61,7 @@ apps/api/
 - 前缀：`/api/admin/*`（员工，需登录 + RBAC）、`/api/h5/*`（会员）、`/api/public/*`（游客）、`/api/health`（探活）。
 - 统一信封 `{success, code, data, msg}`；分页 `{list, total, page, page_size}`。
 - 认证：`POST /api/admin/auth/login` 换 JWT（Bearer）；失败返回业务码（HTTP 200 信封）；令牌缺失/失效 HTTP 401 / code 1102。
-- **错误码注册表**：`app/core/error_codes.py`（1000 通用 / 1100 认证 / 1200 主数据 / …），BizError 的 code 一律取常量。
+- **错误码注册表**：`app/core/http/error_codes.py`（1000 通用 / 1100 认证 / 1200 主数据 / …），BizError 的 code 一律取常量。
 - **权限码注册表**：`app/core/permissions.py`（`module:action`，`"*"` 超管通配）；新接口用 `Depends(require_permission(...))` 挂码，不写裸字符串。
 - 未预期错误 HTTP 500 / code 1000；参数校验失败 code 1001。
 
@@ -71,7 +71,7 @@ apps/api/
 - 路由层薄：只做参数校验、权限、调用 service；不直接写 SQL，不 try/except（异常由全局 handler 收敛）。
 - 事务：`get_session` commit-on-success——路由正常返回自动 commit，任何异常自动 rollback；service 不自行 commit/rollback。
 - 路由归属：`routers/` 只放运维探针（health/ready）；业务接口一律在 `modules/<module>/router.py` 注册。
-- 请求 ID：中间件写入 `core.context.request_id_var`，日志/异常/业务统一从 `core.context` 读取，不依赖 middleware。
+- 请求 ID：中间件写入 `core/http/context.request_id_var`，日志/异常/业务统一从 `core/http/context` 读取，不依赖 middleware。
 - 生命周期：数据库连接池在 FastAPI lifespan 中创建/释放（`engine_lifespan`）；日志初始化亦在 lifespan startup。
 - 业务状态写 PostgreSQL；Redis 只做缓存、会话、队列、幂等锁。
 - 金额/重量/面积用 `Decimal`，禁止 float；库表用 `NUMERIC(12,2)` / `NUMERIC(12,3)` / `NUMERIC(10,2)`（面积）。
