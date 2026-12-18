@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BizError
 from app.core.utils import utc_now
 
 from .. import repo
@@ -29,6 +30,16 @@ async def get_employee(session: AsyncSession, employee_id: str) -> Employee:
     employee = await repo.get_employee(session, employee_id)
     if employee is None:
         raise not_found("员工")
+    return employee
+
+
+async def ensure_active_employee(
+    session: AsyncSession, employee_id: str, *, error_code: int
+) -> Employee:
+    """家人名单校验：存在、未删除且在职；错误码由调用方按业务段传。"""
+    employee = await repo.get_employee(session, employee_id)
+    if employee is None or employee.status != "active":
+        raise BizError(error_code, f"员工不在家人名单或已停用：{employee_id}")
     return employee
 
 

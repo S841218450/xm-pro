@@ -13,6 +13,7 @@ from .customer import (
 from .employee import (
     create_employee,
     delete_employee,
+    ensure_active_employee,
     get_employee,
     list_employees,
     update_employee,
@@ -38,6 +39,7 @@ __all__ = [
     "delete_farm",
     "delete_plot",
     "delete_variety",
+    "ensure_active_employee",
     "get_customer",
     "get_employee",
     "get_farm",
