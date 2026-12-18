@@ -20,6 +20,10 @@ dependencies = [
     "argon2-cffi>=23.1",
 ]
 
+[project.optional-dependencies]
+# 仅 STORAGE_BACKEND=cos 时安装：uv sync --extra cos
+cos = ["cos-python-sdk-v5>=1.9"]
+
 [dependency-groups]
 dev = [
     "pytest>=8",
