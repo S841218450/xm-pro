@@ -31,7 +31,7 @@ from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 
 import app.db.models  # noqa: F401,E402
-from app.core.idempotency import InMemoryIdempotencyStore  # noqa: E402
+from app.core.http.idempotency import InMemoryIdempotencyStore  # noqa: E402
 from app.core.session_store import InMemorySessionStore, get_session_store  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_session  # noqa: E402
