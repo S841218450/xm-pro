@@ -83,6 +83,7 @@ class WorkRecord(Base, IdTimestampMixin):
     material_name: Mapped[str] = mapped_column(String(128))
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     unit: Mapped[str] = mapped_column(String(16))
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # 金额 元（现金流水制，选填）
     operator_employee_id: Mapped[str | None] = mapped_column(
         ForeignKey("employee.id"), index=True
     )

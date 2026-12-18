@@ -13,6 +13,10 @@ MASTERDATA_WRITE = "masterdata:write"
 PRODUCTION_READ = "production:read"
 PRODUCTION_WRITE = "production:write"
 
+# sales：销售台账（V1 最小：记一笔 + 列表 + 已收/未收）
+SALES_READ = "sales:read"
+SALES_WRITE = "sales:write"
+
 # decision：采集计划 / 执行记录 / 采集器能力
 DECISION_READ = "decision:read"
 DECISION_WRITE = "decision:write"

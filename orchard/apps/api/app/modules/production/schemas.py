@@ -181,6 +181,13 @@ class WorkRecordIn(BaseModel):
     material_name: str = Field(min_length=1, max_length=128, description="农药名/肥料名")
     quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
     unit: str = Field(min_length=1, max_length=16)
+    amount: Decimal | None = Field(
+        default=None,
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+        description="金额 元（现金流水制选填，进支出聚合）",
+    )
     operator_employee_id: str | None = Field(
         default=None, max_length=32, description="操作人（家人名单选择器，不硬绑登录账号）"
     )
@@ -194,6 +201,7 @@ class WorkRecordUpdate(BaseModel):
     material_name: str | None = Field(default=None, min_length=1, max_length=128)
     quantity: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=3)
     unit: str | None = Field(default=None, min_length=1, max_length=16)
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     operator_employee_id: str | None = Field(default=None, max_length=32)
     operated_at: AwareDatetime | None = None
     note: str | None = Field(default=None, max_length=255)
@@ -206,6 +214,7 @@ class WorkRecordOut(BaseModel):
     material_name: str
     quantity: Decimal
     unit: str
+    amount: Decimal | None = None
     operated_at: datetime
     updated_at: datetime
 

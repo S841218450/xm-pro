@@ -9,6 +9,7 @@ from app.modules.auth import models as _auth_models  # noqa: F401
 from app.modules.decision import models as _decision_models  # noqa: F401
 from app.modules.masterdata import models as _masterdata_models  # noqa: F401
 from app.modules.production import models as _production_models  # noqa: F401
+from app.modules.sales import models as _sales_models  # noqa: F401
 from app.modules.system import models as _system_models  # noqa: F401
 
 __all__ = ["Base"]

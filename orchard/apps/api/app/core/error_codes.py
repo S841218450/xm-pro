@@ -53,6 +53,10 @@ PROD_TIME_RANGE_INVALID = 1307  # 计划结束时间早于开始时间
 PROD_TASK_ALREADY_DONE = 1308  # 任务已完成，不可重复上报（先登记，随移动端上报接口启用）
 PROD_REPORT_CONFLICT = 1309  # 离线补传与线上数据冲突，需人工确认（先登记，随移动端上报接口启用）
 
+# ---- 16xx 销售台账（V1 最小：记一笔 + 列表 + 已收/未收） ----
+SALE_ORDER_NOT_FOUND = 1601  # 台账记录不存在
+SALE_REF_NOT_FOUND = 1602  # 引用的果园/客户不存在或已删除
+
 # ---- 19xx 系统（Agent 草稿/降级，随移动端 Agent 接口启用） ----
 MOBILE_ACTION_EXPIRED = 1901  # 草稿卡片已过期或已处理（先登记）
 MOBILE_AGENT_UNAVAILABLE = 1902  # Agent 不可用，已降级为列表/表单（先登记）

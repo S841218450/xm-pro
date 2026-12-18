@@ -360,6 +360,7 @@ async def test_work_record_crud_kinds_and_farm_derivation(
         "material_name",
         "quantity",
         "unit",
+        "amount",
         "operated_at",
         "updated_at",
     }

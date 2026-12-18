@@ -22,6 +22,8 @@ from app.core.permissions import (
     MASTERDATA_WRITE,
     PRODUCTION_READ,
     PRODUCTION_WRITE,
+    SALES_READ,
+    SALES_WRITE,
 )
 from app.db.session import session_factory
 from app.modules.masterdata.models import Employee, Farm
@@ -44,8 +46,15 @@ BUILTIN_ROLES: list[tuple[str, str, list[str], str]] = [
     (
         "farm_manager",
         "园长/生产负责人",
-        [MASTERDATA_READ, MASTERDATA_WRITE, PRODUCTION_READ, PRODUCTION_WRITE],
-        "主数据与生产模块维护",
+        [
+            MASTERDATA_READ,
+            MASTERDATA_WRITE,
+            PRODUCTION_READ,
+            PRODUCTION_WRITE,
+            SALES_READ,
+            SALES_WRITE,
+        ],
+        "主数据/生产模块维护 + 销售台账（V1 家人记账沿用）",
     ),
     (
         "agronomist",
@@ -54,7 +63,12 @@ BUILTIN_ROLES: list[tuple[str, str, list[str], str]] = [
         "主数据只读 + 生产记录",
     ),
     ("warehouse", "仓库管理员", [MASTERDATA_READ], "主数据只读；库存模块就绪后追加"),
-    ("sales", "销售", [MASTERDATA_READ], "主数据只读；销售模块就绪后追加"),
+    (
+        "sales",
+        "销售",
+        [MASTERDATA_READ, SALES_READ, SALES_WRITE],
+        "主数据只读 + 销售台账（V1 最小：记一笔/列表/已收未收）",
+    ),
     ("finance", "财务", [MASTERDATA_READ], "主数据只读；报表模块就绪后追加"),
     ("worker", "工人", [], "只看自己的任务；任务权限随生产模块追加"),
 ]
