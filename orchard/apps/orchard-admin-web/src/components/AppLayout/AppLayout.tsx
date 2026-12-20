@@ -1,3 +1,4 @@
+/* # guard: allow-FE-004 已拆出 PageTabs/UserMenu/useLogout，剩余为布局组装与导航表，暂不再拆 */
 import { Menu, Tooltip } from "@arco-design/web-react";
 import {
   Bell,
@@ -9,7 +10,6 @@ import {
   LayoutDashboard,
   Leaf,
   ListChecks,
-  LogOut,
   PanelLeft,
   Radar,
   Search,
@@ -23,29 +23,23 @@ import {
   UserRound,
   UsersRound,
   Workflow,
-  X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useOutlet } from "react-router";
 
-import { useArcoFeedback } from "@/components/arco-feedback";
+import { ScrollShadow, useScrollEdges } from "@/components/ui";
 import { useMe } from "@/features/auth/hooks/useMe";
-import { logout } from "@/features/auth/services";
 import { storage } from "@/lib/storage";
-import { clearSession, getCachedUser, hasPermission } from "@/lib/session";
+import { getCachedUser } from "@/lib/session";
 
+import { PageTabs, type PageTab } from "./PageTabs";
+import { UserMenu } from "./UserMenu";
 import styles from "./AppLayout.module.scss";
 
 interface NavLeaf {
   key: string;
   label: string;
   icon: React.ComponentType<{ size?: number | string }>;
-}
-
-/** 页面标签：访问过的路由（面包屑下方，可关闭/跳转）。 */
-interface PageTab {
-  key: string;
-  label: string;
 }
 
 interface NavGroup {
@@ -130,6 +124,8 @@ const NAV_GROUPS: NavGroup[] = [
 
 const ROOT_KEY = "__root";
 const SIDER_COLLAPSED_KEY = "orchard.ui.layout.siderCollapsed";
+/** 标签与缓存页上限：含工作台在内最多 5 个，超出按访问顺序淘汰最旧的非激活页（工作台可被淘汰）。 */
+const MAX_TABS = 5;
 
 /** 不缓存的页面：ECharts 图表页隐藏容器会让图表 resize 失效，且本就应每次重新请求。 */
 const NO_CACHE_PATHS = ["/dashboards/market", "/insight/prices", "/collect"];
@@ -170,9 +166,9 @@ function tabLabelOf(pathname: string): string | null {
 export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { message } = useArcoFeedback();
   const { data: me } = useMe();
   const user = me ?? getCachedUser();
+  const pageScroll = useScrollEdges<HTMLDivElement>();
 
   const [collapsed, setCollapsed] = useState(
     () => storage.get<string>(SIDER_COLLAPSED_KEY) === "1",
@@ -181,7 +177,7 @@ export function AppLayout() {
     activeGroupKeys(location.pathname),
   );
 
-  // 页面标签：初始含当前路由；工作台常驻不可关，其余访问过即记录。
+  // 页面标签：初始含当前路由与工作台（均为普通标签，可关可淘汰）；全部关闭后回落工作台。
   // 渲染期守卫式同步（React 官方模式）：覆盖菜单点击 / 标签跳转 / 浏览器前进后退所有入口
   const [tabs, setTabs] = useState<PageTab[]>(() => {
     const initial: PageTab[] = [{ key: "/", label: "工作台" }];
@@ -192,18 +188,6 @@ export function AppLayout() {
     return initial;
   });
   const [visitedPath, setVisitedPath] = useState(location.pathname);
-
-  if (location.pathname !== visitedPath) {
-    setVisitedPath(location.pathname);
-    const label = tabLabelOf(location.pathname);
-    if (label) {
-      setTabs((prev) =>
-        prev.some((t) => t.key === location.pathname)
-          ? prev
-          : [...prev, { key: location.pathname, label }],
-      );
-    }
-  }
 
   // 页面缓存：可缓存页面首访时快照 Outlet 元素常驻挂载（隐藏容器保活），关闭标签即卸载
   const outlet = useOutlet();
@@ -217,6 +201,28 @@ export function AppLayout() {
     !cachedPages.has(location.pathname)
   ) {
     setCachedPages((prev) => new Map(prev).set(location.pathname, outlet));
+  }
+
+  if (location.pathname !== visitedPath) {
+    setVisitedPath(location.pathname);
+    const label = tabLabelOf(location.pathname);
+    if (label && !tabs.some((t) => t.key === location.pathname)) {
+      const next = [...tabs, { key: location.pathname, label }];
+      const evicted =
+        next.length > MAX_TABS
+          ? next.find((t) => t.key !== location.pathname)
+          : undefined;
+      setTabs(evicted ? next.filter((t) => t !== evicted) : next);
+      if (evicted) {
+        // 淘汰标签的同时卸载其缓存页，缓存数始终 ≤ 标签数
+        setCachedPages((prev) => {
+          if (!prev.has(evicted.key)) return prev;
+          const nextCache = new Map(prev);
+          nextCache.delete(evicted.key);
+          return nextCache;
+        });
+      }
+    }
   }
 
   /** 关闭标签：关闭当前页时跳到相邻标签，否则留在原页；同时卸载对应缓存页面。 */
@@ -256,24 +262,17 @@ export function AppLayout() {
     });
   }
 
-  async function handleLogout() {
-    try {
-      await logout();
-    } catch {
-      // 登出失败不阻塞本地清理（JWT 无状态）
-    } finally {
-      clearSession();
-      message.success?.("已登出");
-      navigate("/login", { replace: true });
-    }
-  }
-
   return (
     <div className={styles.layout}>
       <aside
         className={`${styles.sider} ${collapsed ? styles.siderCollapsed : ""}`}
       >
-        <div className={styles.brand}>
+        <button
+          type="button"
+          className={styles.brand}
+          aria-label="回到工作台"
+          onClick={() => navigate("/")}
+        >
           <div className={styles.brandLogo}>
             <Leaf size={17} color="#fff" />
           </div>
@@ -283,7 +282,7 @@ export function AppLayout() {
               <div className={styles.brandSub}>ORCHARD CONSOLE</div>
             </div>
           )}
-        </div>
+        </button>
         {collapsed && (
           <div className={styles.collapsedNav}>
             <Tooltip content="工作台">
@@ -329,68 +328,46 @@ export function AppLayout() {
           </div>
         )}
         {!collapsed && (
-          <Menu
-            theme="light"
-            selectedKeys={[location.pathname]}
-            defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
-            openKeys={openKeys}
-            onClickMenuItem={handleMenuClick}
-            onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
-            className={styles.menu}
-          >
-            <Menu.Item key="/">
-              <LayoutDashboard size={15} />
-              工作台
-            </Menu.Item>
-            {NAV_GROUPS.map((group) => {
-              const GroupIcon = group.icon;
-              return (
-                <Menu.SubMenu
-                  key={group.key}
-                  title={
-                    <span>
-                      <GroupIcon size={15} />
-                      {group.title}
-                    </span>
-                  }
-                >
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Menu.Item key={item.key}>
-                        <Icon size={14} />
-                        {item.label}
-                      </Menu.Item>
-                    );
-                  })}
-                </Menu.SubMenu>
-              );
-            })}
-          </Menu>
+          <ScrollShadow className={styles.menuHost}>
+            <Menu
+              theme="light"
+              selectedKeys={[location.pathname]}
+              defaultOpenKeys={[ROOT_KEY, ...activeGroupKeys(location.pathname)]}
+              openKeys={openKeys}
+              onClickMenuItem={handleMenuClick}
+              onClickSubMenu={(_key, nextOpenKeys) => setOpenKeys(nextOpenKeys)}
+            >
+              <Menu.Item key="/">
+                <LayoutDashboard size={15} />
+                工作台
+              </Menu.Item>
+              {NAV_GROUPS.map((group) => {
+                const GroupIcon = group.icon;
+                return (
+                  <Menu.SubMenu
+                    key={group.key}
+                    title={
+                      <span>
+                        <GroupIcon size={15} />
+                        {group.title}
+                      </span>
+                    }
+                  >
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Menu.Item key={item.key}>
+                          <Icon size={14} />
+                          {item.label}
+                        </Menu.Item>
+                      );
+                    })}
+                  </Menu.SubMenu>
+                );
+              })}
+            </Menu>
+          </ScrollShadow>
         )}
-        <div className={styles.siderFoot}>
-          <div className={styles.avatar}>
-            {(user?.name ?? "员").slice(0, 1)}
-          </div>
-          {!collapsed && (
-            <div className={styles.who}>
-              {user?.name ?? "员工"}
-              <small>
-                {user && hasPermission(user.permissions, "masterdata:write")
-                  ? "管理员 · 全部权限"
-                  : (user?.role_name ?? "员工")}
-              </small>
-            </div>
-          )}
-          <button
-            type="button"
-            className={styles.logoutBtn}
-            aria-label="退出登录"
-            onClick={() => void handleLogout()}
-          >
-            <LogOut size={14} />
-          </button>
-        </div>
       </aside>
       <div className={styles.main}>
         <header className={styles.topbar}>
@@ -412,46 +389,21 @@ export function AppLayout() {
             <button type="button" className={styles.iconBtn} aria-label="通知">
               <Bell size={15} />
             </button>
-            {user && (
-              <span className={styles.userTag}>
-                <UserRound size={14} />
-                {user.name}
-              </span>
-            )}
+            {user && <UserMenu name={user.name} />}
           </div>
-          <nav className={styles.pageTabs} aria-label="已打开页面">
-            {tabs.map((tab) => (
-              <div
-                key={tab.key}
-                className={`${styles.pageTab} ${tab.key === location.pathname ? styles.pageTabActive : ""}`}
-              >
-                <button
-                  type="button"
-                  className={styles.pageTabLabel}
-                  onClick={() =>
-                    tab.key !== location.pathname && navigate(tab.key)
-                  }
-                >
-                  {tab.label}
-                </button>
-                {tab.key !== "/" && (
-                  <button
-                    type="button"
-                    className={styles.pageTabClose}
-                    aria-label={`关闭 ${tab.label} 标签`}
-                    onClick={() => closeTab(tab.key)}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </nav>
         </header>
+        <PageTabs
+          tabs={tabs}
+          activeKey={location.pathname}
+          onSelect={navigate}
+          onClose={closeTab}
+        />
         <main className={styles.content}>
           {[...cachedPages.entries()].map(([path, node]) => (
             <div
               key={path}
+              ref={pageScroll.setRef}
+              onScroll={pageScroll.onScroll}
               className={styles.pageCache}
               style={
                 path === location.pathname ? undefined : { display: "none" }
@@ -461,7 +413,13 @@ export function AppLayout() {
             </div>
           ))}
           {!cachedPages.has(location.pathname) && outlet && (
-            <div className={styles.pageCache}>{outlet}</div>
+            <div
+              ref={pageScroll.setRef}
+              onScroll={pageScroll.onScroll}
+              className={styles.pageCache}
+            >
+              {outlet}
+            </div>
           )}
         </main>
       </div>

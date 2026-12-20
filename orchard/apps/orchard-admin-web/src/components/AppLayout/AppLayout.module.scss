@@ -2,7 +2,7 @@
 @use "@/assets/styles/mixins" as *;
 
 // 后台壳 · 浮岛骨架（方案七 果实饱满）
-// 侧栏 / 顶栏 / 内容区均为浮起板材：外层 16px 间距 + 24px 果卡圆角；滚动收敛到内容区
+// 侧栏 / 顶栏 / 内容区均为浮起板材：外层 16px 间距 + 16px 圆角；滚动收敛到内容区
 .layout {
   display: flex;
   gap: $space-4;
@@ -22,7 +22,7 @@
   padding: 18px 12px 12px;
   overflow: hidden;
   background: #fff;
-  border-radius: $radius-card-lg;
+  border-radius: $radius-card;
   box-shadow: $shadow-card;
   transition: width 0.2s;
 
@@ -50,8 +50,18 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 2px 8px 18px;
+  border: none;
+  background: transparent;
   color: $color-ink;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .brandName {
+    color: $color-primary;
+  }
 }
 
 .brandLogo {
@@ -79,19 +89,10 @@
   letter-spacing: 0.06em;
 }
 
-.menu {
+// 菜单滚动宿主：滚动由 ScrollShadow 内层 viewport 承担，本层只占位与挂阴影浮层
+.menuHost {
   flex: 1;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.siderFoot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: $space-2;
-  padding: 12px 8px 4px;
-  border-top: 1px solid $color-border;
+  min-height: 0;
 }
 
 .avatar {
@@ -99,50 +100,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: linear-gradient(140deg, #e8dfc9, #cbd8c6);
   color: $color-primary-deep;
   font-size: 12px;
   font-weight: 600;
-}
-
-.who {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: $color-ink;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-
-  small {
-    display: block;
-    color: $color-ink-3;
-    font-size: 11px;
-    font-weight: 400;
-  }
-}
-
-.logoutBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: $color-ink-3;
-  cursor: pointer;
-
-  &:hover {
-    background: $color-primary-soft;
-    color: $color-primary;
-  }
 }
 
 // 收缩态：侧栏只留图标
@@ -178,27 +142,27 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: $space-4;
   min-width: 0;
   height: 100%;
 }
 
-// 顶栏浮岛：上行 面包屑/搜索/账号，下行 页面标签
+// 顶栏浮岛：单行 面包屑/搜索/账号（页面标签独立在卡外，见 pageTabs）
 .topbar {
   display: flex;
   flex-shrink: 0;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 16px 8px;
+  align-items: center;
+  padding: 10px 16px;
   background: #fff;
-  border-radius: $radius-card-lg;
+  border-radius: $radius-card;
   box-shadow: $shadow-card;
 }
 
 .topbarRow {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: $space-3;
+  min-width: 0;
 }
 
 .collapseBtn {
@@ -271,39 +235,102 @@
   }
 }
 
+// ---- 顶栏用户入口：头像 + 用户名，点击展开 popover ----
 .userTag {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  border: none;
   border-radius: $radius-pill;
   background: $color-bg-page;
   color: $color-text-secondary;
   font-size: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
 }
 
-// ---- 页面标签：胶囊 tab（记录访问过的页面，可跳转/关闭，工作台常驻） ----
+.userPanel {
+  width: 188px;
+}
+
+.userPanelHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 10px;
+  border-bottom: 1px solid $color-border;
+}
+
+.userPanelName {
+  min-width: 0;
+  overflow: hidden;
+  color: $color-ink;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userPanelList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+}
+
+.userPanelItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: $radius-base;
+  background: transparent;
+  color: $color-ink-2;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
+}
+
+.userPanelItemDanger {
+  &:hover {
+    background: $color-red-bg;
+    color: $color-red;
+  }
+}
+
+// ---- 页面标签：裸贴顶栏下方的胶囊 tab（上限 5，可关闭，工作台常驻；无自身背景与顶栏隔离） ----
 .pageTabs {
   display: flex;
   flex-shrink: 0;
+  align-items: center;
   gap: 6px;
-  padding: 2px 0;
+  padding: 6px 12px 2px;
   overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  @include hide-scrollbar;
 }
 
 .pageTab {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px 6px 14px;
+  padding: 3px 5px 3px 9px;
   border-radius: $radius-pill;
   color: $color-text-secondary;
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
   transition: background 0.16s ease, color 0.16s ease;
 
@@ -339,14 +366,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 0;
+  height: 13px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
   color: inherit;
   cursor: pointer;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease, width 0.12s ease;
 
   &:hover {
     color: $color-red;
@@ -354,9 +384,17 @@
   }
 }
 
+// 悬停或键盘聚焦标签时关闭钮才浮现
+.pageTab:hover .pageTabClose,
+.pageTab:focus-within .pageTabClose {
+  width: 13px;
+  opacity: 1;
+}
+
 .content {
   flex: 1;
   min-height: 0;
+  margin-top: $space-2;
   overflow: hidden;
 }
 
@@ -364,4 +402,5 @@
 .pageCache {
   height: 100%;
   overflow-y: auto;
+  @include scroll-edge-shadow;
 }
