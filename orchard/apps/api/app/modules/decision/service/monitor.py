@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from loguru import logger
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,20 +50,30 @@ async def monitor_overview(session: AsyncSession, cooldown: CooldownStore) -> Mo
     setting = await settings.get_setting(session)
     today = await repo.collect_counts(session, since=day_start_utc(now))
     week = await repo.collect_counts(session, since=now - timedelta(days=7))
-    recent = await repo.recent_collect_runs(session, limit=200)
+    recent = await repo.recent_collect_status(session, limit=200)
 
     last_by_code: dict[str, str | None] = {}
     last_at_by_code: dict[str, datetime | None] = {}
-    for run in recent:  # 已按 created_at 倒序：首次命中即该采集器最近一条
-        code = run.scope_key
-        if code and code not in last_by_code:
-            last_by_code[code] = run.status
-            last_at_by_code[code] = run.created_at
+    for scope_key, status, created_at in recent:  # 已按时间倒序：首次即最近一条
+        if scope_key and scope_key not in last_by_code:
+            last_by_code[scope_key] = status
+            last_at_by_code[scope_key] = created_at
+
+    specs = list_collectors(enabled_only=False)
+    # Redis TTL 并行读取；单个失败降级为无冷却，避免总览被串行超时拖死
+    ttls = await asyncio.gather(
+        *(cooldown.ttl(spec.code) for spec in specs), return_exceptions=True
+    )
 
     channels: list[MonitorChannelOut] = []
     cooldowns: list[MonitorCooldownOut] = []
-    for spec in list_collectors(enabled_only=False):
-        seconds_left = await cooldown.ttl(spec.code)
+    ttl_failed = False
+    for spec, ttl in zip(specs, ttls, strict=True):
+        if isinstance(ttl, BaseException):
+            ttl_failed = True
+            seconds_left = 0
+        else:
+            seconds_left = ttl
         if seconds_left > 0:
             cooldowns.append(
                 MonitorCooldownOut(collector_code=spec.code, seconds_left=seconds_left)
@@ -77,6 +89,8 @@ async def monitor_overview(session: AsyncSession, cooldown: CooldownStore) -> Mo
                 last_run_at=last_at_by_code.get(spec.code),
             )
         )
+    if ttl_failed:
+        logger.bind(component="monitor").warning("冷却 TTL 读取失败，总览按无冷却返回")
 
     return MonitorOverviewOut(
         enabled=setting.enabled,

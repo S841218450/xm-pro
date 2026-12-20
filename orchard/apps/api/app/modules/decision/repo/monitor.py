@@ -20,12 +20,14 @@ async def collect_counts(session: AsyncSession, *, since: datetime) -> dict[str,
     return {status: count for status, count in (await session.execute(stmt)).all()}
 
 
-async def recent_collect_runs(session: AsyncSession, *, limit: int) -> list[JobRun]:
-    """最近若干条采集 run（取每采集器最后状态，不做全表扫描）。"""
+async def recent_collect_status(
+    session: AsyncSession, *, limit: int
+) -> list[tuple[str | None, str, datetime]]:
+    """最近若干条采集 run 的 (scope_key, status, created_at)，只取需要的列。"""
     stmt = (
-        select(JobRun)
+        select(JobRun.scope_key, JobRun.status, JobRun.created_at)
         .where(JobRun.type == "collect")
         .order_by(JobRun.created_at.desc(), JobRun.id.desc())
         .limit(limit)
     )
-    return list((await session.scalars(stmt)).all())
+    return list((await session.execute(stmt)).all())

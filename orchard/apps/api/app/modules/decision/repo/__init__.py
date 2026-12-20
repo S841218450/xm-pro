@@ -9,7 +9,7 @@ from .infos import (
     touch_base_items,
 )
 from .keywords import list_keywords
-from .monitor import collect_counts, recent_collect_runs
+from .monitor import collect_counts, recent_collect_status
 from .plans import (
     count_subtasks,
     get_plan,
@@ -51,6 +51,6 @@ __all__ = [
     "list_runs",
     "list_runs_by_ids",
     "list_subtasks",
-    "recent_collect_runs",
+    "recent_collect_status",
     "touch_base_items",
 ]
