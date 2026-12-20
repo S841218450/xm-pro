@@ -1,5 +1,40 @@
+@use "./variables" as *;
+
 * {
   box-sizing: border-box;
+}
+
+// ---- 全局细滚动条：统一覆盖原生/组件库默认滚动条；不需要滚动条的区域用 mixins.hide-scrollbar ----
+// 注意：标准属性（scrollbar-width/color）会让 Chromium 忽略 ::-webkit-scrollbar 自定义，
+// 故只在 Firefox（不支持该伪元素选择器）下走标准属性；Chromium 走下方圆角伪元素方案
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba($color-ink, 0.22) transparent;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  border-radius: $radius-pill;
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: $radius-pill;
+  background: rgba($color-ink, 0.22);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba($color-primary, 0.5);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 html,

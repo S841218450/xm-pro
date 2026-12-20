@@ -3,6 +3,62 @@
 @use "@/assets/styles/variables" as *;
 @use "@/assets/styles/mixins" as *;
 
+/* ---------- 滚动边缘阴影（ScrollShadow）：外层定位阴影浮层，内层 viewport 滚动 ---------- */
+.scrollShadow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.scrollViewport {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.scrollShadowTop,
+.scrollShadowBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+// 多段缓出渐变：贴近边缘略实、快速消散，避免线性渐变的"硬边带"感
+.scrollShadowTop {
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba($color-ink, 0.11) 0%,
+    rgba($color-ink, 0.07) 30%,
+    rgba($color-ink, 0.02) 65%,
+    rgba($color-ink, 0) 100%
+  );
+}
+
+.scrollShadowBottom {
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    rgba($color-ink, 0.11) 0%,
+    rgba($color-ink, 0.07) 30%,
+    rgba($color-ink, 0.02) 65%,
+    rgba($color-ink, 0) 100%
+  );
+}
+
+.scrollShadow[data-shadow-top="true"] .scrollShadowTop,
+.scrollShadow[data-shadow-bottom="true"] .scrollShadowBottom {
+  opacity: 1;
+}
+
 /* ---------- 果卡（PanelCard）：素白板材，无描边，双层柔影 ---------- */
 .panel {
   background: #fff;

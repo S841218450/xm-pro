@@ -21,3 +21,44 @@
   box-shadow: $shadow-card;
   transition: box-shadow 0.2s ease;
 }
+
+// 隐藏滚动条但保留滚动能力（标签条等不需要视觉滚动条的可滚动区域）
+@mixin hide-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// 滚动边缘阴影：容器滚动时在顶/底浮现柔和阴影，提示仍有内容；需配合 useScrollEdges 写入的 data 属性
+@mixin scroll-edge-shadow {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: "";
+    position: sticky;
+    z-index: 5;
+    display: block;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+  }
+
+  &::before {
+    top: 0;
+    box-shadow: 0 3px 12px rgba($color-ink, 0.12);
+  }
+
+  &::after {
+    bottom: 0;
+    box-shadow: 0 -3px 12px rgba($color-ink, 0.12);
+  }
+
+  &[data-scroll-top="true"]::before,
+  &[data-scroll-bottom="true"]::after {
+    opacity: 1;
+  }
+}
