@@ -1,8 +1,9 @@
-"""前端规则：轮询实现方式（对应前端规范 §5.1）。
+"""前端规则：轮询实现方式（对应前端规范 §5.1）与组件文件行数（§2.1）。
 
 规则 ID：
 - FE-001：禁止手写 setInterval/setTimeout 自制轮询（统一走 useRequest 的 pollingInterval）
 - FE-002：禁止轮询间隔写死数字字面量（应走阶梯退避 + 抖动，避免固定间隔打满）
+- FE-004：前端组件 .tsx > 500 行必须拆分（>400 行预警）
 """
 
 from __future__ import annotations
@@ -10,13 +11,24 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from _common import LEVEL_ERROR, LEVEL_WARN, Violation, iter_files, parse_allows, read_text
+from _common import (
+    LEVEL_ERROR,
+    LEVEL_WARN,
+    Violation,
+    header_allows,
+    iter_files,
+    parse_allows,
+    read_text,
+)
 
 SET_TIMER_RE = re.compile(r"\b(setInterval|setTimeout)\s*\(")
 RAW_FETCH_RE = re.compile(r"(?<![\w.])fetch\s*\(|new\s+XMLHttpRequest\s*\(")
 REQUEST_ENTRY = Path("lib") / "request.ts"
 FIXED_INTERVAL_RE = re.compile(r"pollingInterval\s*:\s*\d{2,}")
 ALLOW_RE_HINT = "# guard: allow-{rule}"
+
+COMPONENT_WARN_LINES = 400
+COMPONENT_HARD_LINES = 500
 
 # 这些文件里出现 setTimeout 是合理用途（防抖、动画收尾、延迟关闭），
 # 但"轮询"必须走 useRequest；这里只拦 setInterval，并对其余 setTimeout 给提示级。
@@ -102,9 +114,42 @@ def check_request_entry(web_src: Path) -> list[Violation]:
     return violations
 
 
+def check_component_file_sizes(web_src: Path) -> list[Violation]:
+    """FE-004：组件 .tsx > 500 行必须拆（error），> 400 行预警；文件头 10 行可整文件豁免。"""
+    violations: list[Violation] = []
+    for path in iter_files(web_src, {".tsx"}):
+        text = read_text(path)
+        if "FE-004" in header_allows(text):
+            continue
+        count = len(text.splitlines())
+        if count > COMPONENT_HARD_LINES:
+            violations.append(
+                Violation(
+                    "FE-004",
+                    path,
+                    1,
+                    f"组件 {count} 行，超过硬线 {COMPONENT_HARD_LINES} 行，必须拆分"
+                    "（前端规范 §2.1）",
+                )
+            )
+        elif count > COMPONENT_WARN_LINES:
+            violations.append(
+                Violation(
+                    "FE-004",
+                    path,
+                    1,
+                    f"组件 {count} 行，超过预警线 {COMPONENT_WARN_LINES} 行，请规划拆分"
+                    "（前端规范 §2.1）",
+                    LEVEL_WARN,
+                )
+            )
+    return violations
+
+
 def run(web_src: Path) -> tuple[list[Violation], list[str]]:
     violations: list[Violation] = []
     violations += check_no_manual_timer(web_src)
     violations += check_no_fixed_polling(web_src)
     violations += check_request_entry(web_src)
+    violations += check_component_file_sizes(web_src)
     return violations, []

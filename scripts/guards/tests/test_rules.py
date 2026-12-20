@@ -403,74 +403,62 @@ class BasicRulesTest(unittest.TestCase):
 
 
 class FrontendRulesTest(unittest.TestCase):
-    """FE-*：轮询实现方式（前端规范 §5.1）。"""
+    """FE-*：轮询实现方式（§5.1）与组件行数（§2.1）。"""
+
+    def _web(self, files: dict[str, str]) -> Path:
+        web = Path(tempfile.mkdtemp()) / "src"
+        build_tree(web, files)
+        return web
 
     def test_set_interval_is_blocked(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(web, {"a.tsx": "useEffect(() => setInterval(refresh, 3000), []);\n"})
-            found = check_frontend.check_no_manual_timer(web)
-            self.assertEqual(rules_of(found), ["FE-001"])
+        web = self._web({"a.tsx": "useEffect(() => setInterval(refresh, 3000), []);\n"})
+        self.assertEqual(rules_of(check_frontend.check_no_manual_timer(web)), ["FE-001"])
 
     def test_set_timeout_is_warning_only(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(web, {"a.tsx": "setTimeout(close, 300);\n"})
-            found = check_frontend.check_no_manual_timer(web)
-            self.assertEqual(rules_of(found), ["FE-001"])
-            self.assertEqual(found[0].level, LEVEL_WARN)
+        web = self._web({"a.tsx": "setTimeout(close, 300);\n"})
+        found = check_frontend.check_no_manual_timer(web)
+        self.assertEqual(rules_of(found), ["FE-001"])
+        self.assertEqual(found[0].level, LEVEL_WARN)
 
     def test_fixed_polling_interval_blocked(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(web, {"a.tsx": "useRequest(fetch, { pollingInterval: 3000 });\n"})
-            found = check_frontend.check_no_fixed_polling(web)
-            self.assertEqual(rules_of(found), ["FE-002"])
+        web = self._web({"a.tsx": "useRequest(fetch, { pollingInterval: 3000 });\n"})
+        self.assertEqual(rules_of(check_frontend.check_no_fixed_polling(web)), ["FE-002"])
 
     def test_stepped_polling_passes(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(
-                web,
-                {
-                    "a.tsx": (
-                        "useRequest(fetch, { pollingInterval: step, "
-                        "pollingWhenHidden: false });\n"
-                    )
-                },
-            )
-            self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
+        web = self._web(
+            {"a.tsx": "useRequest(fetch, { pollingInterval: step, pollingWhenHidden: false });\n"}
+        )
+        self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
 
     def test_raw_fetch_blocked_outside_request_entry(self) -> None:
-        import check_frontend
-
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(web, {"features/a.ts": "const res = await fetch('/api/x');\n"})
-            found = check_frontend.check_request_entry(web)
-            self.assertEqual(rules_of(found), ["FE-003"])
+        web = self._web({"features/a.ts": "const res = await fetch('/api/x');\n"})
+        self.assertEqual(rules_of(check_frontend.check_request_entry(web)), ["FE-003"])
 
     def test_request_entry_itself_allowed(self) -> None:
-        import check_frontend
-
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(web, {"lib/request.ts": "const res = await fetch('/api/x');\n"})
-            self.assertEqual(check_frontend.check_request_entry(web), [])
+        web = self._web({"lib/request.ts": "const res = await fetch('/api/x');\n"})
+        self.assertEqual(check_frontend.check_request_entry(web), [])
 
     def test_guard_allow_comment_suppresses(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            web = Path(tmp) / "src"
-            build_tree(
-                web,
-                {
-                    "a.tsx": (
-                        "# guard: allow-FE-002 演示豁免\n"
-                        "useRequest(fetch, { pollingInterval: 3000 });\n"
-                    )
-                },
-            )
-            self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
+        web = self._web(
+            {"a.tsx": "# guard: allow-FE-002 演示豁免\nuseRequest(fetch, { pollingInterval: 3000 });\n"}
+        )
+        self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
+
+    def test_component_size_thresholds_and_exemptions(self) -> None:
+        """FE-004：.tsx > 500 行 error，> 400 行 warn；.ts 与文件头块注释豁免不扫。"""
+        err = check_frontend.check_component_file_sizes(self._web({"a/A.tsx": pad(501)}))
+        self.assertEqual(rules_of(err), ["FE-004"])
+        self.assertEqual(err[0].level, "error")
+        warn = check_frontend.check_component_file_sizes(self._web({"a/A.tsx": pad(450)}))
+        self.assertEqual(rules_of(warn), ["FE-004"])
+        self.assertEqual(warn[0].level, LEVEL_WARN)
+        passing = [
+            {"a/A.tsx": pad(400)},
+            {"a/services.ts": pad(501)},
+            {"a/A.tsx": "/* # guard: allow-FE-004 临时豁免 */\n" + pad(501)},
+        ]
+        for files in passing:
+            self.assertEqual(check_frontend.check_component_file_sizes(self._web(files)), [])
 
 
 class DocRulesTest(unittest.TestCase):

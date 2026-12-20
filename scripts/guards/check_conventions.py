@@ -73,6 +73,7 @@ RULES: dict[str, str] = {
     "FE-001": "手写 setInterval/setTimeout 轮询",
     "FE-002": "轮询间隔写死数字",
     "FE-003": "业务代码直接 fetch/XHR",
+    "FE-004": "前端组件 .tsx > 500 行（>400 warn）",
     "COMMENT-001": "函数/类 docstring 超过 3 行",
     "COMMENT-002": "字段 JSDoc 超过 1 行",
     "COMMENT-003": "注释含变更日期注记（历史只进 docs/decisions）",

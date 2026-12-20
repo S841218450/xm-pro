@@ -1,3 +1,4 @@
+/* # guard: allow-FE-004 历史存量页面，待后续批次拆分 */
 import { Button, Form, Tabs } from "@arco-design/web-react";
 import dayjs from "dayjs";
 import { Bug, CalendarRange, NotebookPen, ClipboardList, Plus } from "lucide-react";
