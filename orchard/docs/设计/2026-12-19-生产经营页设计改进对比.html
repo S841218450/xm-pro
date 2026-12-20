@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生产经营页 · 设计改进对比（2026-12-19）</title>
+<style>
+/* ================================================================
+   生产经营页 · 设计改进对比
+   基线：2026-12-16 卡片化与拟物元素设计稿（原稿保持不动）
+   原则：只改可验证的问题，母题「果实饱满」与业务口径全部保留
+   说明：纯静态、自包含、无外部依赖、无脚本
+   ================================================================ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#F6F2EA;font-family:"MiSans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{padding:40px 24px 96px;color:#1F2B25}
+svg{display:block;flex:none}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:where(button,a,[tabindex]):focus-visible{outline:2px solid #2E9E5F;outline-offset:2px;border-radius:6px}
+code{font-family:"SFMono-Regular","Cascadia Code","Consolas",monospace;font-size:.92em;background:rgba(34,48,42,.06);padding:1px 5px;border-radius:5px}
+
+/* ---------- 版本 token：同一套组件，两套取值 ---------- */
+.v{color:var(--ink);font-size:14px}
+.v{
+  --ink:#1F2B25;--ink-2:#55635B;--ink-3:#66726B;
+  --hairline:rgba(34,48,42,.10);
+  --green:#176A43;--green-deep:#0C3B26;--green-bright:#2E9E5F;--green-soft:rgba(23,106,67,.10);
+  --amber:#B97A1E;--amber-ink:#8C5B00;--amber-bg:rgba(185,122,30,.14);
+  --clay:#C0492E;--clay-ink:#A03D26;--clay-bg:rgba(192,73,46,.10);
+  --sunken:#F1EDE3;--card:#FFFFFF;
+  --r-card:16px;--r-lg:20px;
+  --fs-meta:12px;--fs-xs:11.5px;--fs-title:13px;
+  --shadow:0 1px 2px rgba(28,42,33,.06),0 12px 26px -16px rgba(28,42,33,.18);
+  --shadow-hover:0 1px 2px rgba(28,42,33,.07),0 18px 34px -18px rgba(28,42,33,.24);
+}
+/* 原版：保留 2026-12-16 稿的取值，用于对照 */
+.v--before{
+  --ink-2:#68746C;--ink-3:#9AA49D;
+  --hairline:rgba(34,48,42,.08);
+  --green-soft:rgba(23,106,67,.12);--amber-bg:rgba(185,122,30,.12);
+  --r-lg:24px;
+  --fs-meta:11.5px;--fs-xs:11px;--fs-title:12.5px;
+  --shadow:0 1px 2px rgba(28,42,33,.05),0 18px 44px -18px rgba(28,42,33,.13);
+}
+/* 变体开关 */
+.v--before .only-a{display:none!important}
+.v--after .only-b{display:none!important}
+
+/* ---------- 文档头 ---------- */
+.doc-head{max-width:1240px;margin:0 auto 34px}
+.doc-head h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.doc-head p{margin-top:10px;color:#55635B;font-size:13px;line-height:1.75;max-width:860px}
+.head-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.head-chip{padding:4px 12px;border-radius:999px;background:#fff;border:1px solid rgba(34,48,42,.07);color:#55635B;font-size:12px;font-weight:500}
+.head-chip b{color:#176A43;font-weight:600}
+.head-chip a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(23,106,67,.35)}
+
+/* ---------- 章节 ---------- */
+.screen{max-width:1240px;margin:44px auto 0}
+.screen-cap{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.screen-cap .no{font-size:11.5px;font-weight:700;color:#176A43;border:1px solid rgba(23,106,67,.3);border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.screen-cap h2{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.screen-cap .desc{font-size:12px;color:#66726B}
+.card{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(28,42,33,.06),0 12px 26px -16px rgba(28,42,33,.18);padding:20px 22px;min-width:0}
+.card + .card{margin-top:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.card-head h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.card-head .sub{font-size:12px;color:#66726B}
+
+/* ---------- 变更表 ---------- */
+.chg{width:100%;border-collapse:collapse;font-size:12.5px}
+.chg th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.1em;color:#66726B;padding:0 10px 10px;border-bottom:1px solid rgba(34,48,42,.10)}
+.chg td{padding:11px 10px;border-bottom:1px solid rgba(34,48,42,.07);vertical-align:top;color:#55635B;line-height:1.6}
+.chg tr:last-child td{border-bottom:none}
+.chg td:first-child{white-space:nowrap;color:#176A43;font-weight:700;font-variant-numeric:tabular-nums}
+.chg td:nth-child(2){color:#1F2B25;font-weight:600;width:22%}
+.chg code{font-size:11.5px}
+
+/* ---------- 对比面板 ---------- */
+.cmp-intro{font-size:12.5px;color:#55635B;line-height:1.7;margin-bottom:16px;max-width:900px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cmp-panel{position:relative;padding:22px 18px 18px;border:1px solid rgba(34,48,42,.10);border-radius:18px;background:#F6F2EA}
+.cmp-tag{position:absolute;top:-9px;left:16px;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.08em;background:#fff;border:1px solid rgba(34,48,42,.12);color:#68746C}
+.cmp-tag.a{border-color:rgba(23,106,67,.4);color:#176A43;background:#F2F9F4}
+.cmp-note{grid-column:1/-1;font-size:12px;color:#55635B;line-height:1.65;margin-top:-2px}
+.cmp-note b{color:#1F2B25;font-weight:600}
+.cmp-block{margin-top:26px}
+.cmp-title{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.cmp-title .idx{font-size:11px;font-weight:700;color:#176A43;background:rgba(23,106,67,.08);border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.cmp-title h3{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.cmp-title .why{font-size:11.5px;color:#66726B}
+
+/* ---------- 指标卡 ---------- */
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.metric{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(180deg,#fff 0%,#FFFDF8 100%);border:1px solid rgba(34,48,42,.06);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;min-width:0;transition:box-shadow .18s ease,transform .18s ease}
+.metric-ico{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;flex:none}
+.ico-green{background:rgba(23,106,67,.10);color:#176A43}
+.ico-amber{background:rgba(185,122,30,.14);color:#8C5B00}
+.ico-red{background:rgba(192,73,46,.10);color:#A03D26}
+.ico-neutral{background:#F1EDE3;color:#55635B}
+.metric-lb{font-size:12px;color:var(--ink-3);font-weight:500;letter-spacing:.02em}
+.metric-val{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin-top:2px;color:var(--ink)}
+.metric-val small{font-size:12px;font-weight:600;color:var(--ink-3);margin-left:4px}
+.metric-sub{margin-top:5px;font-size:var(--fs-meta);color:var(--ink-3);line-height:1.45}
+/* 原版：浮在角上的不规则色团 */
+.v--before .metric::after{content:"";position:absolute;right:-26px;bottom:-34px;width:104px;height:104px;border-radius:46% 54% 52% 48% / 50% 44% 56% 50%;background:radial-gradient(circle at 35% 30%,rgba(23,106,67,.10),transparent 70%)}
+.v--before .metric-val{font-size:24px;letter-spacing:-.02em}
+/* 改进：内饰线替代色团，悬停轻微抬升 */
+.v--after .metric{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9)}
+.v--after .metric-ico{box-shadow:inset 0 0 0 1px rgba(34,48,42,.06)}
+.v--after .metric:hover{box-shadow:var(--shadow-hover),inset 0 1px 0 rgba(255,255,255,.9);transform:translateY(-1px)}
+
+/* ---------- 拟物标签 ---------- */
+.tag-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.plot-tag{position:relative;display:inline-flex;align-items:center;padding:3px 10px 3px 17px;border:1px solid rgba(140,102,44,.28);border-radius:4px 9px 9px 4px;background:linear-gradient(180deg,#FBF1DC 0%,#F1E2C1 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(90,66,32,.12);color:#6B4F26;font-size:11.5px;font-weight:600;line-height:1.4;white-space:nowrap}
+.plot-tag::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:rgba(107,79,38,.38);box-shadow:inset 0 1px 1px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.6)}
+.variety-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--green-soft);color:#176A43;font-size:11.5px;font-weight:600;line-height:1.4;white-space:nowrap}
+
+/* ---------- 状态胶囊 ---------- */
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1.45;border:1px solid transparent}
+.pill.neutral{background:#F0EEE8;color:var(--ink-2)}
+.pill.success{background:var(--green-soft);color:#176A43}
+.pill.warning{background:var(--amber-bg);color:#B97A1E}
+.pill.danger{background:var(--clay-bg);color:#C0492E}
+.pill.primary{background:var(--green-soft);color:#176A43;font-weight:700}
+/* 原版：执行中与已完成同色系，仅字重不同 */
+.v--before .pill.primary{background:var(--green-soft);color:#176A43;font-weight:700}
+/* 改进：琥珀/陶土文字压深到 ink 版；执行中改成描边 + 进行点 */
+.v--after .pill.warning{color:var(--amber-ink)}
+.v--after .pill.danger{color:var(--clay-ink)}
+.v--after .pill.primary{background:rgba(23,106,67,.05);color:var(--green-deep);border-color:rgba(23,106,67,.42);font-weight:700;padding-left:9px}
+.v--after .pill.primary::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green-bright);box-shadow:0 0 0 2px rgba(46,158,95,.18);animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,100%{opacity:1}50%{opacity:.42}}
+@media (prefers-reduced-motion:reduce){.v--after .pill.primary::before{animation:none}}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:999px;background:var(--green);color:#fff;font-size:var(--fs-meta);font-weight:600;padding:6px 13px;line-height:1.45;box-shadow:0 4px 10px -5px rgba(23,106,67,.55);transition:background .16s ease;white-space:nowrap}
+.btn:hover{background:#125739}
+.btn.ghost{background:transparent;color:var(--ink-2);box-shadow:none;border:1px solid var(--hairline)}
+.btn.ghost:hover{background:rgba(34,48,42,.04);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--clay);box-shadow:none;padding:6px 8px}
+.btn.danger:hover{background:rgba(192,73,46,.07)}
+.btn.mini{padding:4px 11px;font-size:var(--fs-xs);box-shadow:none}
+.btn.icon{padding:4px 7px;background:transparent;color:var(--ink-3);border:1px solid var(--hairline);box-shadow:none}
+.btn.icon:hover{background:rgba(34,48,42,.04);color:var(--ink-2)}
+
+/* ---------- 分级条 ---------- */
+.grade-bar{display:flex;flex-direction:column;gap:9px}
+.grade-track{display:flex;gap:2px;height:12px;border-radius:999px;background:var(--sunken);overflow:hidden}
+.grade-seg{display:block;height:100%;min-width:3px}
+.g-special{background:linear-gradient(180deg,#E3B55E,#C9922F)}
+.g-first{background:linear-gradient(180deg,#2E9E5F,#176A43)}
+.g-second{background:linear-gradient(180deg,#A7C4B1,#7EA48B)}
+.g-reject{background:linear-gradient(180deg,#D8AAA1,#BF857A)}
+.g-rest{background:repeating-linear-gradient(135deg,#DED6C8,#DED6C8 4px,#E9E3D8 4px,#E9E3D8 8px)}
+.grade-legend{display:flex;flex-wrap:wrap;gap:5px 14px}
+.grade-legend span{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-meta);color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grade-legend b{color:var(--ink);font-weight:600}
+.grade-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.grade-check{display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:4px 10px;border-radius:8px;font-size:var(--fs-meta);font-weight:600;background:rgba(23,106,67,.08);color:var(--green-deep)}
+.grade-check.warn{background:rgba(185,122,30,.12);color:var(--amber-ink)}
+.grade-check svg{opacity:.85}
+
+/* ---------- 批次卡 ---------- */
+.batch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.batch-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid rgba(34,48,42,.08);border-radius:16px;background:linear-gradient(180deg,#FFFDF8 0%,#FBF7EE 100%);box-shadow:0 1px 2px rgba(28,42,33,.05),0 14px 30px -24px rgba(28,42,33,.28)}
+.batch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.batch-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px dashed rgba(34,48,42,.28);border-radius:6px;background:#FFFDF8;color:var(--ink-2);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.batch-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sunken);box-shadow:inset 0 1px 1px rgba(0,0,0,.22),0 1px 0 #fff}
+.batch-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.batch-date{display:inline-flex;align-items:center;gap:5px;color:var(--ink-3);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+.batch-weight-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.batch-weight{display:flex;align-items:baseline;gap:6px}
+.batch-weight-ico{display:grid;place-items:center;align-self:center;width:32px;height:32px;margin-right:2px;border-radius:11px;background:var(--green-soft);color:#176A43}
+.batch-weight b{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.batch-weight small{font-size:var(--fs-meta);color:var(--ink-3);font-weight:500}
+.sugar-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber-ink);font-size:11.5px;font-weight:600;white-space:nowrap}
+.batch-grade-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(246,242,234,.75)}
+.section-label{font-size:11px;color:var(--ink-3);letter-spacing:.04em;font-weight:600}
+.quality-line{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--ink-2);flex-wrap:wrap}
+.report-tag{display:inline-flex;padding:1px 7px;border:1px solid var(--hairline);border-radius:999px;font-size:11px;color:var(--ink-2)}
+.batch-remark{padding:8px 10px;border-radius:0 8px 8px 0;background:rgba(185,122,30,.08);color:var(--amber-ink);font-size:11.5px;line-height:1.5}
+/* 原版：左侧单边色条 */
+.v--before .batch-remark{border-left:2px solid #B97A1E}
+/* 改进：整圈淡描边，不用单边条 */
+.v--after .batch-remark{border:1px solid rgba(185,122,30,.28);border-radius:8px}
+.batch-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:2px}
+.batch-foot .hint{font-size:var(--fs-xs);color:var(--ink-3)}
+
+/* ---------- 看板 ---------- */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.board-col{display:flex;flex-direction:column;gap:8px;min-height:250px;padding:10px;border-radius:16px;background:linear-gradient(180deg,#F4F0E6 0%,#F1EDE3 100%)}
+.board-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 4px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.task-card{display:flex;flex-direction:column;gap:7px;padding:11px 12px;border:1px solid rgba(34,48,42,.08);border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(28,42,33,.05)}
+.task-card-head{display:flex;align-items:center;gap:6px}
+.task-ico{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--green-soft);color:#176A43}
+.task-type{font-size:11px;font-weight:600;color:var(--ink-2)}
+.task-title{font-size:var(--fs-title);font-weight:600;line-height:1.4;color:var(--ink)}
+.task-meta{display:flex;flex-direction:column;gap:3px;color:var(--ink-3);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+.task-meta span{display:inline-flex;align-items:center;gap:4px}
+.task-actions{display:flex;align-items:center;gap:6px;margin-top:2px}
+.task-actions .spacer{flex:1}
+
+/* ---------- 巡园卡 ---------- */
+.scouting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.scouting-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid rgba(34,48,42,.08);border-radius:16px;background:linear-gradient(180deg,#fff 0%,#FDFAF4 100%)}
+.scouting-card.medium{box-shadow:0 1px 2px rgba(28,42,33,.05)}
+.scouting-card.high{box-shadow:0 1px 2px rgba(28,42,33,.05)}
+/* 原版：左侧 3px 色条表示严重度 */
+.v--before .scouting-card{border-left:3px solid #CFC8B8;box-shadow:0 1px 2px rgba(28,42,33,.04)}
+.v--before .scouting-card.medium{border-left-color:#B97A1E}
+.v--before .scouting-card.high{border-left-color:#C0492E}
+/* 改进：去掉单边条，改用整卡淡底 + 状态胶囊承担严重度 */
+.v--after .scouting-card.medium{background:linear-gradient(180deg,#fff 0%,#FDF8EE 100%);border-color:rgba(185,122,30,.22)}
+.v--after .scouting-card.high{background:linear-gradient(180deg,#fff 0%,#FCF3F0 100%);border-color:rgba(192,73,46,.22)}
+.scouting-head{display:flex;align-items:center;gap:8px}
+.scouting-ico{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:10px;background:var(--clay-bg);color:var(--clay-ink)}
+.scouting-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.scouting-title b{font-size:var(--fs-title);line-height:1.4;color:var(--ink)}
+.scouting-title small{font-size:var(--fs-meta);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.scouting-note{font-size:var(--fs-meta);color:var(--ink-2);line-height:1.55}
+.photo-strip{display:flex;align-items:center;gap:6px}
+.photo-tile{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(34,48,42,.08);border-radius:8px;background:linear-gradient(135deg,#F4EFE4 0%,#E9E2D4 100%);box-shadow:inset 0 1px 2px rgba(0,0,0,.06);color:#8C8578}
+.photo-more{font-size:var(--fs-meta);color:var(--ink-3);font-weight:600}
+
+/* ---------- 台账纸单 ---------- */
+.order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.order-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px 16px 12px 26px;border:1px solid rgba(34,48,42,.08);border-radius:16px;background:linear-gradient(180deg,#FFFDF8 0%,#FBF6EC 100%);box-shadow:0 1px 2px rgba(28,42,33,.05),0 14px 30px -24px rgba(28,42,33,.28);overflow:hidden}
+.order-card::before{content:"";position:absolute;left:14px;top:10px;bottom:10px;border-left:1px dashed rgba(192,73,46,.22)}
+.order-card.canceled{background:linear-gradient(180deg,#FAF7F1 0%,#F4EFE6 100%)}
+.order-card.canceled .amount b{color:var(--ink-3);text-decoration:line-through}
+.order-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.order-no{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.customer{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:600;color:var(--ink);flex-wrap:wrap}
+.customer svg{color:var(--ink-3)}
+.channel-tag{flex:none;padding:1px 8px;border-radius:999px;background:var(--sunken);color:var(--ink-2);font-size:11px;font-weight:600}
+.order-meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink-3);font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+.order-meta span{display:inline-flex;align-items:center;gap:4px}
+.order-items{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(246,242,234,.72)}
+.order-item{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.order-item .name{font-size:var(--fs-meta);font-weight:600;color:var(--ink-2)}
+.order-item .name small{margin-left:2px;font-size:11px;font-weight:500;color:var(--ink-3)}
+.order-item .qty{font-size:var(--fs-meta);color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amount{display:flex;align-items:baseline;justify-content:space-between;padding-top:8px;border-top:1px dashed rgba(34,48,42,.12)}
+.amount small{font-size:var(--fs-meta);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.amount b{font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.order-remark{padding:7px 9px;border-radius:0 8px 8px 0;background:rgba(185,122,30,.08);color:var(--amber-ink);font-size:11.5px;line-height:1.5}
+.v--before .order-remark{border-left:2px solid #B97A1E}
+.v--after .order-remark{border:1px solid rgba(185,122,30,.28);border-radius:8px}
+.order-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:2px}
+.order-foot .hint{font-size:11px;color:var(--ink-3);white-space:nowrap}
+/* 作废印章：原版绝对定位 + 内容硬留白 */
+.void-stamp{padding:3px 10px;border:2px solid rgba(192,73,46,.72);border-radius:6px;background:rgba(192,73,46,.05);color:rgba(192,73,46,.8);font-size:13px;font-weight:800;letter-spacing:3px;outline:1px solid rgba(192,73,46,.3);outline-offset:2px}
+.v--before .void-stamp{position:absolute;top:46px;right:16px;z-index:1;transform:rotate(-12deg);pointer-events:none}
+.v--before .order-card.canceled .customer{padding-right:86px}
+/* 改进：印章进头部槽位，靠内容撑开，不再需要留白魔法 */
+.v--after .void-stamp{position:static;transform:rotate(-6deg);align-self:center;color:rgba(160,61,38,.86);border-color:rgba(160,61,38,.62);background:rgba(160,61,38,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);padding:2px 9px;font-size:12px;letter-spacing:2px}
+
+.foot-note{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(34,48,42,.12);font-size:var(--fs-meta);color:var(--ink-3);line-height:1.6}
+
+/* ---------- 排版样本 ---------- */
+.typo-sample{display:flex;flex-direction:column;gap:7px;padding:14px 16px;border:1px solid rgba(34,48,42,.08);border-radius:16px;background:#fff}
+.typo-sample .t1{font-size:var(--fs-title);font-weight:600;color:var(--ink)}
+.typo-sample .t2{font-size:12px;color:var(--ink-2)}
+.typo-sample .t3{font-size:var(--fs-meta);color:var(--ink-3)}
+.typo-sample .t4{font-size:var(--fs-xs);color:var(--ink-3)}
+.ratio{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent}
+.ratio.bad{color:#A03D26;border-color:rgba(160,61,38,.3);background:rgba(192,73,46,.06)}
+.ratio.good{color:#176A43;border-color:rgba(23,106,67,.3);background:rgba(23,106,67,.06)}
+
+/* ---------- 保留/不做 ---------- */
+.keep{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.keep h4{font-size:13px;font-weight:600;margin-bottom:10px}
+.keep ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.keep li{display:flex;gap:8px;font-size:12.5px;line-height:1.65;color:#55635B}
+.keep li::before{content:"";flex:none;width:6px;height:6px;margin-top:7px;border-radius:50%;background:#176A43}
+.keep li b{color:#1F2B25;font-weight:600}
+
+/* ---------- 整页样例容器 ---------- */
+.page{max-width:1240px;margin:0 auto}
+.page .metric-grid{margin-bottom:16px}
+
+footer{max-width:1240px;margin:44px auto 0;padding-top:16px;border-top:1px dashed rgba(34,48,42,.12);font-size:12px;color:#66726B;line-height:1.75}
+
+@media (max-width:1180px){
+  .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .batch-grid,.order-grid{grid-template-columns:1fr}
+  .scouting-grid{grid-template-columns:1fr 1fr}
+  .keep{grid-template-columns:1fr}
+}
+/* 对比面板是本文核心，到 900px 才允许堆叠 */
+@media (max-width:900px){
+  .cmp{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body class="v v--after">
+
+<header class="doc-head">
+  <h1>生产经营页 · 设计改进对比</h1>
+  <p>
+    基线是 <a href="2026-12-16-生产经营页卡片化与拟物元素设计.html">2026-12-16 原稿</a>，该文件保持不动。
+    本稿不是重做视觉世界，只处理原稿里能用标准验证的问题：文字对比度、状态色语义、拟物件的定位方式、动作层级与文案。
+    母题「果实饱满」、业务口径（补录不覆盖、分级合计校验、作废加重开）、token 体系全部沿用。
+  </p>
+  <div class="head-chips">
+    <span class="head-chip"><b>9</b> 项改动</span>
+    <span class="head-chip">小字对比度 <b>2.6:1 → 5.0:1</b></span>
+    <span class="head-chip">组件级左右并列对比</span>
+    <span class="head-chip">无新依赖 · 无图片 · 无脚本</span>
+  </div>
+</header>
+
+<!-- ============ 01 变更清单 ============ -->
+<section class="screen">
+  <div class="screen-cap">
+    <span class="no">01</span>
+    <h2>变更清单</h2>
+    <span class="desc">问题 → 改法 → 依据</span>
+  </div>
+  <div class="card">
+    <table class="chg">
+      <thead>
+        <tr><th>#</th><th>问题（原稿）</th><th>改法（本稿）</th><th>依据</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>01</td>
+          <td>三级文字 <code>--ink-3 #9AA49D</code></td>
+          <td>重设层级：<code>--ink-2 #55635B</code>、<code>--ink-3 #66726B</code>；并约定三级文字只落在白/近白纸面上，不落在米色台面</td>
+          <td>正文对比度需 ≥ 4.5:1；原值约 2.6:1</td>
+        </tr>
+        <tr>
+          <td>02</td>
+          <td>「执行中」与「已完成」同为柔绿实心，仅字重差</td>
+          <td>执行中改为描边 + 进行点（动效尊重 reduced-motion），已完成保持实心；形状也能区分</td>
+          <td>状态不能只靠色相与字重区分</td>
+        </tr>
+        <tr>
+          <td>03</td>
+          <td>琥珀 / 陶土状态文字直接用 300 级色值，落在淡底上仅约 3.1:1 / 4.3:1</td>
+          <td>文字改用深一档 <code>--amber-ink</code> / <code>--clay-ink</code>，底色不变</td>
+          <td>同 01，小字需达 AA</td>
+        </tr>
+        <tr>
+          <td>04</td>
+          <td>指标卡右下角不规则径向色团</td>
+          <td>删除，改为 1px 内饰线与极淡纸面过渡；高度差用 <code>transform</code> 抬升表达</td>
+          <td>几何遮罩模拟有机轮廓属装饰；屏幕观感发灰</td>
+        </tr>
+        <tr>
+          <td>05</td>
+          <td>巡园卡用左侧 3px 色条表示严重度</td>
+          <td>去掉单边色条，改为整卡淡底 + 状态胶囊承担语义</td>
+          <td>单边色条是纯装饰通道，换主题即失效</td>
+        </tr>
+        <tr>
+          <td>06</td>
+          <td>作废印章 <code>top:46px</code> 绝对定位 + 客户行硬编码 <code>padding-right:86px</code></td>
+          <td>印章进入头部右侧槽位，由内容撑开；同时删除与印章重复的「已作废」胶囊</td>
+          <td>绝对定位依赖固定行高，内容一变就压字</td>
+        </tr>
+        <tr>
+          <td>07</td>
+          <td>分级条只有视觉分段，无文本摘要</td>
+          <td>补 <code>role="img"</code> + <code>aria-label</code> 摘要；批次卡增加「合计与总重一致 ✓」校验行</td>
+          <td>读屏可读；把业务校验前移到卡片上</td>
+        </tr>
+        <tr>
+          <td>08</td>
+          <td>已派工任务并排 3 个按钮（改派 / 开始 / 取消）</td>
+          <td>主操作保留、次要降为幽灵键、其余收进「⋯」；窄屏不再换行挤压</td>
+          <td>单个决策点选项收敛到 3 个以内</td>
+        </tr>
+        <tr>
+          <td>09</td>
+          <td>文案：<code>recorded 状态</code> 泄漏枚举；每张纸单重复「只记录，不联动支付/发货/库存」</td>
+          <td>改为中文口径；该说明只保留在卡片底部一句</td>
+          <td>界面不暴露字段名；重复说明是噪音</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 02 组件级对比 ============ -->
+<section class="screen">
+  <div class="screen-cap">
+    <span class="no">02</span>
+    <h2>组件级对比</h2>
+    <span class="desc">同一画布、同一份 mock 数据，左原版右改进</span>
+  </div>
+  <div class="card">
+    <p class="cmp-intro">
+      每一项都用相同的 DOM 结构与相同的数据渲染，只切换 token 与变体规则，所以差异是「设计决策」而不是「换了份稿子」。
+    </p>
+
+    <!-- 01 文字层级 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">01</span><h3>文字层级与对比度</h3><span class="why">同一段信息，两种取值</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版 2026-12-16</span>
+          <div class="typo-sample">
+            <div class="t1">批次总重 2,140 kg</div>
+            <div class="t2">东区 1 号 · 红富士</div>
+            <div class="t3">2026-12-03 · 赵敏 · 1.5 h</div>
+            <div class="t4">2 张照片 · 检测报告</div>
+          </div>
+          <span class="ratio bad">三级文字约 2.6:1 · 不达 AA</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <div class="typo-sample">
+            <div class="t1">批次总重 2,140 kg</div>
+            <div class="t2">东区 1 号 · 红富士</div>
+            <div class="t3">2026-12-03 · 赵敏 · 1.5 h</div>
+            <div class="t4">2 张照片 · 检测报告</div>
+          </div>
+          <span class="ratio good">二级 6.3:1 · 三级 5.0:1 · 达 AA</span>
+        </div>
+        <p class="cmp-note">
+          <b>连带改动：</b>小字下限从 11px 提到 11.5px，元信息（时间、地点、数量）从 11.5px 提到 12px。
+          视觉上压深后仍然靠字号与字重退到后层，不会抢主体。
+        </p>
+      </div>
+    </div>
+
+    <!-- 02 状态胶囊 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">02</span><h3>状态胶囊</h3><span class="why">执行中 vs 已完成</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <div class="tag-row">
+            <span class="pill neutral">待开始</span>
+            <span class="pill warning">已派工</span>
+            <span class="pill primary">执行中</span>
+            <span class="pill success">已完成</span>
+            <span class="pill danger">已取消</span>
+          </div>
+          <span class="ratio bad">执行中 / 已完成同底同色，仅字重差</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <div class="tag-row">
+            <span class="pill neutral">待开始</span>
+            <span class="pill warning">已派工</span>
+            <span class="pill primary">执行中</span>
+            <span class="pill success">已完成</span>
+            <span class="pill danger">已取消</span>
+          </div>
+          <span class="ratio good">实心 vs 描边 + 点：形状与色相双通道</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>看板是高频操作区，状态误读直接导致误操作。改进后「进行中」有呼吸点提示当前活跃，「已完成」是静止实心，扫一眼分得出来；琥珀与陶土文字同步压深，在小号下也达标。
+        </p>
+      </div>
+    </div>
+
+    <!-- 03 指标卡 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">03</span><h3>指标卡 MetricCard</h3><span class="why">去装饰色团，立层级</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <article class="metric">
+            <span class="metric-ico ico-green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </span>
+            <div>
+              <div class="metric-lb">生产计划</div>
+              <div class="metric-val num">4<small>个</small></div>
+              <div class="metric-sub">执行中 2 · 待开始 1</div>
+            </div>
+          </article>
+          <span class="ratio bad">右下角色团与数字互相干扰</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <article class="metric">
+            <span class="metric-ico ico-green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </span>
+            <div>
+              <div class="metric-lb">生产计划</div>
+              <div class="metric-val num">4<small>个</small></div>
+              <div class="metric-sub">执行中 2 · 待开始 1</div>
+            </div>
+          </article>
+          <span class="ratio good">数值 26px 主导 · 图标压印内线</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>原稿的异形色团用几何遮罩模拟有机轮廓，印刷上是脏点、屏幕上发灰，且正对数字区。去掉后数值成为唯一焦点；图标方块加一圈内描边获得「压印」质感，与暖白纸面同源。
+        </p>
+      </div>
+    </div>
+
+    <!-- 04 分级条 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">04</span><h3>分级占比条 GradeBar</h3><span class="why">补文本摘要与校验行</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <div class="batch-grade-box">
+            <span class="section-label">分级称重 · 特级 680 / 一级 980</span>
+            <div class="grade-bar">
+              <div class="grade-track">
+                <span class="grade-seg g-special" style="width:31.8%"></span>
+                <span class="grade-seg g-first" style="width:45.8%"></span>
+                <span class="grade-seg g-second" style="width:18.7%"></span>
+                <span class="grade-seg g-reject" style="width:3.7%"></span>
+              </div>
+              <div class="grade-legend">
+                <span><i class="g-special"></i>特级 <b>680</b> kg</span>
+                <span><i class="g-first"></i>一级 <b>980</b> kg</span>
+                <span><i class="g-second"></i>二级 <b>400</b> kg</span>
+                <span><i class="g-reject"></i>次果 <b>80</b> kg</span>
+              </div>
+            </div>
+          </div>
+          <span class="ratio bad">读屏只能读到一个空条；合计是否等于总重要心算</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <div class="batch-grade-box">
+            <span class="section-label">分级称重 · 特级 680 / 一级 980</span>
+            <div class="grade-bar" role="img" aria-label="分级占比：特级 680 千克占 31.8%，一级 980 千克占 45.8%，二级 400 千克占 18.7%，次果 80 千克占 3.7%">
+              <div class="grade-track">
+                <span class="grade-seg g-special" style="width:31.8%"></span>
+                <span class="grade-seg g-first" style="width:45.8%"></span>
+                <span class="grade-seg g-second" style="width:18.7%"></span>
+                <span class="grade-seg g-reject" style="width:3.7%"></span>
+              </div>
+              <div class="grade-legend">
+                <span><i class="g-special"></i>特级 <b>680</b> kg</span>
+                <span><i class="g-first"></i>一级 <b>980</b> kg</span>
+                <span><i class="g-second"></i>二级 <b>400</b> kg</span>
+                <span><i class="g-reject"></i>次果 <b>80</b> kg</span>
+              </div>
+            </div>
+            <span class="grade-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+              合计 2,140 kg · 与批次总重一致
+            </span>
+          </div>
+          <span class="ratio good">条形有可读摘要；校验结论直接给出</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>原稿把「分级合计须等于批次总重」写在文档约束里，改进版把它搬到卡片上变成一行可见结论——差额存在时切琥珀态提示「差额 70 kg 已在备注说明」，不一致时切红，不用等到保存才报错。
+        </p>
+      </div>
+    </div>
+
+    <!-- 05 看板动作 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">05</span><h3>看板任务卡动作</h3><span class="why">一主一次一收</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><span class="task-type">采摘</span></div>
+            <b class="task-title">北区 2 号 · 红富士分级采收</b>
+            <div class="tag-row"><span class="plot-tag">北区 2 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>李芳班组</span><span>12-16 14:00</span></div>
+            <div class="task-actions">
+              <span class="btn ghost mini">改派</span>
+              <span class="btn mini">开始</span>
+              <span class="btn danger mini">取消</span>
+            </div>
+          </article>
+          <span class="ratio bad">三键并排，窄列必换行</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><span class="task-type">采摘</span></div>
+            <b class="task-title">北区 2 号 · 红富士分级采收</b>
+            <div class="tag-row"><span class="plot-tag">北区 2 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>李芳班组</span><span>12-16 14:00</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">开始</button>
+              <button type="button" class="btn ghost mini">改派</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+          <span class="ratio good">主操作左对齐，危险动作收进菜单</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>卡片动作改为「一主一次一收」，主操作永远在最左固定位置，视线不用每次重新找。危险动作移入「⋯」，也顺带获得一次二次确认的天然落点。按钮改用真实 <code>button</code> 元素，键盘焦点环可见。
+        </p>
+      </div>
+    </div>
+
+    <!-- 06 作废纸单 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">06</span><h3>台账作废纸单</h3><span class="why">印章入位，去重复状态</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <article class="order-card canceled">
+            <span class="void-stamp only-b">已作废</span>
+            <div class="order-head">
+              <span class="order-no">XS-20261129-01</span>
+              <span class="pill danger">已作废</span>
+            </div>
+            <div class="customer">南宁海吉星 · 陈记果行<span class="channel-tag">批发</span></div>
+            <div class="order-meta"><span>2026-11-29</span><span>转账</span></div>
+            <div class="order-items"><div class="order-item"><span class="name">红富士 <small>一二级</small></span><span class="qty">900 kg × ¥4.60</span></div></div>
+            <div class="amount"><small>合计 900 kg</small><b>¥ 4,140.00</b></div>
+            <div class="order-remark">单价录错，已作废待重开</div>
+            <div class="order-foot"><span class="btn ghost mini">重开</span><span class="hint">只记录，不联动支付/发货/库存</span></div>
+          </article>
+          <span class="ratio bad">印章 + 胶囊双重标注「已作废」，客户行靠 86px 硬留白避让</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <article class="order-card canceled">
+            <div class="order-head">
+              <span class="order-no">XS-20261129-01</span>
+              <span class="void-stamp">已作废</span>
+            </div>
+            <div class="customer">南宁海吉星 · 陈记果行<span class="channel-tag">批发</span></div>
+            <div class="order-meta"><span>2026-11-29</span><span>转账</span><span>作废于 12-02 14:10</span></div>
+            <div class="order-items"><div class="order-item"><span class="name">红富士 <small>一二级</small></span><span class="qty">900 kg × ¥4.60</span></div></div>
+            <div class="amount"><small>合计 900 kg</small><b>¥ 4,140.00</b></div>
+            <div class="order-remark">单价录错，已作废待重开</div>
+            <div class="order-foot">
+              <button type="button" class="btn ghost mini">重开</button>
+            </div>
+          </article>
+          <span class="ratio good">印章是唯一作废标记，位置由头部撑开；补一条作废时间</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>同一状态不该出现两次。印章承担「凭证作废」的拟物语义，胶囊让位；客户名不再需要右侧留白，内容变长也不会压到印章。重复的三次「只记录，不联动支付/发货/库存」合并为卡片底部一句。
+        </p>
+      </div>
+    </div>
+
+    <!-- 07 巡园卡 -->
+    <div class="cmp-block">
+      <div class="cmp-title"><span class="idx">07</span><h3>巡园卡严重度</h3><span class="why">去掉左侧色条</span></div>
+      <div class="cmp">
+        <div class="cmp-panel v v--before">
+          <span class="cmp-tag b">原版</span>
+          <div class="scouting-grid" style="grid-template-columns:1fr">
+            <article class="scouting-card high">
+              <div class="scouting-head">
+                <span class="scouting-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2l1.9 3.8M14.1 5.8 16 2M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9"/></svg></span>
+                <div class="scouting-title"><b>红蜘蛛虫情</b><small>12-12 11:05</small></div>
+                <span class="pill danger">严重</span>
+              </div>
+              <div class="scouting-note">已标记 2 个地块网格，待安排防治</div>
+            </article>
+          </div>
+          <span class="ratio bad">左侧色条是第二套严重度编码</span>
+        </div>
+        <div class="cmp-panel v v--after">
+          <span class="cmp-tag a">改进</span>
+          <div class="scouting-grid" style="grid-template-columns:1fr">
+            <article class="scouting-card high">
+              <div class="scouting-head">
+                <span class="scouting-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2l1.9 3.8M14.1 5.8 16 2M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9"/></svg></span>
+                <div class="scouting-title"><b>红蜘蛛虫情</b><small>12-12 11:05</small></div>
+                <span class="pill danger">严重</span>
+              </div>
+              <div class="scouting-note">已标记 2 个地块网格，待安排防治</div>
+            </article>
+          </div>
+          <span class="ratio good">整卡淡底 + 胶囊，只保留一条语义通道</span>
+        </div>
+        <p class="cmp-note">
+          <b>理由：</b>原稿同一件事说了两遍（色条 + 胶囊），而色条是纯装饰通道，换主题或打印就失效。改进后严重度只由胶囊与卡片淡底表达，形态也能被读屏识别。
+        </p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 03 改进版整页样例 ============ -->
+<section class="screen">
+  <div class="screen-cap">
+    <span class="no">03</span>
+    <h2>改进版整页样例</h2>
+    <span class="desc">指标卡 / 看板 / 批次卡 / 台账，全部沿用改进 token</span>
+  </div>
+
+  <div class="page">
+    <div class="metric-grid">
+      <article class="metric">
+        <span class="metric-ico ico-green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+        <div><div class="metric-lb">生产计划</div><div class="metric-val num">4<small>个</small></div><div class="metric-sub">执行中 2 · 待开始 1</div></div>
+      </article>
+      <article class="metric">
+        <span class="metric-ico ico-amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+        <div><div class="metric-lb">待推进任务</div><div class="metric-val num">5<small>条</small></div><div class="metric-sub">待开始 2 · 已派工 2 · 执行中 1</div></div>
+      </article>
+      <article class="metric">
+        <span class="metric-ico ico-neutral"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h6M8 16h4"/></svg></span>
+        <div><div class="metric-lb">执行记录</div><div class="metric-val num">3<small>条</small></div><div class="metric-sub">其中补录 1 条</div></div>
+      </article>
+      <article class="metric">
+        <span class="metric-ico ico-red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.9 3.8M14.1 5.8 16 2M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9"/></svg></span>
+        <div><div class="metric-lb">巡园关注</div><div class="metric-val num">2<small>条</small></div><div class="metric-sub">共 3 条巡园记录</div></div>
+      </article>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>农事任务 · 五列看板</h3><button type="button" class="btn">＋ 新建任务</button></div>
+      <div class="board">
+        <div class="board-col">
+          <div class="board-head"><span>待开始</span><span class="pill neutral">2</span></div>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></span><span class="task-type">修剪</span></div>
+            <b class="task-title">西区 1 号 · 晚熟品种疏果</b>
+            <div class="tag-row"><span class="plot-tag">西区 1 号</span><span class="variety-tag">嘎啦</span></div>
+            <div class="task-meta"><span>未指派</span><span>12-17 08:30</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">派工</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><span class="task-type">灌溉</span></div>
+            <b class="task-title">东区 3 号 · 霜冻前灌水</b>
+            <div class="tag-row"><span class="plot-tag">东区 3 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>未指派</span><span>12-19 07:00</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">派工</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="board-col">
+          <div class="board-head"><span>已派工</span><span class="pill warning">2</span></div>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><span class="task-type">采摘</span></div>
+            <b class="task-title">北区 2 号 · 红富士分级采收</b>
+            <div class="tag-row"><span class="plot-tag">北区 2 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>李芳班组</span><span>12-16 14:00</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">开始</button>
+              <button type="button" class="btn ghost mini">改派</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M8 8h8"/></svg></span><span class="task-type">打药</span></div>
+            <b class="task-title">西区 4 号 · 定植前土壤消毒</b>
+            <div class="tag-row"><span class="plot-tag">西区 4 号</span><span class="variety-tag">秦脆</span></div>
+            <div class="task-meta"><span>陈磊班组</span><span>12-18 09:00</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">开始</button>
+              <button type="button" class="btn ghost mini">改派</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="board-col">
+          <div class="board-head"><span>执行中</span><span class="pill primary">进行中 1</span></div>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-8M8 8V4a2 2 0 0 1 4 0v4M16 8V4a2 2 0 0 0-4 0"/><path d="M4 8h16v4a6 6 0 0 1-12 0z"/></svg></span><span class="task-type">套袋</span></div>
+            <b class="task-title">东区 3 号 · 套袋补作业</b>
+            <div class="tag-row"><span class="plot-tag">东区 3 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>王强班组</span><span>12-16 09:00</span></div>
+            <div class="task-actions">
+              <button type="button" class="btn mini">完成</button>
+              <button type="button" class="btn ghost mini">改派</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn icon mini" aria-label="更多操作：取消任务">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="board-col">
+          <div class="board-head"><span>已完成</span><span class="pill success">2</span></div>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span class="task-type">巡检</span></div>
+            <b class="task-title">园区喷灌设备例行巡检</b>
+            <div class="tag-row"><span class="plot-tag">东区 1 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>赵敏</span><span>12-16 10:30</span></div>
+          </article>
+          <article class="task-card">
+            <div class="task-card-head"><span class="task-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><span class="task-type">灌溉</span></div>
+            <b class="task-title">东区 1 号 · 封冻水</b>
+            <div class="tag-row"><span class="plot-tag">东区 1 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>李芳班组</span><span>12-15 13:00</span></div>
+          </article>
+        </div>
+
+        <div class="board-col">
+          <div class="board-head"><span>已取消</span><span class="pill danger">1</span></div>
+          <article class="task-card" style="opacity:.78">
+            <div class="task-card-head"><span class="task-ico" style="background:rgba(192,73,46,.10);color:#A03D26"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l4 4-8 8-4 4v-6l8-10z"/></svg></span><span class="task-type">施肥</span></div>
+            <b class="task-title">北区 2 号 · 雨后补施叶面肥</b>
+            <div class="tag-row"><span class="plot-tag">北区 2 号</span><span class="variety-tag">红富士</span></div>
+            <div class="task-meta"><span>王强班组</span><span>12-14 10:00</span></div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>采收批次</h3><button type="button" class="btn">＋ 新建批次</button></div>
+      <div class="batch-grid">
+        <article class="batch-card">
+          <div class="batch-head"><span class="batch-tag">HB-1203-01</span><span class="pill success">已记录</span></div>
+          <div class="batch-top">
+            <div class="tag-row"><span class="plot-tag">北区 2 号</span><span class="variety-tag">红富士</span></div>
+            <span class="batch-date"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>2026-12-03</span>
+          </div>
+          <div class="batch-weight-row">
+            <div class="batch-weight">
+              <span class="batch-weight-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>
+              <b class="num">2,140</b><small>kg</small>
+            </div>
+            <span class="sugar-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-11V2M8.5 2h7M7 16h10"/></svg>糖度 15.2°Bx</span>
+          </div>
+          <div class="batch-grade-box">
+            <span class="section-label">分级称重 · 特级 680 / 一级 980</span>
+            <div class="grade-bar" role="img" aria-label="分级占比：特级 680 千克占 31.8%，一级 980 千克占 45.8%，二级 400 千克占 18.7%，次果 80 千克占 3.7%">
+              <div class="grade-track">
+                <span class="grade-seg g-special" style="width:31.8%"></span>
+                <span class="grade-seg g-first" style="width:45.8%"></span>
+                <span class="grade-seg g-second" style="width:18.7%"></span>
+                <span class="grade-seg g-reject" style="width:3.7%"></span>
+              </div>
+              <div class="grade-legend">
+                <span><i class="g-special"></i>特级 <b>680</b> kg</span>
+                <span><i class="g-first"></i>一级 <b>980</b> kg</span>
+                <span><i class="g-second"></i>二级 <b>400</b> kg</span>
+                <span><i class="g-reject"></i>次果 <b>80</b> kg</span>
+              </div>
+            </div>
+            <span class="grade-check">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+              合计 2,140 kg · 与批次总重一致
+            </span>
+          </div>
+          <div class="quality-line"><span>外观：着色均匀</span><span class="report-tag">检测报告</span></div>
+          <div class="batch-foot">
+            <span class="hint">质检已登记</span>
+            <button type="button" class="btn ghost mini">修改质检</button>
+          </div>
+        </article>
+
+        <article class="batch-card">
+          <div class="batch-head"><span class="batch-tag">HB-1130-01</span><span class="pill success">已记录</span></div>
+          <div class="batch-top">
+            <div class="tag-row"><span class="plot-tag">西区 1 号</span><span class="variety-tag">嘎啦</span></div>
+            <span class="batch-date"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>2026-11-30</span>
+          </div>
+          <div class="batch-weight-row">
+            <div class="batch-weight">
+              <span class="batch-weight-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>
+              <b class="num">1,320</b><small>kg</small>
+            </div>
+            <span class="hint" style="font-size:11.5px;color:var(--ink-3)">质检未登记（选填）</span>
+          </div>
+          <div class="batch-grade-box">
+            <span class="section-label">分级称重 · 特级 310 / 一级 610</span>
+            <div class="grade-bar" role="img" aria-label="分级占比：特级 310 千克占 23.5%，一级 610 千克占 46.2%，二级 320 千克占 24.2%，差额 70 千克占 6.1%">
+              <div class="grade-track">
+                <span class="grade-seg g-special" style="width:23.5%"></span>
+                <span class="grade-seg g-first" style="width:46.2%"></span>
+                <span class="grade-seg g-second" style="width:24.2%"></span>
+                <span class="grade-seg g-rest" style="width:6.1%"></span>
+              </div>
+              <div class="grade-legend">
+                <span><i class="g-special"></i>特级 <b>310</b> kg</span>
+                <span><i class="g-first"></i>一级 <b>610</b> kg</span>
+                <span><i class="g-second"></i>二级 <b>320</b> kg</span>
+                <span><i class="g-rest"></i>差额/未分级 <b>70</b> kg</span>
+              </div>
+            </div>
+            <span class="grade-check warn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              差额 70 kg · 已计入备注，待补称重
+            </span>
+          </div>
+          <div class="batch-remark">次果 70kg 未单独称重，损耗计入备注</div>
+          <div class="batch-foot">
+            <span class="hint">质检未登记（选填）</span>
+            <button type="button" class="btn mini">登记质检</button>
+          </div>
+        </article>
+      </div>
+      <div class="foot-note">分级合计须等于批次总重；差额须在备注说明（损耗 / 未称重）。不联动库存。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>销售记录</h3><button type="button" class="btn">＋ 新建记录</button></div>
+      <div class="order-grid">
+        <article class="order-card">
+          <div class="order-head">
+            <span class="order-no">XS-20261202-01</span>
+            <span class="pill success">已收款</span>
+          </div>
+          <div class="customer">南宁海吉星 · 陈记果行<span class="channel-tag">批发</span></div>
+          <div class="order-meta"><span>2026-12-02</span><span>转账</span></div>
+          <div class="order-items"><div class="order-item"><span class="name">红富士 <small>一二级</small></span><span class="qty">1,200 kg × ¥4.80</span></div></div>
+          <div class="amount"><small>合计 1,200 kg</small><b>¥ 5,760.00</b></div>
+        </article>
+
+        <article class="order-card">
+          <div class="order-head">
+            <span class="order-no">XS-20261201-01</span>
+            <span class="pill warning">已记录</span>
+          </div>
+          <div class="customer">市内团购 · 悦生鲜超市<span class="channel-tag">团购</span></div>
+          <div class="order-meta"><span>2026-12-01</span><span>现金</span></div>
+          <div class="order-items"><div class="order-item"><span class="name">红富士 <small>一级</small></span><span class="qty">300 kg × ¥5.20</span></div></div>
+          <div class="amount"><small>合计 300 kg</small><b>¥ 1,560.00</b></div>
+          <div class="order-foot">
+            <button type="button" class="btn mini">标记收款</button>
+          </div>
+        </article>
+
+        <article class="order-card canceled">
+          <div class="order-head">
+            <span class="order-no">XS-20261129-01</span>
+            <span class="void-stamp">已作废</span>
+          </div>
+          <div class="customer">南宁海吉星 · 陈记果行<span class="channel-tag">批发</span></div>
+          <div class="order-meta"><span>2026-11-29</span><span>转账</span><span>作废于 12-02 14:10</span></div>
+          <div class="order-items"><div class="order-item"><span class="name">红富士 <small>一二级</small></span><span class="qty">900 kg × ¥4.60</span></div></div>
+          <div class="amount"><small>合计 900 kg</small><b>¥ 4,140.00</b></div>
+          <div class="order-remark">单价录错，已作废待重开</div>
+          <div class="order-foot">
+            <button type="button" class="btn ghost mini">重开</button>
+          </div>
+        </article>
+      </div>
+      <div class="foot-note">台账只记录，不联动支付、发货与库存；收款方式仅为文本字段。更正走「作废 + 重开」，不物理删除。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 保留与边界 ============ -->
+<section class="screen">
+  <div class="screen-cap">
+    <span class="no">04</span>
+    <h2>保留与边界</h2>
+    <span class="desc">哪些没动，为什么</span>
+  </div>
+  <div class="card keep">
+    <div>
+      <h4>严格保留</h4>
+      <ul>
+        <li><b>拟物只做语义件</b>：木牌=地块、叶标=品种、纸签=批次、印章=作废/补录，不新增贴图。</li>
+        <li><b>业务口径</b>：补录不覆盖原值、分级合计校验、作废加重开、不联动库存，一条没改。</li>
+        <li><b>token 体系</b>：只调取值与语义分工，不新增色板；颜色仍走 CSS 变量。</li>
+        <li><b>不覆盖 Arco</b>：不改 <code>.arco-*</code> 内部类名，不引图片与新依赖。</li>
+        <li><b>表格边界</b>：纯 CRUD 结构化维护页仍用表格，卡片化仅覆盖生产经营三页。</li>
+      </ul>
+    </div>
+    <div>
+      <h4>顺带说明</h4>
+      <ul>
+        <li><b>圆角收一档</b>：外层容器 24px → 20px，符合框架元素「稍微圆一点即可」的偏好，卡片本身仍 16px。</li>
+        <li><b>动效只有一处</b>：进行状态点的呼吸，<code>prefers-reduced-motion</code> 下自动关闭。</li>
+        <li><b>焦点可见</b>：交互元素用真实 <code>button</code>，键盘焦点环为绿色 2px、偏移 2px。</li>
+        <li><b>未做</b>：Tab 改下划线、看板拖拽、筛选栏改版——这些是交互层决策，不在本次视觉修正范围。</li>
+        <li><b>实现映射</b>：仍落在 <code>components/ui/MetricCard.tsx</code>、<code>features/business/components/BusinessCard.tsx</code>、<code>OrchardTag.tsx</code>、<code>GradeBar.tsx</code>。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  改进稿归档在 <code>orchard/docs/设计/2026-12-19-生产经营页设计改进对比.html</code> ·
+  基线 <code>2026-12-16-生产经营页卡片化与拟物元素设计.html</code> 未改动 ·
+  数据沿用原稿 mock，便于逐项对照。
+</footer>
+
+</body>
+</html>

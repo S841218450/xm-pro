@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生产经营 · 一页果园账</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&family=Red+Hat+Text:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="果园经营后台：农事排产、采收分级与销售台账，一份按地块记录的页面设计稿。">
+<style>
+/* Hallmark · shape: Index-First, the plot register · genre: modern-minimal · theme: Furrow (deal 3/3, seed prompt-26c3, swapped for material: farm records) · job: read and review the design · draw: manual, no log
+ * hero: poster, anchored, the ledger cover fills the first screen with the totals pinned to its foot · nav: wordmark, four anchors and one link, not sticky · footer: a mast over the archive line · imagery: none, the product's own records built at full fidelity · signature: the plot register with one tangerine field band
+ * axes: light/grotesk-sans/warm · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V5 · weakest: P, a records page reads as a dashboard by default; the page opens on the land register with one tangerine field band, never on four stat cards */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 6rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px; --mast-h: 45px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(96% 0.011 85); --color-paper-2: oklch(99.5% 0.005 85); --color-paper-3: oklch(92% 0.016 85);
+  --color-ink: oklch(18% 0.006 60); --color-ink-2: oklch(28% 0.008 60); --color-muted: oklch(44% 0.012 60); --color-rule: oklch(88% 0.013 85);
+  --color-accent: oklch(70% 0.19 40); --color-accent-ink: oklch(18% 0.006 60); --color-accent-soft: oklch(91% 0.05 50); --color-focus: oklch(60% 0.19 40);
+  --color-green: oklch(48% 0.11 150); --color-green-soft: oklch(92% 0.04 150);
+  --color-contour: oklch(62% 0.07 58); --color-water: oklch(60% 0.05 232); --color-hedge: oklch(50% 0.1 150);
+  --color-grid: oklch(90% 0.014 85); --color-grid-strong: oklch(85% 0.018 85); --color-sheet: oklch(99.3% 0.004 85);
+  --font-display: "Red Hat Display", "Red Hat Text", ui-sans-serif, sans-serif; --font-body: "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Red Hat Mono", ui-monospace, monospace;
+  --radius-card: 10px; --radius-entry: 14px; --radius-pill: 6px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(18% 0.006 60 / 0.08), 0 14px 28px -16px oklch(18% 0.006 60 / 0.28);
+  --shadow-lift: 0 1px 1px oklch(18% 0.006 60 / 0.1), 0 2px 4px -1px oklch(18% 0.006 60 / 0.1), 0 24px 44px -20px oklch(18% 0.006 60 / 0.42);
+  --tracking-display: -0.035em; --display-weight: 600;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.62; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+.lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+img, video { max-width: 100%; height: auto; display: block; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+.num, .figure, td.num { font-variant-numeric: tabular-nums; }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+
+/* ---------- chrome ---------- */
+.mast { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.mast__in { display: flex; align-items: center; gap: var(--space-lg); padding-block: var(--space-sm); }
+.mast__mark { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); letter-spacing: var(--tracking-display); text-decoration: none; color: var(--color-ink); }
+.mast__nav { display: flex; align-items: center; gap: var(--space-lg); margin-inline-start: auto; }
+.mast__nav a { font-size: var(--text-sm); color: var(--color-muted); text-decoration: none; transition: color var(--dur-micro) var(--ease-out); }
+.mast__nav a:hover { color: var(--color-ink); }
+.mast__nav a[aria-current] { color: var(--color-ink); text-decoration: underline; }
+.mast__doc { color: var(--color-ink) !important; text-decoration: underline !important; }
+
+/* ---------- keys ---------- */
+.key { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: none; box-shadow: inset 0 1px 0 var(--color-sheet), 0 1px 1px var(--color-rule); transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.key:hover { background: var(--color-paper); border-color: var(--color-grid-strong); }
+.key:active { transform: translateY(1px); }
+.key--primary { background: var(--color-accent); border-color: color-mix(in oklab, var(--color-accent) 78%, var(--color-ink)); color: var(--color-accent-ink); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-sheet) 32%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 10%, transparent); }
+.key--primary:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink)); }
+
+/* ---------- hero ---------- */
+.hero { display: flex; flex-direction: column; min-height: calc(100svh - var(--mast-h)); padding-block: var(--space-2xl) var(--space-xl); }
+.hero > .container { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: var(--space-2xl); }
+.hero__in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: center; margin-block: auto; }
+.hero__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-lg); }
+.hero__text h1 { margin-inline-start: calc(var(--space-3xs) * -1); }
+.hero__text .lead { color: var(--color-ink-2); max-width: 30ch; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.hero__note { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* the plot register: the signature */
+.register { min-width: 0; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-entry); overflow: hidden; }
+.register__head { display: grid; grid-template-columns: 1.1fr 0.9fr 1.7fr 0.8fr; gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); font-size: var(--text-xs); color: var(--color-muted); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.register__head span:last-child { text-align: right; }
+.register__rows { margin: 0; padding: 0; list-style: none; }
+.register__row { display: grid; grid-template-columns: 1.1fr 0.9fr 1.7fr 0.8fr; gap: var(--space-sm); align-items: baseline; padding: var(--space-md) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.register__row:last-child { border-bottom: 0; }
+.register__row .no { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); }
+.register__row .crop { font-size: var(--text-sm); color: var(--color-muted); }
+.register__row .plan { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.register__row .state { justify-self: end; font-size: var(--text-sm); color: var(--color-muted); }
+.register__row.is-live { background: var(--color-accent); color: var(--color-accent-ink); }
+.register__row.is-live .no, .register__row.is-live .plan, .register__row.is-live .state { color: var(--color-accent-ink); }
+.register__row.is-live .crop { color: color-mix(in oklab, var(--color-accent-ink) 72%, transparent); }
+.register__foot { padding: var(--space-sm) var(--space-lg); font-size: var(--text-xs); color: var(--color-muted); border-top: var(--rule-hair) solid var(--color-ink); }
+
+/* ---------- the ledger totals ---------- */
+.totals { border-top: 2px solid var(--color-ink); }
+.totals__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.total { padding: var(--space-md) var(--space-lg) var(--space-md) 0; border-right: var(--rule-hair) solid var(--color-rule); }
+.total:last-child { border-right: 0; padding-right: 0; }
+.total dt { font-size: var(--text-xs); color: var(--color-muted); }
+.total dd { margin: var(--space-2xs) 0 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); line-height: 1.1; letter-spacing: var(--tracking-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.total dd span { font-family: var(--font-body); font-weight: 400; font-size: var(--text-sm); letter-spacing: 0; color: var(--color-muted); margin-inline-start: var(--space-2xs); }
+
+/* ---------- sections ---------- */
+.sec { padding-top: var(--section-gap); }
+.sec--wide { padding-top: var(--section-gap-l); }
+.sec__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-md) var(--space-xl); }
+.sec__note { font-size: var(--text-sm); color: var(--color-muted); max-width: 58ch; }
+.sec__foot { margin-top: var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* ---------- ruled tables ---------- */
+.ledger { width: 100%; margin-top: var(--space-xl); border-collapse: collapse; text-align: left; }
+.ledger th { padding: 0 var(--space-lg) var(--space-sm) 0; font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.ledger td { padding: var(--space-md) var(--space-lg) var(--space-md) 0; font-size: var(--text-md); color: var(--color-ink-2); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: baseline; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 0; }
+.ledger .task { color: var(--color-ink); font-weight: 500; }
+.ledger .r { text-align: right; }
+.ledger .num { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); }
+.ledger .st { font-size: var(--text-sm); white-space: nowrap; }
+.st--run { color: var(--color-green); font-weight: 500; }
+.st--wait { color: var(--color-muted); }
+.st--done { color: var(--color-muted); }
+.st--void { color: var(--color-ink-2); }
+.ledger tr.is-void td { color: var(--color-muted); }
+.ledger tr.is-void .num { color: var(--color-muted); }
+.ledger tr.is-void .money { text-decoration: line-through; }
+
+/* ---------- the weighbridge tickets ---------- */
+.tickets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin-top: var(--space-xl); }
+.ticket { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-entry); }
+.ticket__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.ticket__no { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); }
+.ticket__where { font-size: var(--text-sm); color: var(--color-muted); }
+.ticket__fig { display: flex; align-items: baseline; gap: var(--space-xs); }
+.ticket__fig b { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-3xl); line-height: 1; letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.ticket__fig span { font-size: var(--text-sm); color: var(--color-muted); }
+.ticket__fig em { margin-inline-start: auto; font-style: normal; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+.band { display: flex; height: var(--space-xs); border-radius: var(--radius-pill); overflow: hidden; background: var(--color-paper-3); }
+.band > span { display: block; height: 100%; }
+.band__special { background: var(--color-accent); }
+.band__first { background: var(--color-ink); color: var(--color-paper-2); }
+.band__second { background: var(--color-green); color: var(--color-paper-2); }
+.band__rest { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-ink) 24%, var(--color-paper-3)) 0 var(--space-3xs), var(--color-paper-3) var(--space-3xs) var(--space-xs)); }
+.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xs); margin: 0; }
+.grades div { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.grades dt { font-size: var(--text-xs); color: var(--color-muted); }
+.grades dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); }
+.grades dd span { color: var(--color-muted); }
+.ticket__foot { padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* ---------- the rules ---------- */
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-2xl); margin: var(--space-xl) 0 0; padding: 0; list-style: none; counter-reset: rule; }
+.rules li { counter-increment: rule; display: grid; grid-template-columns: var(--space-xl) minmax(0, 1fr); gap: var(--space-sm); padding-block: var(--space-md); border-top: var(--rule-hair) solid var(--color-ink); font-size: var(--text-sm); color: var(--color-ink-2); }
+.rules li::before { content: counter(rule, decimal-leading-zero); font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+.rules b { color: var(--color-ink); font-weight: 500; }
+
+/* ---------- foot ---------- */
+.foot { margin-top: var(--section-gap-l); border-top: 2px solid var(--color-ink); }
+.foot__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xl); padding-block: var(--space-xl); font-size: var(--text-xs); color: var(--color-muted); line-height: 1.7; }
+.foot__mark { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); letter-spacing: var(--tracking-display); color: var(--color-ink); margin-bottom: var(--space-xs); }
+.foot a { color: var(--color-ink); }
+
+/* ---------- responsive ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 68.75rem) {
+  .hero__in { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+  .hero__text .lead { max-width: 30ch; }
+}
+@media (max-width: 47.5rem) {
+  .mast__nav { gap: var(--space-md); }
+  .mast__link { display: none; }
+  .totals__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .total { padding-right: var(--space-md); }
+  .total:nth-child(2n) { border-right: 0; padding-right: 0; }
+  .total:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
+  .tickets, .rules { grid-template-columns: minmax(0, 1fr); }
+  .register__head { display: none; }
+  .register__row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2xs); }
+  .register__row .plan { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+  .register__row .crop { grid-row: 3; grid-column: 1 / -1; }
+  .register__row .state { grid-row: 1; grid-column: 2; }
+  .hero { min-height: 0; }
+  .ledger, .ledger tbody { display: block; width: 100%; }
+  .ledger thead { display: none; }
+  .ledger tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm) var(--space-lg); padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .ledger td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: break-word; }
+  .ledger td::before { display: block; content: attr(data-label); font-size: var(--text-xs); color: var(--color-muted); margin-bottom: var(--space-3xs); }
+  .ledger .r { text-align: left; }
+  .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot__in { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="container mast__in">
+    <a class="mast__mark" href="#top">果园账</a>
+    <nav class="mast__nav" aria-label="章节">
+      <a class="mast__link" href="#tasks">农事任务</a>
+      <a class="mast__link" href="#harvest">采收分级</a>
+      <a class="mast__link" href="#sales">销售台账</a>
+      <a class="mast__link" href="#rules">口径</a>
+      <a class="mast__doc" href="2026-12-16-生产经营页卡片化与拟物元素设计.html">原稿</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container">
+      <div class="hero__in">
+        <div class="hero__text">
+          <h1>生产经营</h1>
+          <p class="lead">果园一个月的账：排产、采收、销售，记在同一块地上。</p>
+          <div class="hero__actions">
+            <a class="key key--primary" href="#tasks">从任务看起</a>
+          </div>
+          <p class="hero__note">2026 年 12 月，三页设计稿</p>
+        </div>
+
+        <div class="register">
+          <div class="register__head">
+            <span>地块</span><span>品种</span><span>当前计划</span><span>状态</span>
+          </div>
+          <ul class="register__rows">
+            <li class="register__row is-live">
+              <span class="no">东区 01</span><span class="crop">红富士</span><span class="plan">冬季清园与修剪</span><span class="state">执行中</span>
+            </li>
+            <li class="register__row">
+              <span class="no">北区 02</span><span class="crop">红富士</span><span class="plan">晚熟果分期采收</span><span class="state">执行中</span>
+            </li>
+            <li class="register__row">
+              <span class="no">西区 01</span><span class="crop">嘎啦</span><span class="plan">秋肥补施与土壤调理</span><span class="state">已完成</span>
+            </li>
+            <li class="register__row">
+              <span class="no">西区 04</span><span class="crop">秦脆</span><span class="plan">新建园区定植准备</span><span class="state">待开始</span>
+            </li>
+          </ul>
+          <p class="register__foot">地块是最小管理单位，品种按地块记录。</p>
+        </div>
+      </div>
+
+      <div class="totals">
+        <dl class="totals__row">
+          <div class="total">
+            <dt>生产计划</dt>
+            <dd>4<span>个</span></dd>
+          </div>
+          <div class="total">
+            <dt>待推进任务</dt>
+            <dd>5<span>条</span></dd>
+          </div>
+          <div class="total">
+            <dt>累计采收</dt>
+            <dd>7,370<span>kg</span></dd>
+          </div>
+          <div class="total">
+            <dt>台账金额，不含作废</dt>
+            <dd>¥12,660.00</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec--wide" id="tasks">
+    <div class="container">
+      <div class="sec__head">
+        <h2>农事任务</h2>
+        <p class="sec__note">五列看板，按状态推进。本周待推进 5 条。</p>
+      </div>
+
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">状态</th>
+            <th scope="col">任务</th>
+            <th scope="col">地块</th>
+            <th scope="col">品种</th>
+            <th scope="col">班组</th>
+            <th scope="col">时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="状态"><span class="st st--wait">待开始</span></td>
+            <td class="task" data-label="任务">晚熟品种疏果</td>
+            <td class="num" data-label="地块">西区 01</td>
+            <td data-label="品种">嘎啦</td>
+            <td data-label="班组">未指派</td>
+            <td class="num" data-label="时间"><time datetime="2026-12-17T08:30">12-17 08:30</time></td>
+          </tr>
+          <tr>
+            <td data-label="状态"><span class="st st--wait">待开始</span></td>
+            <td class="task" data-label="任务">霜冻前灌水</td>
+            <td class="num" data-label="地块">东区 03</td>
+            <td data-label="品种">红富士</td>
+            <td data-label="班组">未指派</td>
+            <td class="num" data-label="时间"><time datetime="2026-12-19T07:00">12-19 07:00</time></td>
+          </tr>
+          <tr>
+            <td data-label="状态"><span class="st st--wait">已派工</span></td>
+            <td class="task" data-label="任务">红富士分级采收</td>
+            <td class="num" data-label="地块">北区 02</td>
+            <td data-label="品种">红富士</td>
+            <td data-label="班组">李芳班组</td>
+            <td class="num" data-label="时间"><time datetime="2026-12-16T14:00">12-16 14:00</time></td>
+          </tr>
+          <tr>
+            <td data-label="状态"><span class="st st--wait">已派工</span></td>
+            <td class="task" data-label="任务">定植前土壤消毒</td>
+            <td class="num" data-label="地块">西区 04</td>
+            <td data-label="品种">秦脆</td>
+            <td data-label="班组">陈磊班组</td>
+            <td class="num" data-label="时间"><time datetime="2026-12-18T09:00">12-18 09:00</time></td>
+          </tr>
+          <tr>
+            <td data-label="状态"><span class="st st--run">执行中</span></td>
+            <td class="task" data-label="任务">套袋补作业</td>
+            <td class="num" data-label="地块">东区 03</td>
+            <td data-label="品种">红富士</td>
+            <td data-label="班组">王强班组</td>
+            <td class="num" data-label="时间"><time datetime="2026-12-16T09:00">12-16 09:00</time></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sec__foot">另有已完成 2 条，已取消 1 条。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="harvest">
+    <div class="container">
+      <div class="sec__head">
+        <h2>采收与分级</h2>
+        <p class="sec__note">四个批次。分级合计须等于批次总重，差额在备注说明。</p>
+      </div>
+
+      <div class="tickets">
+        <article class="ticket">
+          <div class="ticket__head">
+            <span class="ticket__no">HB-1203-01</span>
+            <span class="ticket__where">北区 02，红富士</span>
+            <span class="ticket__where num"><time datetime="2026-12-03">2026-12-03</time></span>
+          </div>
+          <div class="ticket__fig">
+            <b>2,140</b><span>kg</span><em>糖度 15.2 °Bx</em>
+          </div>
+          <div class="band" role="img" aria-label="分级占比：特级 31.8%，一级 45.8%，二级 18.7%，次果 3.7%">
+            <span class="band__special" style="width:31.8%"></span>
+            <span class="band__first" style="width:45.8%"></span>
+            <span class="band__second" style="width:18.7%"></span>
+            <span class="band__rest" style="width:3.7%"></span>
+          </div>
+          <dl class="grades">
+            <div><dt>特级</dt><dd>680 <span>kg</span></dd></div>
+            <div><dt>一级</dt><dd>980 <span>kg</span></dd></div>
+            <div><dt>二级</dt><dd>400 <span>kg</span></dd></div>
+            <div><dt>次果</dt><dd>80 <span>kg</span></dd></div>
+          </dl>
+          <p class="ticket__foot">质检已登记，着色均匀，检测报告已上传。</p>
+        </article>
+
+        <article class="ticket">
+          <div class="ticket__head">
+            <span class="ticket__no">HB-1130-01</span>
+            <span class="ticket__where">西区 01，嘎啦</span>
+            <span class="ticket__where num"><time datetime="2026-11-30">2026-11-30</time></span>
+          </div>
+          <div class="ticket__fig">
+            <b>1,320</b><span>kg</span><em>质检未登记</em>
+          </div>
+          <div class="band" role="img" aria-label="分级占比：特级 23.5%，一级 46.2%，二级 24.2%，差额 6.1%">
+            <span class="band__special" style="width:23.5%"></span>
+            <span class="band__first" style="width:46.2%"></span>
+            <span class="band__second" style="width:24.2%"></span>
+            <span class="band__rest" style="width:6.1%"></span>
+          </div>
+          <dl class="grades">
+            <div><dt>特级</dt><dd>310 <span>kg</span></dd></div>
+            <div><dt>一级</dt><dd>610 <span>kg</span></dd></div>
+            <div><dt>二级</dt><dd>320 <span>kg</span></dd></div>
+            <div><dt>差额</dt><dd>80 <span>kg</span></dd></div>
+          </dl>
+          <p class="ticket__foot">差额 80 kg 未单独称重，损耗计入备注。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="sales">
+    <div class="container">
+      <div class="sec__head">
+        <h2>销售台账</h2>
+        <p class="sec__note">只记录，不联动支付、发货与库存。更正走作废与重开。</p>
+      </div>
+
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">单号</th>
+            <th scope="col">客户</th>
+            <th scope="col">品级</th>
+            <th scope="col" class="r">数量</th>
+            <th scope="col" class="r">金额</th>
+            <th scope="col">状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num" data-label="单号">XS-20261202-01</td>
+            <td data-label="客户">海吉星，陈记果行</td>
+            <td data-label="品级">红富士 一二级</td>
+            <td class="num r" data-label="数量">1,200 kg</td>
+            <td class="num r money" data-label="金额">¥5,760.00</td>
+            <td data-label="状态"><span class="st st--run">已收款</span></td>
+          </tr>
+          <tr>
+            <td class="num" data-label="单号">XS-20261201-01</td>
+            <td data-label="客户">悦生鲜超市</td>
+            <td data-label="品级">红富士 一级</td>
+            <td class="num r" data-label="数量">300 kg</td>
+            <td class="num r money" data-label="金额">¥1,560.00</td>
+            <td data-label="状态"><span class="st st--wait">已记录</span></td>
+          </tr>
+          <tr class="is-void">
+            <td class="num" data-label="单号">XS-20261129-01</td>
+            <td data-label="客户">海吉星，陈记果行</td>
+            <td data-label="品级">红富士 一二级</td>
+            <td class="num r" data-label="数量">900 kg</td>
+            <td class="num r money" data-label="金额">¥4,140.00</td>
+            <td data-label="状态"><span class="st st--void">已作废</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sec__foot">台账共 4 条，已作废 1 条。此处为最近 3 条。</p>
+    </div>
+  </section>
+
+  <section class="sec sec--wide" id="rules">
+    <div class="container">
+      <div class="sec__head">
+        <h2>口径与边界</h2>
+        <p class="sec__note">页面可以换皮，这五条不能动。</p>
+      </div>
+
+      <ol class="rules">
+        <li><span><b>地块是最小单位。</b>品种按地块记录，不单独建作物台账。</span></li>
+        <li><span><b>补录不覆盖原值。</b>追加一条，并标注补录与原因。</span></li>
+        <li><span><b>分级合计等于总重。</b>差额须在备注说明，不静默抹平。</span></li>
+        <li><span><b>更正走作废与重开。</b>作废保留原记录，不物理删除。</span></li>
+        <li><span><b>台账只记录。</b>不联动支付、发货与库存。</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container foot__in">
+    <div>
+      <p class="foot__mark">果园账</p>
+      <p>设计稿归档 2026-12-20。基线为 2026-12-16 稿，原文件未改动。</p>
+    </div>
+    <div>
+      <p><a href="2026-12-16-生产经营页卡片化与拟物元素设计.html">打开 2026-12-16 原稿</a></p>
+      <p>视觉方法 Hallmark 2.0，Furrow 主题：马尼拉纸、墨线、橘色票签、Red Hat 字样。字体经 Google Fonts 加载，离线回退系统无衬线。</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
