@@ -1,14 +1,24 @@
-import { Button, Card, Empty, Input, Select, Space, Table, Tag } from "@arco-design/web-react";
+import { Button, Card, Empty, Input, Space, Table, Tag } from "@arco-design/web-react";
 import type { TableProps } from "@arco-design/web-react";
 import { useRequest } from "ahooks";
 import dayjs from "dayjs";
 import { Ban, History, Pencil, Play, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
 
 import styles from "./CollectPlansPage.module.scss";
+import {
+  MODE_LABEL,
+  PAGE_SIZE,
+  POLL_JITTER,
+  POLL_MAX_DELAY,
+  POLL_STEPS,
+  RUN_PAGE_SIZE,
+} from "./collectPlansMeta";
 import { PlanFormDrawer } from "./PlanFormDrawer";
+import { PlanRunsCard } from "./PlanRunsCard";
 import { RunTimelineDrawer } from "./RunTimelineDrawer";
 import {
   createPlan,
@@ -21,48 +31,7 @@ import {
   triggerPlan,
   updatePlan,
 } from "./services";
-import type { PlanDetailOut, PlanIn, PlanOut, RunOut, RunStatusItem } from "./types";
-
-const PAGE_SIZE = 10;
-const RUN_PAGE_SIZE = 10;
-
-const MODE_LABEL: Record<string, string> = {
-  continuous: "持续跟进",
-  backfill: "周期补全",
-};
-
-const RUN_STATUS_META: Record<string, { label: string; color: string }> = {
-  pending: { label: "排队中", color: "gray" },
-  running: { label: "运行中", color: "blue" },
-  succeeded: { label: "成功", color: "green" },
-  failed: { label: "失败", color: "red" },
-  canceled: { label: "已取消", color: "gray" },
-};
-
-/** 轮询阶梯（毫秒）：3s → 5s → 8s → 13s → 20s，上限 30s。 */
-const POLL_STEPS: readonly number[] = [3000, 5000, 8000, 13000, 20000];
-const POLL_MAX_DELAY = 30000;
-/** 抖动系数在模块加载时定一次：每个标签页不同，避免多开时同一秒一起打接口。
- *  不在 render 里调 Math.random（渲染必须纯净）。 */
-const POLL_JITTER = 0.85 + Math.random() * 0.3;
-
-const RUN_STATUS_OPTIONS = [
-  { label: "全部状态", value: "" },
-  { label: "排队中", value: "pending" },
-  { label: "运行中", value: "running" },
-  { label: "成功", value: "succeeded" },
-  { label: "失败", value: "failed" },
-  { label: "已取消", value: "canceled" },
-];
-
-/** 格式化运行统计为一句摘要。 */
-function statsText(record: RunOut): string {
-  const stats = record.stats;
-  const fetched = stats?.fetched ?? 0;
-  const fresh = stats?.new ?? 0;
-  const persisted = stats?.persisted ?? 0;
-  return `抓取 ${fetched} · 新增 ${fresh} · 落库 ${persisted}`;
-}
+import type { PlanDetailOut, PlanIn, PlanOut, RunStatusItem } from "./types";
 
 /** 市场洞察 · 采集计划：计划列表 + 新建/编辑抽屉 + 手动触发/停用 + 执行记录时间线。 */
 export function CollectPlansPage() {
@@ -118,6 +87,9 @@ export function CollectPlansPage() {
   const pollStep = poll.key === activeKey ? poll.step : 0;
   const pollDelay =
     POLL_STEPS[Math.min(pollStep, POLL_STEPS.length - 1)] ?? POLL_MAX_DELAY;
+  // 保活隐藏时停止轮询：仅本页路由激活（标签在位）才续轮，切回自动恢复
+  const location = useLocation();
+  const routeActive = location.pathname === "/insight/collect-plans";
   // 卸载/切页时中止在飞的轮询请求（否则请求继续跑，白占连接）
   const pollAbort = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -131,9 +103,12 @@ export function CollectPlansPage() {
   const { data: liveStatuses } = useRequest(
     () => listRunStatuses(activeIds, pollAbort.current?.signal),
     {
-    refreshDeps: [activeKey],
+    refreshDeps: [activeKey, routeActive],
     // 抖动 ±15%：多标签页/多会话不会在同一秒一起打接口
-    pollingInterval: activeIds.length > 0 ? Math.round(pollDelay * POLL_JITTER) : undefined,
+    pollingInterval:
+      routeActive && activeIds.length > 0
+        ? Math.round(pollDelay * POLL_JITTER)
+        : undefined,
     pollingWhenHidden: false,
     onSuccess: () =>
       setPoll((prev) => ({
@@ -326,39 +301,6 @@ export function CollectPlansPage() {
     },
   ];
 
-  const runColumns: TableProps<RunOut>["columns"] = [
-    {
-      title: "创建时间",
-      dataIndex: "created_at",
-      width: 170,
-      render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm:ss"),
-    },
-    {
-      title: "状态",
-      dataIndex: "status",
-      width: 100,
-      render: (value: string) => {
-        const meta = RUN_STATUS_META[value] ?? { label: value, color: "gray" };
-        return (
-          <Tag size="small" color={meta.color}>
-            {meta.label}
-          </Tag>
-        );
-      },
-    },
-    { title: "采集器", dataIndex: "scope_key", width: 160, render: (value: string | null) => value ?? "-" },
-    { title: "尝试次数", dataIndex: "attempts", width: 100 },
-    {
-      title: "统计",
-      render: (_: unknown, record: RunOut) => statsText(record),
-    },
-    {
-      title: "错误",
-      dataIndex: "error",
-      render: (value: string | null) => value ?? "-",
-    },
-  ];
-
   return (
     <div className={styles.page}>
       <Card>
@@ -400,63 +342,26 @@ export function CollectPlansPage() {
       </Card>
 
       <div id="collect-plan-runs">
-        <Card
-          title="执行记录"
-          extra={
-            <Space size="small">
-              <Select
-                placeholder="全部计划"
-                style={{ width: 200 }}
-                value={runPlanId === "" ? undefined : runPlanId}
-                options={(planOptions?.list ?? []).map((plan) => ({
-                  label: plan.name,
-                  value: plan.id,
-                }))}
-                onChange={(value: string) => {
-                  setRunPlanId(value);
-                  setRunPage(1);
-                }}
-                allowClear
-                onClear={() => {
-                  setRunPlanId("");
-                  setRunPage(1);
-                }}
-              />
-              <Select
-                placeholder="全部状态"
-                style={{ width: 130 }}
-                value={runStatus}
-                options={RUN_STATUS_OPTIONS}
-                onChange={(value: string) => {
-                  setRunStatus(value);
-                  setRunPage(1);
-                }}
-              />
-              <Button size="small" icon={<RefreshCw size={14} />} onClick={refreshRuns}>
-                刷新
-              </Button>
-            </Space>
-          }
-        >
-          <Table
-            rowKey="id"
-            size="small"
-            loading={runsLoading}
-            columns={runColumns}
-            data={mergedRuns}
-            noDataElement={<Empty description="暂无执行记录" />}
-            onRow={(record: RunOut) => ({
-              onClick: () => setRunDetailId(record.id),
-            })}
-            pagination={{
-              current: runPage,
-              pageSize: RUN_PAGE_SIZE,
-              total: runs?.total ?? 0,
-              showTotal: true,
-              onChange: (nextPage) => setRunPage(nextPage),
-            }}
-          />
-        </Card>
+        <PlanRunsCard
+          planOptions={planOptions?.list ?? []}
+          runPlanId={runPlanId}
+          runStatus={runStatus}
+          runPage={runPage}
+          runsTotal={runs?.total ?? 0}
+          runsLoading={runsLoading}
+          mergedRuns={mergedRuns}
+          onPlanChange={(value) => {
+            setRunPlanId(value);
+            setRunPage(1);
+          }}
+          onStatusChange={(value) => {
+            setRunStatus(value);
+            setRunPage(1);
+          }}
+          onRefresh={refreshRuns}
+          onRowClick={(record) => setRunDetailId(record.id)}
+          onPageChange={setRunPage}
+        />
       </div>
 
       <PlanFormDrawer
