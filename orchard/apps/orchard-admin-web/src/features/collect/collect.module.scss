@@ -466,3 +466,335 @@
   display: inline-flex;
   gap: 4px;
 }
+
+/* ---------- 采集器卡片 ---------- */
+.sourceToolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sourceToolbarTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: $color-text;
+  font-size: 14px;
+  font-weight: 600;
+
+  small {
+    color: #86909c;
+    font-size: 11.5px;
+    font-weight: 400;
+  }
+}
+
+.sourceToolbarActions {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.sourceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
+  gap: $space-4;
+}
+
+.sourceCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid $color-border-soft;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+
+  &:hover {
+    border-color: rgba(0, 180, 42, 0.35);
+    box-shadow: 0 12px 26px -20px rgba(12, 59, 30, 0.5);
+    transform: translateY(-1px);
+  }
+}
+
+.sourceCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sourceCardTitle {
+  color: $color-text;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sourceCardCode {
+  margin-top: 2px;
+  color: #86909c;
+  font-size: 11px;
+}
+
+.sourceCardStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: #86909c;
+  font-size: 11.5px;
+
+  b {
+    color: $color-text-secondary;
+    font-weight: 500;
+  }
+}
+
+.sourceCardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  color: #86909c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sourceCardActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid $color-border-soft;
+  color: $color-text-secondary;
+  font-size: 11.5px;
+}
+
+.sourceCardActionRight {
+  margin-left: auto;
+}
+
+.sourceEmpty {
+  padding: 48px 0;
+  color: #86909c;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- 新建采集任务抽屉 ---------- */
+.wizardSteps {
+  margin: 2px 0 20px;
+}
+
+.wizardSection {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.wizardLabel {
+  color: $color-text-secondary;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wizardNote {
+  color: #86909c;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.targetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: $space-3;
+}
+
+.targetItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid $color-border-soft;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease;
+
+  &:hover {
+    border-color: rgba(0, 180, 42, 0.35);
+  }
+}
+
+.targetItemOn {
+  border-color: $color-primary;
+  background: rgba(0, 180, 42, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(0, 180, 42, 0.16);
+}
+
+.targetTitle {
+  color: $color-text;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.targetDesc {
+  color: #86909c;
+  font-size: 11px;
+}
+
+.collectorPickGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: $space-3;
+}
+
+.collectorPick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid $color-border-soft;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease;
+}
+
+.collectorPickOn {
+  border-color: $color-primary;
+  background: rgba(0, 180, 42, 0.04);
+}
+
+.pickCheck {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1px solid #c9cdd4;
+  border-radius: 4px;
+  color: #fff;
+}
+
+.pickCheckOn {
+  border-color: $color-primary;
+  background: $color-primary;
+}
+
+.pickBody {
+  min-width: 0;
+}
+
+.pickTitle {
+  color: $color-text;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pickMeta {
+  margin-top: 3px;
+  color: #86909c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3 $space-4;
+}
+
+.fieldBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  label {
+    color: $color-text-secondary;
+    font-size: 11.5px;
+  }
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.windowRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paramCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: 12px 14px;
+  border: 1px solid $color-border-soft;
+  border-radius: 10px;
+}
+
+.paramCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  b {
+    font-size: 12.5px;
+  }
+}
+
+.wizardFooter {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.wizardSpacer {
+  flex: 1;
+}
+
+.previewCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid $color-border-soft;
+  border-radius: 10px;
+}
+
+.previewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  b {
+    font-size: 13px;
+  }
+}
+
+.previewLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: #86909c;
+  font-size: 11.5px;
+
+  b {
+    color: $color-text-secondary;
+    font-weight: 500;
+  }
+}
+

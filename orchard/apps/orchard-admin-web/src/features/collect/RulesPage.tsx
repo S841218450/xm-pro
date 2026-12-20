@@ -260,6 +260,10 @@ function DedupRules() {
 export function RulesPage() {
   return (
     <div className={styles.page}>
+      <p className={styles.paramHint}>
+        规则配置后端接口尚未接入：本页关键词组、过滤规则、政策白名单与去重规则均为示意数据，
+        开关与编辑不会持久化，也不会影响实际采集。
+      </p>
       <div className={block.card}>
         <Tabs defaultActiveTab="keywords">
           <Tabs.TabPane title="关键词组" key="keywords">

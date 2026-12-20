@@ -48,3 +48,8 @@ export interface CollectSwitchOut {
   disabled_collectors: string[];
   updated_at?: string | null;
 }
+
+export interface TriggerResult {
+  run_ids: string[];
+  skipped: string[];
+}

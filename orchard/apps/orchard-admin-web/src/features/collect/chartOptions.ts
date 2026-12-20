@@ -71,8 +71,12 @@ export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
   };
 }
 
-/** 解析命中率：绿色折线 + 80% 阈值虚线；跌破阈值的点标红（源改版信号）。 */
-export function buildHitRateOption(data: HitRatePoint[]): EChartsOption {
+/** 成功率/命中率：绿色折线 + 阈值虚线；跌破阈值的点标红（源改版或失败信号）。 */
+export function buildHitRateOption(
+  data: HitRatePoint[],
+  seriesName = "解析命中率",
+  threshold = 80,
+): EChartsOption {
   return {
     grid: { left: 32, right: 12, top: 26, bottom: 24 },
     tooltip: { trigger: "axis" },
@@ -92,11 +96,11 @@ export function buildHitRateOption(data: HitRatePoint[]): EChartsOption {
     },
     series: [
       {
-        name: "解析命中率",
+        name: seriesName,
         type: "line",
         data: data.map((d) => ({
           value: d.rate,
-          itemStyle: { color: d.rate < 80 ? RED : GREEN },
+          itemStyle: { color: d.rate < threshold ? RED : GREEN },
         })),
         smooth: true,
         symbol: "circle",
@@ -107,12 +111,12 @@ export function buildHitRateOption(data: HitRatePoint[]): EChartsOption {
           symbol: "none",
           lineStyle: { color: RED, type: "dashed" },
           label: {
-            formatter: "阈值 80%",
+            formatter: `阈值 ${threshold}%`,
             color: RED,
             fontSize: 10,
             position: "insideEndTop",
           },
-          data: [{ yAxis: 80 }],
+          data: [{ yAxis: threshold }],
         },
       },
     ],

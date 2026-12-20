@@ -25,6 +25,8 @@ export interface PriceSeries {
 
 export interface PriceVariety {
   variety: string;
+  /** 价格分类：produce 产地价 / fertilizer 化肥 / pesticide 农药 / index 指数 */
+  category?: string;
   regions: string[];
   samples: number;
   latest_price: string;

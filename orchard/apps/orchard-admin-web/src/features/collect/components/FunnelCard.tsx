@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import block from "@/features/workbench/page-blocks.module.scss";
 
-import { funnelDetailRows, type FunnelData, type FunnelDetailRow, type FunnelLayer } from "../mock";
+import type { FunnelData, FunnelDetailRow, FunnelLayer } from "../mock";
 import { FUNNEL_GREENS, funnelDropText, retentionOf } from "./funnelOptions";
 import styles from "./FunnelCard.module.scss";
 
@@ -23,10 +23,14 @@ interface FunnelCardProps {
   data: FunnelData;
   /** 标题右侧附加内容（如时间窗切换） */
   extra?: ReactNode;
+  /** 下钻明细；不传时只给提示（汇总漏斗没有逐条明细） */
+  detailRows?: FunnelDetailRow[];
+  /** 无下钻明细时的说明文案 */
+  detailHint?: string;
 }
 
 /** 清洗漏斗卡（总体 / 单次共用）：点击任意层打开下钻 Drawer。 */
-export function FunnelCard({ title, data, extra }: FunnelCardProps) {
+export function FunnelCard({ title, data, extra, detailRows, detailHint }: FunnelCardProps) {
   const [active, setActive] = useState<FunnelLayer | null>(null);
   const edges = funnelDropText(data);
   const total = data.layers[0]?.count ?? 0;
@@ -101,7 +105,14 @@ export function FunnelCard({ title, data, extra }: FunnelCardProps) {
         onCancel={() => setActive(null)}
       >
         {active && (
-          <FunnelDetail layers={data.layers} layer={active} scope={data.scope} total={total} />
+          <FunnelDetail
+            layers={data.layers}
+            layer={active}
+            scope={data.scope}
+            total={total}
+            rows={detailRows ?? []}
+            hint={detailHint}
+          />
         )}
       </Drawer>
     </div>
@@ -114,13 +125,16 @@ function FunnelDetail({
   layer,
   scope,
   total,
+  rows,
+  hint,
 }: {
   layers: FunnelLayer[];
   layer: FunnelLayer;
   scope: string;
   total: number;
+  rows: FunnelDetailRow[];
+  hint?: string;
 }) {
-  const rows = funnelDetailRows;
   const retention = total > 0 ? ((layer.count / total) * 100).toFixed(1) : "0";
 
   const baseColumns: TableProps<FunnelDetailRow>["columns"] = [
@@ -212,7 +226,13 @@ function FunnelDetail({
         {layer.key === "l2" && "L2 = 通过规则且未重复的候选，待清洗终审。"}
         {layer.key === "l3" && `L3 = collect_record 最新有效版本（留存 ${retention}%），带版本徽标与 raw 指针，可回链原始记录。`}
       </p>
-      <Table rowKey="id" size="small" columns={columns} data={rows} pagination={false} />
+      {rows.length > 0 ? (
+        <Table rowKey="id" size="small" columns={columns} data={rows} pagination={false} />
+      ) : (
+        <p className={styles.detailTip}>
+          {hint ?? "该层暂无逐条明细；单条任务的原始行请在执行详情中查看。"}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,192 +1,316 @@
-import { Button, Drawer, Input, InputNumber, Switch, Table } from "@arco-design/web-react";
-import type { TableProps } from "@arco-design/web-react";
-import { Plus, Zap } from "lucide-react";
+import { Button, Switch } from "@arco-design/web-react";
+import { useRequest } from "ahooks";
+import { ListChecks, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
-import { useArcoFeedback } from "@/components/arco-feedback";
-import { PanelCard, StatusPill } from "@/components/ui";
+import { formatTime } from "@orchard/shared/time";
 
-import { collectSources, type CollectSource } from "./mock";
+import { useArcoFeedback } from "@/components/arco-feedback";
+import { StatusPill, type PillTone } from "@/components/ui";
+import { listCollectors } from "@/features/insight/collect-plans/services";
+import type { CollectorOut } from "@/features/insight/collect-plans/types";
+
+import { CollectorRunsDrawer } from "./CollectorRunsDrawer";
+import { SourceTaskDrawer } from "./SourceTaskDrawer";
+import { getMonitorOverview, updateCollectSwitches } from "./services";
+import type { MonitorChannel } from "./types";
 import styles from "./collect.module.scss";
 
-/** 采集器管理：站点/数据源配置的单一事实源（准备阶段）。mock 数据。 */
+const RISK_TONE: Record<string, PillTone> = {
+  low: "success",
+  medium: "warning",
+  high: "danger",
+};
+
+const RUN_LABEL: Record<string, string> = {
+  pending: "排队中",
+  running: "运行中",
+  succeeded: "成功",
+  failed: "失败",
+  canceled: "已取消",
+};
+
+const RUN_TONE: Record<string, PillTone> = {
+  pending: "neutral",
+  running: "primary",
+  succeeded: "success",
+  failed: "danger",
+  canceled: "neutral",
+};
+
+interface SourceRow {
+  channel: MonitorChannel;
+  spec?: CollectorOut;
+}
+
+function cooldownText(seconds: number | undefined): string {
+  if (!seconds || seconds <= 0) return "—";
+  return seconds < 60 ? `${seconds} 秒` : `${Math.ceil(seconds / 60)} 分钟`;
+}
+
+function pacingText(spec: CollectorOut): string {
+  const runs = spec.pacing.daily_runs > 0 ? `${spec.pacing.daily_runs} 次/日` : "不限次";
+  const items = spec.pacing.daily_items > 0 ? `${spec.pacing.daily_items} 条/日` : "不限量";
+  return `${runs} · ${items} · 并发 ${spec.pacing.max_concurrency}`;
+}
+
+/** 采集器管理：卡片展示参数与健康状态；新建任务走统一抽屉，点击卡片看执行明细。 */
 export function SourcesPage() {
   const { message } = useArcoFeedback();
-  const [sources, setSources] = useState<CollectSource[]>(collectSources);
-  const [editing, setEditing] = useState<CollectSource | null>(null);
+  const [enabled, setEnabled] = useState(true);
+  const [disabled, setDisabled] = useState<string[]>([]);
+  const [activeCollector, setActiveCollector] = useState<{
+    code: string;
+    name: string;
+  } | null>(null);
+  const [taskOpen, setTaskOpen] = useState(false);
 
-  function patch(id: string, part: Partial<CollectSource>) {
-    setSources((list) => list.map((s) => (s.id === id ? { ...s, ...part } : s)));
+  const collectorsReq = useRequest(listCollectors);
+  const overviewReq = useRequest(getMonitorOverview, {
+    onSuccess: (result) => {
+      setEnabled(result.enabled);
+      setDisabled(result.disabled_collectors);
+    },
+  });
+  const { runAsync: saveSwitches, loading: saving } = useRequest(updateCollectSwitches, {
+    manual: true,
+  });
+
+  const collectors = collectorsReq.data ?? [];
+  const overview = overviewReq.data;
+  const specByCode = new Map(collectors.map((spec) => [spec.code, spec]));
+  const channelByCode = new Map(
+    (overview?.channels ?? []).map((item) => [item.collector_code, item]),
+  );
+  const cooldownByCode = new Map(
+    (overview?.cooldowns ?? []).map((item) => [item.collector_code, item.seconds_left]),
+  );
+  // 采集器清单先渲染；总览到达后补齐开关/冷却/最近运行，避免总览超时拖住整页
+  const rows: SourceRow[] = collectors.map((spec) => ({
+    spec,
+    channel: channelByCode.get(spec.code) ?? {
+      collector_code: spec.code,
+      name: spec.name,
+      risk_level: spec.risk_level,
+      enabled: spec.enabled,
+      available: spec.enabled,
+      last_status: null,
+      last_run_at: null,
+    },
+  }));
+  for (const channel of overview?.channels ?? []) {
+    if (!specByCode.has(channel.collector_code)) {
+      rows.push({ channel });
+    }
   }
+  const runningCount = overview
+    ? rows.filter(
+        (row) =>
+          row.channel.available && enabled && !disabled.includes(row.channel.collector_code),
+      ).length
+    : rows.filter((row) => row.spec?.enabled).length;
+  const runningLabel = overview ? "采集中" : "可用";
 
-  function probe(s: CollectSource) {
-    patch(s.id, { probeOk: true, lastProbe: "12-05 09:00（手动探活通过）" });
-    message.success?.(`「${s.name}」探活成功（mock）`);
+  async function toggleCollector(code: string, next: boolean) {
+    if (saving || !overview) return;
+    const previous = disabled;
+    const nextDisabled = next
+      ? previous.filter((item) => item !== code)
+      : [...previous.filter((item) => item !== code), code];
+    setDisabled(nextDisabled);
+    try {
+      await saveSwitches({ enabled, disabled_collectors: nextDisabled });
+      message.success?.("采集器开关已保存");
+      void overviewReq.refresh();
+    } catch (error) {
+      setDisabled(previous);
+      message.error?.(error instanceof Error ? error.message : "保存失败");
+    }
   }
-
-  function saveConfig() {
-    message.success?.("配置已保存并生成新版本（mock）");
-    setEditing(null);
-  }
-
-  const columns: TableProps<CollectSource>["columns"] = [
-    {
-      title: "站点 / 数据源",
-      dataIndex: "name",
-      width: 220,
-      render: (v: string, r: CollectSource) => (
-        <div>
-          <div style={{ fontWeight: 500 }}>{v}</div>
-          <div style={{ fontSize: 11, color: "#86909c" }}>
-            {r.type}
-            {r.manualOnly && " · 仅人工录入（验证码红线，不自动采集）"}
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: "队列",
-      dataIndex: "queue",
-      width: 90,
-      render: (v: CollectSource["queue"]) => (
-        <StatusPill tone={v === "browser" ? "warning" : "info"}>{v}</StatusPill>
-      ),
-    },
-    {
-      title: "最近探活",
-      dataIndex: "lastProbe",
-      width: 150,
-      render: (v: string, r: CollectSource) => (
-        <StatusPill tone={r.probeOk ? "success" : "danger"} dot>
-          {v}
-        </StatusPill>
-      ),
-    },
-    {
-      title: "配置版本",
-      dataIndex: "configVersion",
-      width: 100,
-      render: (v: string) => <StatusPill tone="neutral">{v}</StatusPill>,
-    },
-    {
-      title: "启用",
-      dataIndex: "enabled",
-      width: 70,
-      render: (v: boolean, r: CollectSource) => (
-        <Switch size="small" checked={v} onChange={(next) => patch(r.id, { enabled: next as boolean })} />
-      ),
-    },
-    {
-      title: "操作",
-      dataIndex: "op",
-      width: 160,
-      render: (_: unknown, r: CollectSource) => (
-        <div style={{ display: "flex", gap: 8 }}>
-          <Button size="mini" icon={<Zap size={12} />} onClick={() => probe(r)}>
-            探活
-          </Button>
-          <Button
-            size="mini"
-            type="primary"
-            shape="round"
-            disabled={r.manualOnly}
-            onClick={() => setEditing(r)}
-          >
-            参数
-          </Button>
-        </div>
-      ),
-    },
-  ];
 
   return (
     <div className={styles.page}>
-      <PanelCard flush>
-        <Table
-          rowKey="id"
-          size="small"
-          columns={columns}
-          data={sources}
-          pagination={false}
-        expandedRowRender={(r) =>
-          r.manualOnly ? (
-            <div className={styles.sourceParams}>
-              人工录入模式：价格数据由人工在工作台录入，不提供自动采集配置（pfsc 验证码红线）。
-            </div>
-          ) : (
-            <div className={styles.sourceParams}>
-              <span>采集窗口 <b>{r.window}</b></span>
-              <span>并发 <b>{r.concurrency}</b></span>
-              <span>限速 <b>{r.rateLimit}</b></span>
-              <span>超时 <b>{r.timeoutS}s</b></span>
-              <span>重试 <b>{r.retries} 次</b></span>
-              {r.type === "Playwright" && (
-                <span>渲染兜底 <b>{r.fallback ? "开启" : "关闭"}</b></span>
-              )}
-            </div>
-          )
-        }
-        />
-      </PanelCard>
+      <p className={styles.paramHint}>
+        点击采集器卡片查看最近执行明细；启停只影响调度与手动触发。
+        采集方向、关键词、字段与页数在「新建采集任务」或「采集计划」中配置。
+        {!enabled && " 当前采集总开关已关闭，采集器开关与手动触发均不会生效。"}
+      </p>
+      {overviewReq.error && (
+        <p className={styles.paramHint}>
+          监控总览接口响应超时或失败：卡片已按采集器清单展示；启停、冷却与最近运行状态需总览恢复后再操作。
+        </p>
+      )}
 
-      <Drawer width={480} title={`采集参数 · ${editing?.name ?? ""}`} visible={!!editing} onCancel={() => setEditing(null)}>
-        {editing && (
-          <div>
-            <p className={styles.paramHint}>
-              每次修改生成新版本号，旧版本只读留存（追溯依据）；回滚 = 启用旧版本。
-            </p>
-            <div className={styles.paramField}>
-              <span className={styles.paramLabel}>采集窗口（cron 窗口语义）</span>
-              <Input size="small" defaultValue={editing.window} />
-            </div>
-            <div className={styles.paramField}>
-              <span className={styles.paramLabel}>并发数</span>
-              <InputNumber size="small" defaultValue={editing.concurrency} min={1} max={8} />
-            </div>
-            <div className={styles.paramField}>
-              <span className={styles.paramLabel}>UA / Referer / 限速</span>
-              <Input size="small" defaultValue={editing.rateLimit} />
-            </div>
-            <div className={styles.paramField}>
-              <span className={styles.paramLabel}>超时（秒）</span>
-              <InputNumber size="small" defaultValue={editing.timeoutS} min={5} max={120} />
-            </div>
-            <div className={styles.paramField}>
-              <span className={styles.paramLabel}>重试次数</span>
-              <InputNumber size="small" defaultValue={editing.retries} min={0} max={5} />
-            </div>
-            {editing.type === "Playwright" && (
-              <div className={styles.paramField}>
-                <span className={styles.paramLabel}>静态解析失败后渲染兜底</span>
-                <Switch size="small" defaultChecked={editing.fallback} />
+      <div className={styles.sourceToolbar}>
+        <div className={styles.sourceToolbarTitle}>
+          采集器清单
+          <small>
+            共 {rows.length} 个 · {runningLabel} {runningCount} 个
+          </small>
+        </div>
+        <div className={styles.sourceToolbarActions}>
+          <Button
+            size="small"
+            icon={<RefreshCw size={13} />}
+            onClick={() => {
+              void collectorsReq.refresh();
+              void overviewReq.refresh();
+            }}
+          >
+            刷新
+          </Button>
+          <Button
+            size="small"
+            type="primary"
+            icon={<Plus size={13} />}
+            disabled={collectorsReq.loading || collectors.length === 0}
+            onClick={() => setTaskOpen(true)}
+          >
+            新建采集任务
+          </Button>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className={styles.sourceEmpty}>
+          {collectorsReq.loading ? "加载中…" : "暂无采集器"}
+        </div>
+      ) : (
+        <div className={styles.sourceGrid}>
+          {rows.map((row) => {
+            const { channel, spec } = row;
+            const on = enabled && !disabled.includes(channel.collector_code);
+            const statusText = !channel.available
+              ? "代码停用"
+              : !overview
+                ? overviewReq.error
+                  ? "监控不可用"
+                  : "状态加载中"
+                : !enabled
+                  ? "总开关关闭"
+                  : on
+                    ? "采集中"
+                    : "已停用";
+            const statusTone: PillTone = !channel.available
+              ? "neutral"
+              : !overview
+                ? overviewReq.error
+                  ? "neutral"
+                  : "warning"
+                : !enabled
+                  ? "warning"
+                  : on
+                    ? "success"
+                    : "neutral";
+            const lastRunTime = channel.last_run_at
+              ? formatTime(channel.last_run_at, "MM-DD HH:mm")
+              : "—";
+            return (
+              <div
+                key={channel.collector_code}
+                className={styles.sourceCard}
+                onClick={() =>
+                  setActiveCollector({
+                    code: channel.collector_code,
+                    name: channel.name,
+                  })
+                }
+              >
+                <div className={styles.sourceCardHead}>
+                  <div>
+                    <div className={styles.sourceCardTitle}>{channel.name}</div>
+                    <div className={styles.sourceCardCode}>
+                      {channel.collector_code}
+                      {spec ? ` · ${spec.collector_type}` : " · 代码停用"}
+                    </div>
+                  </div>
+                  <StatusPill tone={RISK_TONE[channel.risk_level] ?? "neutral"}>
+                    {channel.risk_level}
+                  </StatusPill>
+                </div>
+
+                <div className={styles.sourceCardStats}>
+                  <span>
+                    状态{" "}
+                    <StatusPill tone={statusTone} dot>
+                      {statusText}
+                    </StatusPill>
+                  </span>
+                  <span>
+                    最近{" "}
+                    {channel.last_status ? (
+                      <StatusPill tone={RUN_TONE[channel.last_status] ?? "neutral"}>
+                        {RUN_LABEL[channel.last_status] ?? channel.last_status}
+                      </StatusPill>
+                    ) : (
+                      <b>—</b>
+                    )}{" "}
+                    {lastRunTime}
+                  </span>
+                  <span>
+                    冷却 <b>{cooldownText(cooldownByCode.get(channel.collector_code))}</b>
+                  </span>
+                </div>
+
+                <div className={styles.sourceCardMeta}>
+                  <span>{spec ? pacingText(spec) : "采集参数不可用"}</span>
+                  <span>可采字段 {spec?.available_fields.length ?? 0} 个</span>
+                </div>
+                {spec?.notes && <div className={styles.sourceCardMeta}>{spec.notes}</div>}
+
+                <div
+                  className={styles.sourceCardActions}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <span>
+                    启用{" "}
+                    <Switch
+                      size="small"
+                      checked={!disabled.includes(channel.collector_code)}
+                      disabled={!channel.available || saving || !overview}
+                      onChange={(next) =>
+                        void toggleCollector(channel.collector_code, next)
+                      }
+                    />
+                  </span>
+                  <span className={styles.sourceCardActionRight}>
+                    <Button
+                      size="mini"
+                      icon={<ListChecks size={12} />}
+                      onClick={() =>
+                        setActiveCollector({
+                          code: channel.collector_code,
+                          name: channel.name,
+                        })
+                      }
+                    >
+                      执行明细
+                    </Button>
+                  </span>
+                </div>
               </div>
-            )}
-            <div className={styles.versionList}>
-              <div className={styles.versionRow}>
-                <StatusPill tone="neutral">{editing.configVersion}</StatusPill>
-                <span>当前生效 · 窗口 {editing.window}</span>
-              </div>
-              <div className={styles.versionRow}>
-                <StatusPill tone="neutral">源配置 V{Math.max(1, parseInt(editing.configVersion.slice(-1), 10) - 1)}</StatusPill>
-                <span>旧版本（只读）</span>
-                <Button size="mini" className={styles.versionActive} onClick={saveConfig}>
-                  回滚到此版
-                </Button>
-              </div>
-            </div>
-            <Button
-              type="primary"
-              size="small"
-              shape="round"
-              icon={<Plus size={13} />}
-              style={{ marginTop: 16 }}
-              onClick={saveConfig}
-            >
-              保存并生成新版本
-            </Button>
-          </div>
-        )}
-      </Drawer>
+            );
+          })}
+        </div>
+      )}
+
+      {activeCollector && (
+        <CollectorRunsDrawer
+          collectorCode={activeCollector.code}
+          collectorName={activeCollector.name}
+          onClose={() => setActiveCollector(null)}
+        />
+      )}
+      {taskOpen && (
+        <SourceTaskDrawer
+          collectors={collectors}
+          onClose={() => setTaskOpen(false)}
+          onDone={() => {
+            void collectorsReq.refresh();
+            void overviewReq.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -87,6 +87,9 @@ export function ConfigCenterPage() {
         </Tabs.TabPane>
         <Tabs.TabPane key="keywords" title="关键词库">
           <PanelCard flush>
+            <p className={styles.hint} style={{ padding: "8px 14px" }}>
+              关键词配置后端接口尚未接入：当前为示意数据，编辑不会持久化。
+            </p>
             <KeywordGroups />
           </PanelCard>
         </Tabs.TabPane>
