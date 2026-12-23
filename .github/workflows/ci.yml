@@ -6,9 +6,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ["orchard/**", "apps/**", "packages/**", "scripts/**", "infra/**", ".github/workflows/ci.yml"]
   pull_request:
-    paths: ["orchard/**", "apps/**", "packages/**", "scripts/**", "infra/**", ".github/workflows/ci.yml"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -48,26 +46,23 @@ jobs:
   frontend:
     name: 前端（lint / build）
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: orchard/apps/orchard-admin-web
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 12.4.1
-          package_json_file: orchard/apps/orchard-admin-web/package.json
+          version: 10.18.3
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: orchard/apps/orchard-admin-web/pnpm-lock.yaml
+          # monorepo 单一锁文件在仓库根（pnpm-workspace.yaml 覆盖 orchard/apps/*）
+          cache-dependency-path: pnpm-lock.yaml
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
       - name: lint
-        run: pnpm lint
+        run: pnpm --filter orchard-admin-web lint
       - name: build
-        run: pnpm build
+        run: pnpm --filter orchard-admin-web build
 
   # xm-pro portal job 待前端批次补（lint + build）
   # deploy 不在本 workflow：见 deploy.yml（CI 成功后 Actions SSH 执行部署），
