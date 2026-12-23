@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.models import Role, SysUser
 from app.modules.auth.security import hash_password
 from app.modules.decision.models import PRICE_CATEGORY_PRODUCE, GoodsPriceSnapshot
-from app.modules.mobile.service import today_bounds
+from app.modules.mobile.service import now_local, today_bounds
 from tests.conftest import TEST_PASSWORD
 
 pytestmark = pytest.mark.asyncio
@@ -203,8 +203,9 @@ async def test_family_home_blocks(
 
     # 逾期与列表自洽（时间无关）：列表含全部 open（planned_at ≤ 今日末），
     # 其中计划时间已过当前时刻的即为逾期——今日内待做任务是否已过点
-    # 取决于运行时刻，不硬编码条数（出参为无偏移 ISO，按项目口径即 UTC）
-    now2 = datetime.now(UTC).replace(tzinfo=None)
+    # 取决于运行时刻，不硬编码条数。测试库 SQLite 落库截断时区，出参是无偏移
+    # 的东八区墙上时间，比较基准必须同口径（用 UTC now 会漏算晚于 UTC 时刻的任务）
+    now2 = now_local().replace(tzinfo=None)
     planned = [datetime.fromisoformat(item["planned_at"]) for item in data["tasks"]["items"]]
     assert data["tasks"]["overdue"] == sum(1 for t in planned if t < now2)
 
