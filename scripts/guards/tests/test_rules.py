@@ -159,6 +159,14 @@ class LayoutRulesTest(unittest.TestCase):
             found = check_backend_layout.check_module_root_files(app)
             self.assertEqual(rules_of(found), ["LAYOUT-008"])
 
+    def test_tests_layout_requires_mirror_dirs(self) -> None:
+        files = {"tests/core/test_a.py": "x = 1\n", "tests/modules/m/test_b.py": "x = 1\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            good = check_backend_layout.check_tests_layout(build_tree(Path(tmp), files))
+            self.assertEqual(good, [])
+            bad = build_tree(Path(tmp) / "bad", {"tests/test_x.py": "x = 1\n"})
+            self.assertIn("LAYOUT-009", rules_of(check_backend_layout.check_tests_layout(bad)))
+
 
 class ApiRulesTest(unittest.TestCase):
     """API-*：信封、分页、返回体、分层泄漏、入参字段、错误码。"""
@@ -439,9 +447,8 @@ class FrontendRulesTest(unittest.TestCase):
         self.assertEqual(check_frontend.check_request_entry(web), [])
 
     def test_guard_allow_comment_suppresses(self) -> None:
-        web = self._web(
-            {"a.tsx": "# guard: allow-FE-002 演示豁免\nuseRequest(fetch, { pollingInterval: 3000 });\n"}
-        )
+        src = "# guard: allow-FE-002 豁免\nuseRequest(fetch, {pollingInterval: 3000});\n"
+        web = self._web({"a.tsx": src})
         self.assertEqual(check_frontend.check_no_fixed_polling(web), [])
 
     def test_component_size_thresholds_and_exemptions(self) -> None:

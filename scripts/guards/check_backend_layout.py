@@ -1,7 +1,7 @@
 """LAYOUT 规则：后端目录形态与文件行数。
 
 对应规范：[后端规范 §4](../docs/规范/后端规范.md) 文件行数上限、[§2/§3] 目录与分层。
-规则 ID：LAYOUT-001 ~ LAYOUT-008。
+规则 ID：LAYOUT-001 ~ LAYOUT-009。
 """
 
 from __future__ import annotations
@@ -200,6 +200,32 @@ def check_layer_import_direction(api_app: Path) -> list[Violation]:
     return violations
 
 
+def check_tests_layout(api_app: Path) -> list[Violation]:
+    """LAYOUT-009：tests/ 根平铺 test_*.py 必报；只能落 tests/core/ 或 tests/modules/**。"""
+    violations: list[Violation] = []
+    tests_root = api_app.parent / "tests"
+    if not tests_root.is_dir():
+        return violations
+    for path in iter_files(tests_root, {".py"}):
+        if not path.name.startswith("test_"):
+            continue
+        parts = path.relative_to(tests_root).parts
+        if len(parts) >= 2 and parts[0] in {"core", "modules"}:
+            continue
+        if _exempted(path, "LAYOUT-009"):
+            continue
+        violations.append(
+            Violation(
+                "LAYOUT-009",
+                path,
+                1,
+                "test_* 平铺在 tests/ 根，应按归属归入 tests/core/ 或 tests/modules/<module>/"
+                "（见测试规范 §4）",
+            )
+        )
+    return violations
+
+
 def _check_imports(
     path: Path,
     targets: set[str],
@@ -253,4 +279,5 @@ def run(api_app: Path, repo_root: Path) -> tuple[list[Violation], list[str]]:
     violations += check_flat_layer_naming(api_app)
     violations += check_module_root_files(api_app)
     violations += check_layer_import_direction(api_app)
+    violations += check_tests_layout(api_app)
     return violations, exemptions
