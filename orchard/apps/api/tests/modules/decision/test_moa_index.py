@@ -11,7 +11,7 @@ from app.modules.decision.collectors.moa_index.spec import SPEC
 from app.modules.decision.execution.js_parser import NodeParser
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 FIXTURE = REPO_ROOT / "packages/extractor/fixtures/moa_200zs.json"
 API_URL = "http://zdscxx.moa.gov.cn:8080/nyb/200zs"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="未安装 node")

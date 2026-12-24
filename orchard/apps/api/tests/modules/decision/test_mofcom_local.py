@@ -14,7 +14,7 @@ from app.modules.decision.collectors.mofcom_local.collector import (
 from app.modules.decision.execution.js_parser import NodeParser
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 FIXTURES = REPO_ROOT / "packages/extractor/fixtures"
 LIST_FIXTURE = FIXTURES / "mofcom_local_list.json"
 GX_ARTICLE = FIXTURES / "mofcom_gx_article.html"

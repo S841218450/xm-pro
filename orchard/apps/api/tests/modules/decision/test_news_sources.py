@@ -12,7 +12,7 @@ from app.modules.decision.collectors.moa_gov.collector import MoaGovCollector
 from app.modules.decision.execution.js_parser import NodeParser
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 FIXTURES = REPO_ROOT / "packages/extractor/fixtures"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="未安装 node")
 

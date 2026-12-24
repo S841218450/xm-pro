@@ -15,7 +15,7 @@ from app.modules.decision.collectors.stats_agri_input.collector import (
 from app.modules.decision.execution.js_parser import NodeParser
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 LIST_FIXTURE = REPO_ROOT / "packages/extractor/fixtures/stats_list.html"
 ARTICLE_FIXTURE = REPO_ROOT / "packages/extractor/fixtures/stats_agri_article.html"
 LIST_URL = "https://www.stats.gov.cn/sj/zxfb/"

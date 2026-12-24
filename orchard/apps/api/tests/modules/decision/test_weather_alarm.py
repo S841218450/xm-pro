@@ -10,7 +10,7 @@ from app.modules.decision.collectors.weather.collector import WeatherAlarmCollec
 from app.modules.decision.execution.js_parser import NodeParser
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 FIXTURE = REPO_ROOT / "packages/extractor/fixtures/weather_alarm.js"
 ALARM_URL = "http://product.weather.com.cn/alarm/grepalarm_cn.php"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="未安装 node")

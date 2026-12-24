@@ -13,7 +13,7 @@ from app.modules.decision.execution.js_parser import (
 )
 
 pytestmark = pytest.mark.asyncio
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 FIXTURE = REPO_ROOT / "packages" / "extractor" / "fixtures" / "gov_list.shtml"
 PAGE_URL = "http://nynct.gxzf.gov.cn/zwgk/tzgg/index.shtml"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="未安装 node")

@@ -21,7 +21,7 @@ def _code(exc_info: pytest.ExceptionInfo[BizError]) -> int:
 
 def test_each_collector_owns_a_package() -> None:
     """一采集器一目录：每个子包里必须有 spec.py，且其 SPEC 已注册。"""
-    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "decision" / "collectors"
+    root = Path(__file__).resolve().parents[3] / "app" / "modules" / "decision" / "collectors"
     packages = sorted(
         p.name
         for p in root.iterdir()
