@@ -24,6 +24,7 @@ LIST_FIELDS = {
     "name",
     "mode",
     "enabled",
+    "target_kind",
     "window_from",
     "window_to",
     "subtask_count",
@@ -34,6 +35,7 @@ DETAIL_ONLY = {
     "retry_cap",
     "skip_probability",
     "remark",
+    "target_intent",
     "created_at",
     "subtasks",
 }
@@ -75,7 +77,7 @@ async def test_run_status_only_returns_progress(
     response = await client.get(f"{BASE}/runs/{run_id}/status", headers=admin_headers)
     status = response.json()["data"]
 
-    assert set(status) == {"status", "attempts", "finished_at"}
+    assert set(status) == {"status", "attempts", "finished_at", "stats"}
     assert status["status"] == "pending"
 
 
@@ -110,7 +112,7 @@ async def test_batch_status_returns_status_fields_only(
 
     rows = response.json()["data"]
     assert len(rows) == 1  # 不存在的 id 被忽略
-    assert set(rows[0]) == {"id", "status", "attempts", "finished_at"}
+    assert set(rows[0]) == {"id", "status", "attempts", "finished_at", "stats"}
     assert rows[0]["id"] == run_id
 
 
