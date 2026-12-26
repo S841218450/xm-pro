@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel, TargetKind
 
 
 class GovParams(BaseModel):
@@ -25,6 +25,7 @@ class GovParams(BaseModel):
 SPEC = CollectorSpec(
     code="gx_gov",
     name="广西涉农政务站群",
+    target_kind=TargetKind.POLICY,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.PAGE,

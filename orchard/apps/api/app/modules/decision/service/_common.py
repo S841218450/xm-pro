@@ -8,7 +8,7 @@ from app.core.http.error_codes import COLLECT_COLLECTOR_NOT_FOUND
 from app.core.http.exceptions import BizError
 from app.modules.system.models import JobRun
 
-from ..collectors import get_collector, validate_subtask
+from ..collectors import TARGET_KIND_LABELS, get_collector, validate_subtask
 from ..collectors.base import pacing_for
 from ..models import CollectPlan, CollectSubtask
 from ..schemas import (
@@ -32,6 +32,8 @@ def collector_out(spec: Any) -> CollectorOut:
     return CollectorOut(
         code=spec.code,
         name=spec.name,
+        target_kind=spec.target_kind.value,
+        target_kind_label=TARGET_KIND_LABELS[spec.target_kind],
         collector_type=spec.collector_type.value,
         risk_level=spec.risk_level.value,
         pagination_kind=spec.pagination_kind.value,
@@ -53,6 +55,7 @@ def plan_out(plan: CollectPlan, subtask_count: int) -> PlanOut:
         name=plan.name,
         mode=plan.mode,
         enabled=plan.enabled,
+        target_kind=plan.target_kind,
         window_from=plan.window_from,
         window_to=plan.window_to,
         subtask_count=subtask_count,
@@ -70,6 +73,7 @@ def plan_detail_out(
         retry_cap=plan.retry_cap,
         skip_probability=plan.skip_probability,
         remark=plan.remark,
+        target_intent=plan.target_intent,
         created_at=plan.created_at,
         subtasks=subtasks,
     )

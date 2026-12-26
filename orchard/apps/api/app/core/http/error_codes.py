@@ -35,6 +35,9 @@ DECISION_COLLECT_DISABLED = 2009  # 采集已关闭（总开关或该采集器�
 DECISION_DUPLICATE = 2010  # 同一业务键已存在（价格同采样时刻/资讯指纹重复）
 DECISION_ASSET_NOT_FOUND = 2011  # 文件资产（失败快照）不存在
 DECISION_RAW_NOT_FOUND = 2012  # 采集原始行不存在
+DECISION_RULE_NOT_FOUND = 2013  # 过滤规则不存在
+DECISION_PROBE_BLOCKED = 2014  # 试采被目标站拒绝（403/429/503）
+DECISION_PROBE_FAILED = 2015  # 试采抓取或解析失败
 
 # ---- 12xx 主数据 ----
 MD_NOT_FOUND = 1201  # 目标不存在（含软删后）

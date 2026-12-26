@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class HuiNongParams(BaseModel):
@@ -24,6 +24,7 @@ class HuiNongParams(BaseModel):
 SPEC = CollectorSpec(
     code="hui_nong",
     name="惠农网产地行情",
+    target_kind=TargetKind.PRODUCE_PRICE,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.MEDIUM,
     pagination_kind=PaginationKind.PAGE,

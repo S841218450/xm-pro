@@ -54,7 +54,12 @@ async def get_run_status(session: AsyncSession, run_id: str) -> RunStatusOut:
     run = await repo.get_run(session, run_id)
     if run is None:
         raise BizError(DECISION_RUN_NOT_FOUND, "执行记录不存在")
-    return RunStatusOut(status=run.status, attempts=run.attempts, finished_at=run.finished_at)
+    return RunStatusOut(
+        status=run.status,
+        attempts=run.attempts,
+        finished_at=run.finished_at,
+        stats=run.stats,
+    )
 
 
 async def list_run_statuses(session: AsyncSession, ids: list[str]) -> list[RunStatusItemOut]:
@@ -64,7 +69,11 @@ async def list_run_statuses(session: AsyncSession, ids: list[str]) -> list[RunSt
     rows = await repo.list_runs_by_ids(session, ids)
     return [
         RunStatusItemOut(
-            id=run.id, status=run.status, attempts=run.attempts, finished_at=run.finished_at
+            id=run.id,
+            status=run.status,
+            attempts=run.attempts,
+            finished_at=run.finished_at,
+            stats=run.stats,
         )
         for run in rows
     ]

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class JdDetailParams(BaseModel):
@@ -14,6 +14,7 @@ class JdDetailParams(BaseModel):
 SPEC = CollectorSpec(
     code="jd_detail",
     name="京东商品详情（浏览器兜底）",
+    target_kind=TargetKind.AGRI_INPUT,
     collector_type=CollectorType.BROWSER_DETAIL,
     risk_level=RiskLevel.HIGH,
     pagination_kind=PaginationKind.NONE,

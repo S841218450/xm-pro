@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class MoaParams(BaseModel):
@@ -18,6 +18,7 @@ class MoaParams(BaseModel):
 SPEC = CollectorSpec(
     code="moa_gov",
     name="农业农村部政策法规",
+    target_kind=TargetKind.POLICY,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.NONE,
