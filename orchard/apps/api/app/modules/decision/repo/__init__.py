@@ -24,23 +24,29 @@ from .prices import (
     list_price_varieties,
 )
 from .raw import count_filters, get_raw_item, list_raw_items
+from .rules import get_rule, list_enabled_rules, list_rules
 from .runs import get_run, list_events, list_runs, list_runs_by_ids
+from .workbench import alert_events_since, failed_runs_since, window_job_stats
 
 __all__ = [
+    "alert_events_since",
     "collect_counts",
     "count_filters",
     "count_subtasks",
     "existing_fingerprints",
     "existing_price_keys",
+    "failed_runs_since",
     "get_asset",
     "get_info",
     "get_info_by_fingerprint",
     "get_plan",
     "get_price_snapshot",
     "get_raw_item",
+    "get_rule",
     "get_run",
     "list_assets_before",
     "list_enabled_plans",
+    "list_enabled_rules",
     "list_events",
     "list_keywords",
     "list_infos",
@@ -50,7 +56,9 @@ __all__ = [
     "list_raw_items",
     "list_runs",
     "list_runs_by_ids",
+    "list_rules",
     "list_subtasks",
     "recent_collect_status",
     "touch_base_items",
+    "window_job_stats",
 ]
