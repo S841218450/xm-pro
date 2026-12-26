@@ -7,7 +7,11 @@ import { formatTime } from "@orchard/shared/time";
 import type { RunOut } from "@/features/insight/collect-plans/types";
 
 import type { FunnelData, FunnelWindow, HitRatePoint, SourceToday, TrendPoint } from "./mock";
-import type { MonitorOverview } from "./types";
+import type {
+  FunnelOut,
+  MonitorOverview,
+  WorkbenchAlertOut,
+} from "./types";
 
 export type AlertLevel = "P0" | "P1" | "P2";
 export type WorkerStatus = "正常" | "限流冷却" | "故障" | "停用";
@@ -103,42 +107,36 @@ export function aggregateSourceToday(
   return rows.sort((a, b) => b.count - a.count).slice(0, 8);
 }
 
-/** 汇总漏斗：基于最近运行记录的四项统计聚合（单次漏斗走运行详情）。 */
-export function aggregateFunnel(runs: RunOut[], window: FunnelWindow): FunnelData {
-  const since =
-    window === "24h"
-      ? dayjs().subtract(24, "hour")
-      : dayjs().subtract(window === "7d" ? 7 : 30, "day");
-  let fetched = 0;
-  let filtered = 0;
-  let duplicated = 0;
-  let persisted = 0;
-  let count = 0;
-  for (const run of runs) {
-    if (dayjs(run.created_at).isBefore(since)) continue;
-    count += 1;
-    fetched += runStat(run, "fetched");
-    filtered += runStat(run, "filtered");
-    duplicated += runStat(run, "duplicate");
-    persisted += runStat(run, "persisted");
-  }
-  const afterFilter = Math.max(fetched - filtered - duplicated, 0);
-  const stored = Math.min(persisted, afterFilter);
-  const label = window === "24h" ? "近 24 小时" : window === "7d" ? "近 7 日" : "近 30 日";
+const WINDOW_LABEL: Record<FunnelWindow, string> = {
+  "24h": "近 24 小时",
+  "7d": "近 7 日",
+  "30d": "近 30 日",
+};
+
+/** 服务端漏斗（raw → passed → persisted）适配为 FunnelCard 的三层结构。 */
+export function toFunnelData(out: FunnelOut | undefined, window: FunnelWindow): FunnelData {
+  const [raw, passed, persisted] = out?.layers ?? [];
+  const l1 = raw?.count ?? 0;
+  const l2 = passed?.count ?? 0;
+  const stored = Math.min(persisted?.count ?? 0, l2);
   return {
-    scope: `${label} · 最近 ${count} 条任务`,
+    scope: `${WINDOW_LABEL[window]} · 最近 ${out?.runs ?? 0} 条任务`,
     layers: [
       {
         key: "l1",
         label: "L1 初始数据",
-        count: fetched,
-        drop: { parse: 0, filtered, duplicated },
+        count: l1,
+        drop: {
+          parse: 0,
+          filtered: passed?.drop_filtered ?? 0,
+          duplicated: passed?.drop_duplicated ?? 0,
+        },
       },
       {
         key: "l2",
         label: "L2 过滤去重后",
-        count: afterFilter,
-        drop: { parse: 0, filtered: Math.max(afterFilter - stored, 0), duplicated: 0 },
+        count: l2,
+        drop: { parse: 0, filtered: Math.max(l2 - stored, 0), duplicated: 0 },
       },
       {
         key: "l3",
@@ -150,54 +148,35 @@ export function aggregateFunnel(runs: RunOut[], window: FunnelWindow): FunnelDat
   };
 }
 
-/** 告警：总开关关闭、连续失败、单次失败与冷却各生成一条（不依赖独立告警表）。 */
-export function buildAlerts(runs: RunOut[], overview: MonitorOverview): WorkbenchAlert[] {
-  const names = new Map(
-    overview.channels.map((channel) => [channel.collector_code, channel.name]),
-  );
-  const alerts: WorkbenchAlert[] = [];
-  const now = formatTime(Date.now(), "MM-DD HH:mm");
+const ALERT_LEVEL: Record<string, AlertLevel> = {
+  alert: "P0",
+  warn: "P1",
+  info: "P2",
+};
 
-  if (!overview.enabled) {
+/**
+ * 告警视图：服务端告警（冷却 / 被拒 / 熔断 / 空结果 / 失败轮次）+ 本地补充「总开关关闭」。
+ */
+export function toWorkbenchAlerts(
+  items: WorkbenchAlertOut[],
+  overview: MonitorOverview | undefined,
+): WorkbenchAlert[] {
+  const alerts: WorkbenchAlert[] = items.map((item, index) => ({
+    id: `${item.kind}-${item.run_id ?? item.collector_code ?? index}`,
+    level: ALERT_LEVEL[item.level] ?? "P2",
+    title: item.title,
+    detail: item.message,
+    time: formatTime(item.occurred_at ?? Date.now(), "MM-DD HH:mm"),
+  }));
+  if (overview && !overview.enabled) {
     alerts.push({
       id: "global-disabled",
       level: "P0",
       title: "采集总开关已关闭",
       detail: "调度不再入队，采集器不会自动运行；确认是否处于人工录入回退模式。",
-      time: now,
+      time: formatTime(Date.now(), "MM-DD HH:mm"),
     });
   }
-
-  const since = dayjs().subtract(7, "day");
-  const failures = runs
-    .filter((run) => run.status === "failed" && dayjs(run.created_at).isAfter(since))
-    .sort((a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf());
-  const failCount = new Map<string, number>();
-  for (const run of failures) {
-    const code = run.scope_key ?? "unknown";
-    failCount.set(code, (failCount.get(code) ?? 0) + 1);
-  }
-  for (const run of failures.slice(0, 4)) {
-    const code = run.scope_key ?? "unknown";
-    alerts.push({
-      id: `fail-${run.id}`,
-      level: (failCount.get(code) ?? 0) >= 3 ? "P0" : "P1",
-      title: `${names.get(code) ?? code} 执行失败`,
-      detail: run.error || `已尝试 ${run.attempts} 次仍未完成`,
-      time: formatTime(run.created_at, "MM-DD HH:mm"),
-    });
-  }
-
-  for (const cooldown of overview.cooldowns) {
-    alerts.push({
-      id: `cooldown-${cooldown.collector_code}`,
-      level: "P2",
-      title: `${names.get(cooldown.collector_code) ?? cooldown.collector_code} 触发冷却`,
-      detail: `平台冷却中，剩余约 ${Math.max(1, Math.ceil(cooldown.seconds_left / 60))} 分钟`,
-      time: now,
-    });
-  }
-
   return alerts
     .sort((a, b) => a.level.localeCompare(b.level) || b.time.localeCompare(a.time))
     .slice(0, 6);

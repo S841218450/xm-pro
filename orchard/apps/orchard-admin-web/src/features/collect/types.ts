@@ -53,3 +53,54 @@ export interface TriggerResult {
   run_ids: string[];
   skipped: string[];
 }
+
+/** 用户过滤规则（collect_filter_rule）：words 存 params.words，修改即升版本。 */
+export interface FilterRuleOut {
+  id: string;
+  name: string;
+  rule_code: "keyword_exclude" | "keyword_include" | string;
+  words: string[];
+  enabled: boolean;
+  version: number;
+  updated_at: string;
+}
+
+export interface FilterRuleIn {
+  name: string;
+  rule_code: "keyword_exclude" | "keyword_include";
+  words: string[];
+  enabled?: boolean;
+}
+
+export interface RuleTestOut {
+  filtered: boolean;
+  tag: string | null;
+  message: string | null;
+  hits: { tag: string; message: string }[];
+}
+
+/** 清洗漏斗（近 N 日 run 统计聚合）。 */
+export interface FunnelLayerOut {
+  key: string;
+  label: string;
+  count: number;
+  drop_filtered: number;
+  drop_duplicated: number;
+}
+
+export interface FunnelOut {
+  window_days: number;
+  runs: number;
+  layers: FunnelLayerOut[];
+}
+
+/** 工作台告警项（冷却 / 熔断 / 空结果 / 失败轮次）。 */
+export interface WorkbenchAlertOut {
+  level: "alert" | "warn" | "info" | string;
+  kind: string;
+  collector_code?: string | null;
+  title: string;
+  message: string;
+  run_id?: string | null;
+  occurred_at?: string | null;
+}

@@ -7,39 +7,18 @@ import type { CollectorOut } from "@/features/insight/collect-plans/types";
 
 export const STEP_TITLES = ["采集目标", "采集器", "参数", "预览", "执行"];
 
-export const TARGET_OPTIONS = [
-  {
-    value: "produce_price",
-    label: "产地价格",
-    desc: "产地/批发市场行情",
-    codes: ["hui_nong", "mofcom_local"],
-  },
-  {
-    value: "agri_input",
-    label: "农资行情",
-    desc: "化肥、农药与价格指数",
-    codes: ["stats_agri_input", "moa_index", "fert_news"],
-  },
-  {
-    value: "policy",
-    label: "政策公告",
-    desc: "部委与地方政务公开",
-    codes: ["moa_gov", "gx_gov"],
-  },
-  {
-    value: "news",
-    label: "前沿资讯",
-    desc: "农科院与行业媒体",
-    codes: ["caas_news", "agri_info"],
-  },
-  {
-    value: "weather",
-    label: "气象预警",
-    desc: "极端天气与预警",
-    codes: ["weather_alarm"],
-  },
-  { value: "all", label: "全部采集器", desc: "不按业务目标筛选", codes: [] },
-];
+/** 业务基调的说明文案（分组与取值一律取后端 `/collectors/target-kinds`）。 */
+export const TARGET_KIND_DESCS: Record<string, string> = {
+  produce_price: "产地/批发市场行情",
+  agri_input: "化肥、农药与价格指数",
+  policy: "部委与地方政务公开",
+  news: "农科院与行业媒体",
+  weather: "极端天气与预警",
+  knowledge: "农技知识卡（暂无采集器）",
+  all: "不按业务目标筛选",
+};
+
+export const ALL_TARGET = "all";
 
 export const PRODUCE_PRODUCTS = [
   "砂糖橘",
@@ -176,6 +155,10 @@ export function mergeKeywords(common: string[], extra: string[]): string[] {
 
 export interface DraftSubtask extends SubTaskDraft {
   daily_item_cap: number;
+  /** 意图换参返回的说明（如“未贴入筛选 URL”）；仅展示，不提交 */
+  note?: string | null;
+  /** 需人工补充的字段指引（如惠农网贴列表 URL） */
+  manualHint?: string | null;
 }
 
 /** 新建一个子任务草稿：字段默认全选，参数取采集器默认值。 */

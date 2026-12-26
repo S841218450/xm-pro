@@ -5,26 +5,26 @@ import { useMemo, useState } from "react";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
 import {
+  buildParamDraft,
   createPlan,
   disablePlan,
+  listTargetKinds,
   triggerPlan,
 } from "@/features/insight/collect-plans/services";
-import { isEmptyParam } from "@/features/insight/collect-plans/planFormHelpers";
-import type {
-  CollectorOut,
-  PlanIn,
-  PlanMode,
-} from "@/features/insight/collect-plans/types";
+import type { CollectorOut, PlanMode } from "@/features/insight/collect-plans/types";
 
 import { ParamsStep } from "./SourceTaskParamsStep";
+import { ProbeButton } from "./SourceTaskProbe";
 import { CollectorStep, TargetStep, TaskSummary } from "./SourceTaskParts";
+import { buildPlanPayload, toCollectorParams, validateDrafts } from "./sourceTaskPayload";
 import {
+  ALL_TARGET,
   createDraft,
   EMPTY_TARGET_CONFIG,
   mergeKeywords,
   STEP_TITLES,
   suggestedKeywords,
-  TARGET_OPTIONS,
+  TARGET_KIND_DESCS,
   validateTarget,
   type DraftSubtask,
   type TargetConfig,
@@ -37,7 +37,7 @@ interface SourceTaskDrawerProps {
   onDone: () => void;
 }
 
-/** 新建采集任务：目标 → 采集器 → 参数 → 预览 → 执行（真实走采集计划创建与触发）。 */
+/** 新建采集任务：目标 → 采集器 → 参数 → 预览（试采）→ 执行（真实走采集计划创建与触发）。 */
 export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDrawerProps) {
   const { message } = useArcoFeedback();
   const [step, setStep] = useState(0);
@@ -54,21 +54,32 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
   const [intervalMinutes, setIntervalMinutes] = useState(1440);
   const [retryCap, setRetryCap] = useState(3);
   const [drafts, setDrafts] = useState<DraftSubtask[]>([]);
+  const [draftsTarget, setDraftsTarget] = useState<string | null>(null);
+  const [building, setBuilding] = useState(false);
+
+  const { data: targetKinds } = useRequest(listTargetKinds);
+  const targetOptions = useMemo(() => {
+    const options = (targetKinds ?? []).map((kind) => ({
+      value: kind.value,
+      label: kind.label,
+      desc: TARGET_KIND_DESCS[kind.value] ?? "",
+    }));
+    return [...options, { value: ALL_TARGET, label: "全部采集器", desc: "不按业务目标筛选" }];
+  }, [targetKinds]);
 
   const collectorMap = useMemo(
     () => new Map(collectors.map((collector) => [collector.code, collector])),
     [collectors],
   );
-  const targetOption = TARGET_OPTIONS.find((option) => option.value === target);
+  const targetOption = targetOptions.find((option) => option.value === target);
   const targetCollectors = useMemo(() => {
-    if (!targetOption || targetOption.value === "all") return collectors;
-    const codes = new Set(targetOption.codes);
-    return collectors.filter((collector) => codes.has(collector.code));
-  }, [collectors, targetOption]);
+    if (target === ALL_TARGET) return collectors;
+    return collectors.filter((collector) => collector.target_kind === target);
+  }, [collectors, target]);
 
   const { runAsync: execute, loading: executing } = useRequest(
     async () => {
-      const plan = await createPlan(buildPayload());
+      const plan = await createPlan(buildPlanPayload(payloadInput()));
       let result;
       try {
         result = await triggerPlan(plan.id);
@@ -103,12 +114,14 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
     setCommonKeywords([]);
     setSelected([]);
     setDrafts([]);
+    setDraftsTarget(null);
   }
 
   function changeConfig(patch: Partial<TargetConfig>) {
     const next = { ...targetConfig, ...patch };
     setTargetConfig(next);
     setCommonKeywords(suggestedKeywords(target, next));
+    setDraftsTarget(null);
   }
 
   function toggleCollector(code: string) {
@@ -137,59 +150,56 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
     return result;
   }
 
-  function validateDrafts(): string | null {
-    if (!/^\d{2}:\d{2}$/.test(windowFrom) || !/^\d{2}:\d{2}$/.test(windowTo)) {
-      return "执行窗口格式应为 HH:mm";
+  /** 进入参数步：按意图向后端换参数草稿（无构建器的采集器只换关键词，参数沿用默认）。 */
+  async function enterParamsStep(codes: string[]) {
+    if (draftsTarget === target && codes.every((code) => drafts.some((d) => d.collector_code === code))) {
+      setDrafts(draftsForSelection(codes));
+      setStep(2);
+      return;
     }
-    if (windowTo <= windowFrom) return "执行窗口的结束时间需晚于开始时间";
-    if (mode === "continuous" && intervalMinutes < 5) {
-      return "持续跟进的最小执行间隔为 5 分钟";
+    setBuilding(true);
+    try {
+      const intent = { ...targetConfig } as Record<string, unknown>;
+      const built: DraftSubtask[] = [];
+      for (const code of codes) {
+        const collector = collectorMap.get(code);
+        if (!collector) continue;
+        const draft = createDraft(collector);
+        try {
+          const res = await buildParamDraft(code, intent);
+          draft.params = { ...draft.params, ...toCollectorParams(res.params) };
+          draft.keywords = res.keywords.filter((word) => !commonKeywords.includes(word));
+          draft.note = res.note;
+          draft.manualHint = res.manual_hint;
+        } catch (error) {
+          message.warning?.(
+            `「${collector.name}」意图换参失败，已用默认参数：${
+              error instanceof Error ? error.message : "未知错误"
+            }`,
+          );
+        }
+        built.push(draft);
+      }
+      setDrafts(built);
+      setDraftsTarget(target);
+      setStep(2);
+    } finally {
+      setBuilding(false);
     }
-    for (const draft of drafts) {
-      const collector = collectorMap.get(draft.collector_code);
-      if (!collector) return `采集器 ${draft.collector_code} 当前不可用`;
-      const keywords = mergeKeywords(commonKeywords, draft.keywords);
-      if (collector.collector_type !== "http_list" && keywords.length === 0) {
-        return `「${collector.name}」至少填一个关键词`;
-      }
-      if (keywords.length > collector.pacing.max_keywords) {
-        return `「${collector.name}」最多 ${collector.pacing.max_keywords} 个关键词`;
-      }
-      if (draft.fields.length === 0) return `「${collector.name}」至少选择一个采集字段`;
-      const missingFields = collector.required_fields.filter(
-        (field) => !draft.fields.includes(field),
-      );
-      if (missingFields.length > 0) {
-        return `「${collector.name}」缺少必需字段：${missingFields.join("、")}`;
-      }
-      const missingParams = (collector.params_schema.required ?? []).filter((field) =>
-        isEmptyParam(draft.params[field]),
-      );
-      if (missingParams.length > 0) {
-        return `「${collector.name}」必填参数未填：${missingParams.join("、")}`;
-      }
-    }
-    return null;
   }
 
-  function buildPayload(): PlanIn {
+  function payloadInput() {
     return {
-      name: name.trim(),
+      name,
       mode,
-      interval_seconds: Math.max(300, Math.round(intervalMinutes * 60)),
-      retry_cap: retryCap,
-      window_from: windowFrom,
-      window_to: windowTo,
-      skip_probability: 0,
-      remark: "由采集器管理页创建",
-      subtasks: drafts.map((draft) => ({
-        collector_code: draft.collector_code,
-        keywords: mergeKeywords(commonKeywords, draft.keywords),
-        params: draft.params,
-        fields: draft.fields,
-        max_pages_per_keyword: draft.max_pages_per_keyword,
-        daily_item_cap: draft.daily_item_cap,
-      })),
+      intervalMinutes,
+      retryCap,
+      windowFrom,
+      windowTo,
+      target,
+      targetConfig,
+      drafts,
+      commonKeywords,
     };
   }
 
@@ -212,12 +222,11 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
         message.warning?.("至少选择一个采集器");
         return;
       }
-      setDrafts(draftsForSelection(selected));
-      setStep(2);
+      void enterParamsStep(selected);
       return;
     }
     if (step === 2) {
-      const invalid = validateDrafts();
+      const invalid = validateDrafts(drafts, collectorMap, payloadInput());
       if (invalid) {
         message.error?.(invalid);
         return;
@@ -250,7 +259,7 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
     }
   }
 
-  const targetLabel = targetOption?.label ?? "全部";
+  const targetLabel = targetOption?.label ?? target;
 
   return (
     <Drawer
@@ -265,7 +274,7 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
           <span className={styles.wizardSpacer} />
           {step > 0 && <Button onClick={() => setStep((prev) => prev - 1)}>上一步</Button>}
           {step < 4 ? (
-            <Button type="primary" onClick={goNext}>
+            <Button type="primary" loading={building} onClick={goNext}>
               下一步
             </Button>
           ) : (
@@ -289,6 +298,7 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
           onName={setName}
           target={target}
           onTarget={changeTarget}
+          options={targetOptions}
           config={targetConfig}
           onConfig={changeConfig}
         />
@@ -324,18 +334,39 @@ export function SourceTaskDrawer({ collectors, onClose, onDone }: SourceTaskDraw
       )}
 
       {step === 3 && (
-        <TaskSummary
-          name={name}
-          mode={mode}
-          targetLabel={targetLabel}
-          windowFrom={windowFrom}
-          windowTo={windowTo}
-          intervalMinutes={intervalMinutes}
-          retryCap={retryCap}
-          drafts={drafts}
-          collectorMap={collectorMap}
-          commonKeywords={commonKeywords}
-        />
+        <>
+          <TaskSummary
+            name={name}
+            mode={mode}
+            targetLabel={targetLabel}
+            windowFrom={windowFrom}
+            windowTo={windowTo}
+            intervalMinutes={intervalMinutes}
+            retryCap={retryCap}
+            drafts={drafts}
+            collectorMap={collectorMap}
+            commonKeywords={commonKeywords}
+          />
+          <div className={styles.wizardSection}>
+            <p className={styles.wizardNote}>
+              试采只抓第 1 页前 10 条、不落库，用来确认参数能抓回预期条目；「命中」指命中关键词白名单。
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {drafts.map((draft) => {
+                const collector = collectorMap.get(draft.collector_code);
+                if (!collector) return null;
+                return (
+                  <ProbeButton
+                    key={draft.key}
+                    collector={collector}
+                    params={draft.params}
+                    keywords={mergeKeywords(commonKeywords, draft.keywords)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </>
       )}
 
       {step === 4 && (

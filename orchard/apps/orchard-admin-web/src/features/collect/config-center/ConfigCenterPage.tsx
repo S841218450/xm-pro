@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { PanelCard } from "@/components/ui";
 import { ParamsPage } from "@/features/sysadmin/params/ParamsPage";
 
-import { KeywordGroups } from "../RulesPage";
+import { KeywordGroups } from "./KeywordGroups";
 import styles from "./ConfigCenterPage.module.scss";
 import { CollectSwitchTab } from "./CollectSwitchTab";
 import { CollectorSpecTab } from "./CollectorSpecTab";

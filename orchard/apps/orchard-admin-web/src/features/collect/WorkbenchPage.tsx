@@ -18,19 +18,21 @@ import block from "@/features/workbench/page-blocks.module.scss";
 
 import { buildCollectTrendOption, buildHitRateOption, buildSourceBarOption } from "./chartOptions";
 import { FunnelCard } from "./components/FunnelCard";
-import { getMonitorOverview, triggerCollector } from "./services";
+import { getMonitorOverview, getWorkbenchAlerts, getWorkbenchFunnel, triggerCollector } from "./services";
 import type { FunnelWindow } from "./mock";
 import styles from "./collect.module.scss";
 import {
-  aggregateFunnel,
   aggregateSourceToday,
   aggregateSuccessRate,
   aggregateTrend,
-  buildAlerts,
   buildWorkerHealths,
   runStat,
+  toFunnelData,
+  toWorkbenchAlerts,
   type WorkerStatus,
 } from "./workbenchData";
+
+const WINDOW_DAYS: Record<FunnelWindow, number> = { "24h": 1, "7d": 7, "30d": 30 };
 
 const WORKER_TONE: Record<WorkerStatus, PillTone> = {
   正常: "success",
@@ -82,6 +84,10 @@ export function WorkbenchPage() {
 
   const overviewReq = useRequest(getMonitorOverview);
   const runsReq = useRequest(() => listRuns({ page: 1, page_size: 100 }));
+  const funnelReq = useRequest(() => getWorkbenchFunnel(WINDOW_DAYS[win]), {
+    refreshDeps: [win],
+  });
+  const alertsReq = useRequest(getWorkbenchAlerts);
 
   const { runAsync: rerun, loading: rerunning } = useRequest(triggerCollector, {
     manual: true,
@@ -95,8 +101,8 @@ export function WorkbenchPage() {
     [overview],
   );
   const alerts = useMemo(
-    () => (overview ? buildAlerts(runs, overview) : []),
-    [runs, overview],
+    () => toWorkbenchAlerts(alertsReq.data?.items ?? [], overview),
+    [alertsReq.data, overview],
   );
   const trend = useMemo(() => aggregateTrend(runs), [runs]);
   const successRate = useMemo(() => aggregateSuccessRate(runs), [runs]);
@@ -104,7 +110,7 @@ export function WorkbenchPage() {
     () => (overview ? aggregateSourceToday(runs, overview) : []),
     [runs, overview],
   );
-  const funnel = useMemo(() => aggregateFunnel(runs, win), [runs, win]);
+  const funnel = useMemo(() => toFunnelData(funnelReq.data, win), [funnelReq.data, win]);
   const workers = useMemo(
     () => (overview ? buildWorkerHealths(runs, overview) : []),
     [runs, overview],
@@ -170,6 +176,8 @@ export function WorkbenchPage() {
           }
           void runsReq.refresh();
           void overviewReq.refresh();
+          void funnelReq.refresh();
+          void alertsReq.refresh();
         } catch (error) {
           message.error?.(error instanceof Error ? error.message : "重跑失败");
         }

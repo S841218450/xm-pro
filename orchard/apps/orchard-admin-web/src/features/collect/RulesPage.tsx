@@ -1,285 +1,326 @@
-import { Button, Input, Switch, Table, Tabs, Tag, InputNumber } from "@arco-design/web-react";
+import { Button, Input, Modal, Select, Table, Tag } from "@arco-design/web-react";
 import type { TableProps } from "@arco-design/web-react";
-import { FlaskConical } from "lucide-react";
+import { useRequest } from "ahooks";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { useArcoFeedback } from "@/components/arco-feedback";
-import block from "@/features/workbench/page-blocks.module.scss";
+import { formatTime } from "@orchard/shared/time";
 
-import {
-  dedupRule,
-  filterRules,
-  keywordGroups,
-  whitelistSites,
-  type FilterRule,
-  type KeywordGroup,
-  type WhitelistSite,
-} from "./mock";
+import { useArcoFeedback } from "@/components/arco-feedback";
+import { StatusPill } from "@/components/ui";
+
+import { createRule, disableRule, listRules, testRuleMatch, updateRule } from "./services";
+import type { FilterRuleOut } from "./types";
 import styles from "./collect.module.scss";
 
-/* ---------- Tab 1：关键词组（配置中心复用同一实现） ---------- */
-export function KeywordGroups() {
-  const [groups, setGroups] = useState<KeywordGroup[]>(keywordGroups);
-  const [testText, setTestText] = useState("");
-  const [testResult, setTestResult] = useState<KeywordGroup[] | null>(null);
-  const { message } = useArcoFeedback();
+const PAGE_SIZE = 20;
 
-  function runTest() {
-    if (!testText.trim()) {
-      message.warning?.("请粘贴一段 HTML 或标题文本");
-      return;
-    }
-    const hit = groups.filter((g) =>
-      g.words.some((w) => testText.toLowerCase().includes(w.toLowerCase())),
-    );
-    setTestResult(hit);
+const RULE_CODE_OPTIONS = [
+  { label: "排除词（命中即过滤）", value: "keyword_exclude" },
+  { label: "包含词（未命中即过滤）", value: "keyword_include" },
+];
+
+const RULE_CODE_LABEL: Record<string, string> = {
+  keyword_exclude: "排除词",
+  keyword_include: "包含词",
+};
+
+/** 过滤规则与关键词：用户规则 CRUD + 试匹配（写操作升版本，跑批按当时版本落 filtered_by）。 */
+export function RulesPage() {
+  const { message, modal } = useArcoFeedback();
+  const [page, setPage] = useState(1);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [ruleCode, setRuleCode] = useState<"keyword_exclude" | "keyword_include">(
+    "keyword_exclude",
+  );
+  const [wordsText, setWordsText] = useState("");
+  const [enabled, setEnabled] = useState(true);
+  const [testTitle, setTestTitle] = useState("");
+  const [testSummary, setTestSummary] = useState("");
+
+  const rulesReq = useRequest(() => listRules({ page, page_size: PAGE_SIZE }), {
+    refreshDeps: [page],
+  });
+  const rows = rulesReq.data?.list ?? [];
+  const total = rulesReq.data?.total ?? 0;
+
+  const parsedWords = wordsText
+    .split(/[,，]/)
+    .map((word) => word.trim())
+    .filter(Boolean);
+
+  const { runAsync: save, loading: saving } = useRequest(
+    async () => {
+      if (editingId) {
+        return updateRule(editingId, { name: name.trim(), words: parsedWords, enabled });
+      }
+      return createRule({ name: name.trim(), rule_code: ruleCode, words: parsedWords, enabled });
+    },
+    { manual: true },
+  );
+
+  const { runAsync: disable, loading: disabling } = useRequest(disableRule, { manual: true });
+
+  const {
+    runAsync: runTest,
+    loading: testing,
+    data: testResult,
+  } = useRequest(testRuleMatch, { manual: true });
+
+  function openCreate() {
+    setEditingId(null);
+    setName("");
+    setRuleCode("keyword_exclude");
+    setWordsText("");
+    setEnabled(true);
+    setEditorOpen(true);
   }
 
-  return (
-    <div>
-      <Table
-        rowKey="id"
-        size="small"
-        data={groups}
-        pagination={false}
-        columns={[
-          { title: "组名", dataIndex: "name", width: 130, render: (v: string) => <b>{v}</b> },
-          {
-            title: "类别",
-            dataIndex: "category",
-            width: 90,
-            render: (v: KeywordGroup["category"]) => (
-              <span className={`${block.chip} ${block.chipBlue}`}>{v}</span>
-            ),
-          },
-          {
-            title: "组内关键词（OR，组间 AND）",
-            dataIndex: "words",
-            render: (v: string[]) => (
-              <span className={styles.keywordWords}>
-                {v.map((w) => (
-                  <Tag key={w} size="small" color="green">
-                    {w}
-                  </Tag>
-                ))}
-              </span>
-            ),
-          },
-          { title: "作用域", dataIndex: "scope", width: 130 },
-          {
-            title: "版本",
-            dataIndex: "version",
-            width: 90,
-            render: (v: string) => <span className={`${block.chip} ${block.chipGray}`}>{v}</span>,
-          },
-          {
-            title: "启用",
-            dataIndex: "enabled",
-            width: 70,
-            render: (v: boolean, r: KeywordGroup) => (
-              <Switch
-                size="small"
-                checked={v}
-                onChange={(next) =>
-                  setGroups((list) =>
-                    list.map((g) => (g.id === r.id ? { ...g, enabled: next as boolean } : g)),
-                  )
-                }
-              />
-            ),
-          },
-        ]}
-      />
+  function openEdit(rule: FilterRuleOut) {
+    setEditingId(rule.id);
+    setName(rule.name);
+    setRuleCode(rule.rule_code === "keyword_include" ? "keyword_include" : "keyword_exclude");
+    setWordsText(rule.words.join("，"));
+    setEnabled(rule.enabled);
+    setEditorOpen(true);
+  }
 
-      <div className={styles.detailSection}>
-        <h4>匹配测试（不落库）</h4>
-        <div className={styles.testPanel}>
-          <Input.TextArea
-            placeholder="粘贴一段 HTML / 标题，即时试匹配关键词组"
-            value={testText}
-            onChange={setTestText}
-            autoSize={{ minRows: 2, maxRows: 5 }}
-          />
-          <Button
-            size="small"
-            type="primary"
-            icon={<FlaskConical size={13} />}
-            style={{ marginTop: 8 }}
-            onClick={runTest}
-          >
+  async function handleSave() {
+    if (!name.trim()) {
+      message.warning?.("请填写规则名称");
+      return;
+    }
+    if (parsedWords.length === 0) {
+      message.warning?.("至少填写一个关键词");
+      return;
+    }
+    try {
+      await save();
+      message.success?.(editingId ? "规则已更新（版本 +1）" : "规则已创建");
+      setEditorOpen(false);
+      rulesReq.refresh();
+    } catch (error) {
+      message.error?.(error instanceof Error ? error.message : "保存失败");
+    }
+  }
+
+  function handleDisable(rule: FilterRuleOut) {
+    modal.confirm?.({
+      title: `停用规则「${rule.name}」`,
+      content: "停用后不再参与过滤；历史记录的 filtered_by 标签仍保留该规则版本。",
+      okText: "确认停用",
+      onOk: async () => {
+        try {
+          await disable(rule.id);
+          message.success?.("已停用");
+          rulesReq.refresh();
+        } catch (error) {
+          message.error?.(error instanceof Error ? error.message : "停用失败");
+        }
+      },
+    });
+  }
+
+  async function handleTest() {
+    if (!testTitle.trim()) {
+      message.warning?.("请粘贴一条标题试用");
+      return;
+    }
+    try {
+      await runTest({ title: testTitle.trim(), summary: testSummary.trim() || undefined });
+    } catch (error) {
+      message.error?.(error instanceof Error ? error.message : "试匹配失败");
+    }
+  }
+
+  const columns: TableProps<FilterRuleOut>["columns"] = [
+    { title: "名称", dataIndex: "name" },
+    {
+      title: "类型",
+      dataIndex: "rule_code",
+      width: 110,
+      render: (value: string) => RULE_CODE_LABEL[value] ?? value,
+    },
+    {
+      title: "关键词",
+      dataIndex: "words",
+      render: (value: string[]) => value.join("、") || "--",
+    },
+    { title: "版本", dataIndex: "version", width: 80, render: (value: number) => `v${value}` },
+    {
+      title: "状态",
+      dataIndex: "enabled",
+      width: 90,
+      render: (value: boolean) => (
+        <StatusPill tone={value ? "success" : "neutral"}>{value ? "启用" : "已停用"}</StatusPill>
+      ),
+    },
+    {
+      title: "更新时间",
+      dataIndex: "updated_at",
+      width: 150,
+      render: (value: string) => formatTime(value, "MM-DD HH:mm"),
+    },
+    {
+      title: "操作",
+      width: 150,
+      render: (_: unknown, rule: FilterRuleOut) => (
+        <span style={{ display: "inline-flex", gap: 8 }}>
+          <Button size="mini" onClick={() => openEdit(rule)}>
+            编辑
+          </Button>
+          {rule.enabled && (
+            <Button
+              size="mini"
+              status="danger"
+              loading={disabling}
+              onClick={() => handleDisable(rule)}
+            >
+              停用
+            </Button>
+          )}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className={styles.wizardSection}>
+      <div className={styles.paramCard}>
+        <div className={styles.paramCardHead}>
+          <b>试匹配</b>
+          <span className={styles.pickMeta}>
+            粘贴标题/摘要即时判定（内置规则先跑 + 启用中的用户规则）；不落库、不回源
+          </span>
+        </div>
+        <div className={styles.formGrid}>
+          <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
+            <label>标题</label>
+            <Input
+              value={testTitle}
+              placeholder="例如：广西砂糖橘今日产地价小幅上涨"
+              onChange={setTestTitle}
+            />
+          </div>
+          <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
+            <label>摘要（可选）</label>
+            <Input.TextArea
+              value={testSummary}
+              autoSize={{ minRows: 1, maxRows: 3 }}
+              placeholder="粘贴摘要，留空只判标题"
+              onChange={setTestSummary}
+            />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}>
+          <Button type="primary" loading={testing} onClick={() => void handleTest()}>
             试匹配
           </Button>
           {testResult && (
-            <div className={styles.testResult}>
-              命中 {testResult.length} 个关键词组：
-              <div className={styles.matchChips}>
-                {testResult.length === 0 ? (
-                  <span className={`${block.chip} ${block.chipRed}`}>未命中任何关键词组</span>
-                ) : (
-                  testResult.map((g) => (
-                    <span key={g.id} className={`${block.chip} ${block.chipGreen}`}>
-                      {g.name}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
+            <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+              {testResult.filtered ? (
+                <Tag color="orange">会被过滤：{testResult.tag}</Tag>
+              ) : (
+                <Tag color="green">通过（不会被规则挡掉）</Tag>
+              )}
+              {testResult.message && (
+                <span className={styles.pickMeta}>{testResult.message}</span>
+              )}
+            </span>
           )}
         </div>
       </div>
-    </div>
-  );
-}
 
-/* ---------- Tab 2：过滤规则 ---------- */
-function FilterRules() {
-  const [rules, setRules] = useState<FilterRule[]>(filterRules);
-  const { message } = useArcoFeedback();
-
-  const columns: TableProps<FilterRule>["columns"] = [
-    {
-      title: "模式",
-      dataIndex: "mode",
-      width: 70,
-      render: (v: FilterRule["mode"]) => (
-        <span className={`${block.chip} ${v === "包含" ? block.chipGreen : block.chipRed}`}>{v}</span>
-      ),
-    },
-    { title: "目标", dataIndex: "target", width: 80 },
-    { title: "匹配模式", dataIndex: "pattern" },
-    { title: "作用域", dataIndex: "scope", width: 130 },
-    {
-      title: "版本",
-      dataIndex: "version",
-      width: 90,
-      render: (v: string) => <span className={`${block.chip} ${block.chipGray}`}>{v}</span>,
-    },
-    {
-      title: "启用",
-      dataIndex: "enabled",
-      width: 80,
-      render: (v: boolean, r: FilterRule) => (
-        <Switch
+      <div className={styles.paramCard}>
+        <div className={styles.paramCardHead}>
+          <b>用户过滤规则</b>
+          <span className={styles.pickMeta}>
+            共 {total} 条；修改即升版本，跑批按当时版本落 filtered_by 标签
+          </span>
+          <span style={{ flex: 1 }} />
+          <Button type="primary" size="small" icon={<Plus size={14} />} onClick={openCreate}>
+            新建规则
+          </Button>
+        </div>
+        <Table
+          rowKey="id"
           size="small"
-          checked={v}
-          onChange={(next) => {
-            if (r.builtin && !next) {
-              message.warning?.("内置规则不可停用之外的删除操作，仅可停用");
-            }
-            setRules((list) =>
-              list.map((rule) => (rule.id === r.id ? { ...rule, enabled: next as boolean } : rule)),
-            );
+          loading={rulesReq.loading}
+          columns={columns}
+          data={rows}
+          pagination={{
+            current: page,
+            pageSize: PAGE_SIZE,
+            total,
+            onChange: (next: number) => setPage(next),
+            showTotal: true,
           }}
-        />
-      ),
-    },
-  ];
-
-  return (
-    <Table rowKey="id" size="small" columns={columns} data={rules} pagination={false} />
-  );
-}
-
-/* ---------- Tab 3：政策白名单 ---------- */
-function PolicyWhitelist() {
-  const [sites, setSites] = useState<WhitelistSite[]>(whitelistSites);
-
-  const columns: TableProps<WhitelistSite>["columns"] = [
-    { title: "站点", dataIndex: "name", width: 200 },
-    { title: "域名", dataIndex: "domain", render: (v: string) => <span className={styles.mono}>{v}</span> },
-    { title: "配套解析器", dataIndex: "parser", width: 150 },
-    {
-      title: "启用",
-      dataIndex: "enabled",
-      width: 70,
-      render: (v: boolean, r: WhitelistSite) => (
-        <Switch
-          size="small"
-          checked={v}
-          onChange={(next) =>
-            setSites((list) =>
-              list.map((s) => (s.id === r.id ? { ...s, enabled: next as boolean } : s)),
-            )
+          noDataElement={
+            <div className={styles.sourceEmpty}>
+              还没有用户规则。内置规则（噪音词 / 标题过短 / 时间异常）已默认生效，可在上方试匹配验证。
+            </div>
           }
         />
-      ),
-    },
-  ];
-
-  return (
-    <div>
-      <p className={styles.paramHint}>
-        广西站群目标站点清单（与通用 TRS 解析器配套）：白名单外来源不入政策库。
-      </p>
-      <Table rowKey="id" size="small" columns={columns} data={sites} pagination={false} />
-    </div>
-  );
-}
-
-/* ---------- Tab 4：去重规则 ---------- */
-function DedupRules() {
-  const [similarity, setSimilarity] = useState(dedupRule.titleSimilarity);
-
-  return (
-    <div>
-      <p className={styles.paramHint}>
-        URL 规范化规则 + 标题相似度阈值，均在清洗重放时计算（raw 层不做业务判断）。
-      </p>
-      <div className={styles.versionRow} style={{ marginBottom: 16 }}>
-        <span className={`${block.chip} ${block.chipGray}`}>{dedupRule.version}</span>
-        <span>当前生效版本</span>
       </div>
-      <div className={styles.detailSection}>
-        <h4>URL 规范化规则</h4>
-        <div className={styles.keywordWords}>
-          {dedupRule.urlNormalize.map((r) => (
-            <span key={r} className={`${block.chip} ${block.chipBlue}`}>
-              {r}
-            </span>
-          ))}
+
+      <p className={styles.wizardNote}>
+        内置规则（代码层，不可关闭）：噪音词（广告/推广/点击查看/版权所有/网站地图/无障碍）、标题少于
+        8 字、发布时间在未来。用户规则在内置规则之后执行，命中即写入 filtered_by = 规则代码@版本。
+      </p>
+
+      <Modal
+        visible={editorOpen}
+        title={editingId ? "编辑过滤规则" : "新建过滤规则"}
+        okText={editingId ? "保存（版本 +1）" : "创建"}
+        confirmLoading={saving}
+        onOk={() => void handleSave()}
+        onCancel={() => setEditorOpen(false)}
+        unmountOnExit
+      >
+        <div className={styles.wizardSection}>
+          <div className={styles.fieldBlock}>
+            <label>规则名称</label>
+            <Input
+              value={name}
+              maxLength={60}
+              placeholder="例如：排除团购促销"
+              onChange={setName}
+            />
+          </div>
+          <div className={styles.fieldBlock}>
+            <label>规则类型</label>
+            <Select
+              value={ruleCode}
+              options={RULE_CODE_OPTIONS}
+              disabled={Boolean(editingId)}
+              onChange={(value) =>
+                setRuleCode(value === "keyword_include" ? "keyword_include" : "keyword_exclude")
+              }
+            />
+          </div>
+          <div className={styles.fieldBlock}>
+            <label>关键词（以逗号分隔，可多个）</label>
+            <Input
+              value={wordsText}
+              placeholder="例如：促销，团购"
+              onChange={setWordsText}
+            />
+          </div>
+          <div className={styles.fieldBlock}>
+            <label>启用</label>
+            <Select
+              value={enabled ? "on" : "off"}
+              options={[
+                { label: "启用", value: "on" },
+                { label: "停用", value: "off" },
+              ]}
+              onChange={(value) => setEnabled(value === "on")}
+            />
+          </div>
         </div>
-      </div>
-      <div className={styles.detailSection}>
-        <h4>标题相似度阈值</h4>
-        <InputNumber
-          value={similarity}
-          min={0.5}
-          max={1}
-          step={0.01}
-          onChange={(v) => setSimilarity(Number(v ?? 0.92))}
-        />
-        <span style={{ marginLeft: 12, fontSize: 12, color: "#86909c" }}>
-          相似度 ≥ {similarity.toFixed(2)} 判定为重复
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** 过滤规则与关键词：决定"采什么、留什么"，规则全版本化。mock 数据。 */
-export function RulesPage() {
-  return (
-    <div className={styles.page}>
-      <p className={styles.paramHint}>
-        规则配置后端接口尚未接入：本页关键词组、过滤规则、政策白名单与去重规则均为示意数据，
-        开关与编辑不会持久化，也不会影响实际采集。
-      </p>
-      <div className={block.card}>
-        <Tabs defaultActiveTab="keywords">
-          <Tabs.TabPane title="关键词组" key="keywords">
-            <KeywordGroups />
-          </Tabs.TabPane>
-          <Tabs.TabPane title="过滤规则" key="rules">
-            <FilterRules />
-          </Tabs.TabPane>
-          <Tabs.TabPane title="政策来源白名单" key="whitelist">
-            <PolicyWhitelist />
-          </Tabs.TabPane>
-          <Tabs.TabPane title="去重规则" key="dedup">
-            <DedupRules />
-          </Tabs.TabPane>
-        </Tabs>
-      </div>
+      </Modal>
     </div>
   );
 }
