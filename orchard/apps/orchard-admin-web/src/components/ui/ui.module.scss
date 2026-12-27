@@ -67,6 +67,12 @@
   min-width: 0;
 }
 
+/* 看板口径板材：对齐生产看板内容卡（16px 圆角 + 轻浮影） */
+.panel.panelFlat {
+  border-radius: $radius-card;
+  box-shadow: $shadow-content;
+}
+
 .panelHead {
   display: flex;
   align-items: center;
