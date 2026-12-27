@@ -187,85 +187,97 @@ export function RulesPage() {
   ];
 
   return (
-    <div className={styles.wizardSection}>
-      <div className={styles.paramCard}>
-        <div className={styles.paramCardHead}>
-          <b>试匹配</b>
-          <span className={styles.pickMeta}>
-            粘贴标题/摘要即时判定（内置规则先跑 + 启用中的用户规则）；不落库、不回源
-          </span>
-        </div>
-        <div className={styles.formGrid}>
-          <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
-            <label>标题</label>
-            <Input
-              value={testTitle}
-              placeholder="例如：广西砂糖橘今日产地价小幅上涨"
-              onChange={setTestTitle}
-            />
-          </div>
-          <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
-            <label>摘要（可选）</label>
-            <Input.TextArea
-              value={testSummary}
-              autoSize={{ minRows: 1, maxRows: 3 }}
-              placeholder="粘贴摘要，留空只判标题"
-              onChange={setTestSummary}
-            />
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}>
-          <Button type="primary" loading={testing} onClick={() => void handleTest()}>
-            试匹配
-          </Button>
-          {testResult && (
-            <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-              {testResult.filtered ? (
-                <Tag color="orange">会被过滤：{testResult.tag}</Tag>
-              ) : (
-                <Tag color="green">通过（不会被规则挡掉）</Tag>
-              )}
-              {testResult.message && (
-                <span className={styles.pickMeta}>{testResult.message}</span>
-              )}
+    <div className={styles.page}>
+      <section className={styles.card}>
+        <div className={styles.cardHead}>
+          <div>
+            <h3 className={styles.cardTitle}>试匹配</h3>
+            <span className={styles.cardMeta}>
+              粘贴标题/摘要即时判定（内置规则先跑 + 启用中的用户规则）；不落库、不回源
             </span>
-          )}
+          </div>
         </div>
-      </div>
+        <div className={styles.cardBody}>
+          <div className={styles.formGrid}>
+            <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
+              <label>标题</label>
+              <Input
+                value={testTitle}
+                placeholder="例如：广西砂糖橘今日产地价小幅上涨"
+                onChange={setTestTitle}
+              />
+            </div>
+            <div className={`${styles.fieldBlock} ${styles.fieldWide}`}>
+              <label>摘要（可选）</label>
+              <Input.TextArea
+                value={testSummary}
+                autoSize={{ minRows: 1, maxRows: 3 }}
+                placeholder="粘贴摘要，留空只判标题"
+                onChange={setTestSummary}
+              />
+            </div>
+          </div>
+          <div className={styles.testBar}>
+            <Button type="primary" loading={testing} onClick={() => void handleTest()}>
+              试匹配
+            </Button>
+            {testResult && (
+              <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                {testResult.filtered ? (
+                  <Tag color="orange">会被过滤：{testResult.tag}</Tag>
+                ) : (
+                  <Tag color="green">通过（不会被规则挡掉）</Tag>
+                )}
+                {testResult.message && (
+                  <span className={styles.pickMeta}>{testResult.message}</span>
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
 
-      <div className={styles.paramCard}>
-        <div className={styles.paramCardHead}>
-          <b>用户过滤规则</b>
-          <span className={styles.pickMeta}>
-            共 {total} 条；修改即升版本，跑批按当时版本落 filtered_by 标签
-          </span>
-          <span style={{ flex: 1 }} />
-          <Button type="primary" size="small" icon={<Plus size={14} />} onClick={openCreate}>
+      <section className={styles.card}>
+        <div className={styles.cardHead}>
+          <div>
+            <h3 className={styles.cardTitle}>用户过滤规则</h3>
+            <span className={styles.cardMeta}>
+              共 {total} 条 · 修改即升版本，跑批按当时版本落 filtered_by 标签
+            </span>
+          </div>
+          <Button
+            type="primary"
+            size="small"
+            icon={<Plus size={14} />}
+            onClick={openCreate}
+          >
             新建规则
           </Button>
         </div>
-        <Table
-          rowKey="id"
-          size="small"
-          loading={rulesReq.loading}
-          columns={columns}
-          data={rows}
-          pagination={{
-            current: page,
-            pageSize: PAGE_SIZE,
-            total,
-            onChange: (next: number) => setPage(next),
-            showTotal: true,
-          }}
-          noDataElement={
-            <div className={styles.sourceEmpty}>
-              还没有用户规则。内置规则（噪音词 / 标题过短 / 时间异常）已默认生效，可在上方试匹配验证。
-            </div>
-          }
-        />
-      </div>
+        <div className={styles.cardBodyFlush}>
+          <Table
+            rowKey="id"
+            size="small"
+            loading={rulesReq.loading}
+            columns={columns}
+            data={rows}
+            pagination={{
+              current: page,
+              pageSize: PAGE_SIZE,
+              total,
+              onChange: (next: number) => setPage(next),
+              showTotal: true,
+            }}
+            noDataElement={
+              <div className={styles.sourceEmpty}>
+                还没有用户规则。内置规则（噪音词 / 标题过短 / 时间异常）已默认生效，可在上方试匹配验证。
+              </div>
+            }
+          />
+        </div>
+      </section>
 
-      <p className={styles.wizardNote}>
+      <p className={styles.ruleTip}>
         内置规则（代码层，不可关闭）：噪音词（广告/推广/点击查看/版权所有/网站地图/无障碍）、标题少于
         8 字、发布时间在未来。用户规则在内置规则之后执行，命中即写入 filtered_by = 规则代码@版本。
       </p>

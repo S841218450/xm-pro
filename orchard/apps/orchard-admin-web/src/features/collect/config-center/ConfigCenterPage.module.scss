@@ -117,16 +117,20 @@
   display: flex;
   align-items: flex-start;
   gap: $space-3;
-  padding: $space-4;
-  border: 1px solid $color-border;
+  padding: 18px 20px;
+  border: none;
   border-radius: $radius-card;
-  background: $color-bg-page;
+  background: #fff;
+  box-shadow: $shadow-content;
   cursor: pointer;
   text-align: left;
-  transition: box-shadow 0.2s ease;
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
 
   &:hover {
-    box-shadow: $shadow-card;
+    box-shadow: $shadow-card-hover;
+    transform: translateY(-1px);
   }
 }
 

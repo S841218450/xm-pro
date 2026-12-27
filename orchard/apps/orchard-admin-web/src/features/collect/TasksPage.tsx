@@ -10,7 +10,7 @@ import { formatTime } from "@orchard/shared/time";
 
 import { useArcoFeedback } from "@/components/arco-feedback";
 import { FilterField } from "@/components/FilterField/FilterField";
-import { PanelCard, StatusPill, type PillTone } from "@/components/ui";
+import { StatusPill, type PillTone } from "@/components/ui";
 import { RunTimelineDrawer } from "@/features/insight/collect-plans/RunTimelineDrawer";
 import {
   listCollectors,
@@ -319,16 +319,18 @@ function TaskList() {
 export function TasksPage() {
   return (
     <div className={styles.page}>
-      <PanelCard flush>
-        <Tabs defaultActiveTab="tasks">
-          <Tabs.TabPane title="任务" key="tasks">
-            <TaskList />
-          </Tabs.TabPane>
-          <Tabs.TabPane title="记录" key="records">
-            <RecordList />
-          </Tabs.TabPane>
-        </Tabs>
-      </PanelCard>
+      <section className={styles.card}>
+        <div className={styles.cardBodyFlush}>
+          <Tabs defaultActiveTab="tasks">
+            <Tabs.TabPane title="任务" key="tasks">
+              <TaskList />
+            </Tabs.TabPane>
+            <Tabs.TabPane title="记录" key="records">
+              <RecordList />
+            </Tabs.TabPane>
+          </Tabs>
+        </div>
+      </section>
     </div>
   );
 }

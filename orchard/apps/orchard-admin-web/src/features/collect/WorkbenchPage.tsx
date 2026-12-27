@@ -3,7 +3,7 @@ import { Button, Select, Table } from "@arco-design/web-react";
 import type { TableProps } from "@arco-design/web-react";
 import { useRequest } from "ahooks";
 import dayjs from "dayjs";
-import { AlertTriangle, Bell, RotateCcw, ShieldAlert } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -14,7 +14,6 @@ import { Chart } from "@/components/Chart/Chart";
 import { StatusPill, type PillTone } from "@/components/ui";
 import { listRuns } from "@/features/insight/collect-plans/services";
 import type { RunOut } from "@/features/insight/collect-plans/types";
-import block from "@/features/workbench/page-blocks.module.scss";
 
 import { buildCollectTrendOption, buildHitRateOption, buildSourceBarOption } from "./chartOptions";
 import { FunnelCard } from "./components/FunnelCard";
@@ -76,7 +75,7 @@ function durationText(run: RunOut): string {
   return ms > 0 ? `${(ms / 1000).toFixed(1)}s` : "-";
 }
 
-/** 采集工作台（版 B 驾驶舱）：监控总览 + 最近运行记录聚合，真实接口驱动。 */
+/** 采集工作台：生产看板版式（hero 首卡 + 左主区 + 右轨），真实接口驱动。 */
 export function WorkbenchPage() {
   const navigate = useNavigate();
   const { message, modal } = useArcoFeedback();
@@ -116,28 +115,42 @@ export function WorkbenchPage() {
     [runs, overview],
   );
 
-  const alertCount = alerts.reduce(
-    (acc, item) => ({ ...acc, [item.level]: (acc[item.level] ?? 0) + 1 }),
-    {} as Record<string, number>,
-  );
   const abnormalWorkers = workers.filter(
     (item) => item.status === "故障" || item.status === "限流冷却",
   ).length;
   const topAlert = alerts[0];
   const restAlerts = alerts.slice(1);
 
-  const kpiItems = [
+  const todayStats = overview?.today ?? { runs: 0, succeeded: 0, failed: 0, running: 0 };
+  const segs = [
+    { label: "成功", value: todayStats.succeeded, cls: styles.segOk ?? "" },
+    { label: "失败", value: todayStats.failed, cls: styles.segFail ?? "" },
+    { label: "进行中", value: todayStats.running, cls: styles.segRun ?? "" },
+  ].filter((seg) => seg.value > 0);
+  const healthWord = !overview
+    ? overviewReq.error
+      ? "监控不可用"
+      : "状态加载中"
+    : !overview.enabled
+      ? "采集已关闭"
+      : topAlert?.level === "P0"
+        ? "有告警待处理"
+        : abnormalWorkers > 0
+          ? "部分源限流"
+          : "采集运行正常";
+
+  const readouts = [
     {
       label: "今日任务",
-      value: overview?.today.runs ?? 0,
+      value: todayStats.runs,
       unit: "条",
-      sub: `成功 ${overview?.today.succeeded ?? 0} · 失败 ${overview?.today.failed ?? 0}`,
+      note: `成功 ${todayStats.succeeded} · 失败 ${todayStats.failed}`,
     },
     {
       label: "今日运行中",
-      value: overview?.today.running ?? 0,
+      value: todayStats.running,
       unit: "条",
-      sub: "排队与执行中的任务",
+      note: "排队与执行中的任务",
     },
     {
       label: "近 7 日成功率",
@@ -146,13 +159,13 @@ export function WorkbenchPage() {
           ? Math.round((overview.week.succeeded / overview.week.runs) * 100)
           : 0,
       unit: "%",
-      sub: `近 7 日任务 ${overview?.week.runs ?? 0} 条`,
+      note: `近 7 日任务 ${overview?.week.runs ?? 0} 条`,
     },
     {
       label: "冷却 / 停用源",
       value: (overview?.cooldowns.length ?? 0) + (overview?.disabled_collectors.length ?? 0),
       unit: "个",
-      sub: `冷却 ${overview?.cooldowns.length ?? 0} · 停用 ${overview?.disabled_collectors.length ?? 0}`,
+      note: `冷却 ${overview?.cooldowns.length ?? 0} · 停用 ${overview?.disabled_collectors.length ?? 0}`,
     },
   ];
 
@@ -245,202 +258,247 @@ export function WorkbenchPage() {
     },
   ];
 
+  const today = dayjs();
+
   return (
-    <div className={styles.bWrap}>
-      {/* 左主区 */}
-      <div className={styles.bMain}>
-        {overviewReq.error && (
-          <p className={styles.paramHint}>
-            监控总览接口超时：KPI、告警与采集器状态暂不可用；趋势、漏斗与任务成功率仍按最近运行记录展示。
-          </p>
-        )}
-        <div className={styles.bKpis}>
-          {kpiItems.map((k) => (
-            <div key={k.label} className={`${block.card} ${block.kpi}`}>
-              <div className={block.kpiLabel}>{k.label}</div>
-              <div className={block.kpiValue}>
-                {k.value}
-                {k.unit && <small>{k.unit}</small>}
+    <div className={styles.page}>
+      {/* 首卡：日期 / 今日任务状态带 / 读数 / 警示行 */}
+      <section className={`${styles.card} ${styles.hero}`}>
+        <div className={styles.heroTop}>
+          <div>
+            <div className={styles.eyebrow}>采集工作台</div>
+            <h2 className={styles.heroTitle}>
+              {today.format("M 月 D 日")}
+              <small>{healthWord}</small>
+            </h2>
+          </div>
+          <div className={styles.heroSide}>
+            <span>{workers.length} 个采集器</span>
+            <span>近 7 日任务 {overview?.week.runs ?? 0} 条</span>
+          </div>
+        </div>
+
+        <div
+          className={styles.statusBar}
+          role="img"
+          aria-label={`今日任务构成：成功 ${todayStats.succeeded}，失败 ${todayStats.failed}，进行中 ${todayStats.running}`}
+        >
+          {segs.length > 0 ? (
+            segs.map((seg) => (
+              <div
+                key={seg.label}
+                className={`${styles.seg} ${seg.cls}`}
+                style={{ flex: `${seg.value} 1 0` }}
+                title={`${seg.label} ${seg.value}`}
+              />
+            ))
+          ) : (
+            <div className={`${styles.seg} ${styles.segIdle}`} />
+          )}
+        </div>
+        <div className={styles.statusLegend} aria-hidden="true">
+          <span className={styles.statusKey}>
+            <i className={`${styles.statusSwatch} ${styles.segOk}`} />
+            成功 {todayStats.succeeded}
+          </span>
+          <span className={styles.statusKey}>
+            <i className={`${styles.statusSwatch} ${styles.segFail}`} />
+            失败 {todayStats.failed}
+          </span>
+          <span className={styles.statusKey}>
+            <i className={`${styles.statusSwatch} ${styles.segRun}`} />
+            进行中 {todayStats.running}
+          </span>
+        </div>
+
+        <div className={styles.readouts}>
+          {readouts.map((item) => (
+            <div key={item.label}>
+              <div className={styles.readoutLabel}>{item.label}</div>
+              <div className={styles.readoutValue}>
+                {item.value}
+                <small>{item.unit}</small>
               </div>
-              <div className={block.kpiTrend}>
-                <span className={styles.kpiSub}>{k.sub}</span>
-              </div>
+              <div className={styles.readoutNote}>{item.note}</div>
             </div>
           ))}
         </div>
 
-        <div className={styles.bCharts}>
-          <div className={block.card}>
-            <div className={block.cardHeader}>
-              <h3>采集量与入库量趋势</h3>
-              <span className={styles.cardSub}>
-                最近 {runs.length} 条任务 · 按日聚合
+        {topAlert ? (
+          <p
+            className={`${styles.warnLine} ${styles.warnLineClickable}`}
+            onClick={() => navigate("/collect/tasks")}
+          >
+            <span
+              className={`${styles.warnDot} ${topAlert.level === "P0" ? styles.warnDotDanger : ""}`}
+              aria-hidden="true"
+            />
+            <span>
+              <strong>{topAlert.title}</strong>：{topAlert.detail}点击可前往任务与记录。
+            </span>
+          </p>
+        ) : null}
+      </section>
+
+      <div className={styles.bWrap}>
+        {/* 左主区 */}
+        <div className={styles.bMain}>
+          {overviewReq.error && (
+            <p className={styles.paramHint}>
+              监控总览接口超时：读数、状态带与采集器状态暂不可用；趋势、漏斗与任务成功率仍按最近运行记录展示。
+            </p>
+          )}
+
+          <div className={styles.bCharts}>
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h3 className={styles.cardTitle}>采集量与入库量趋势</h3>
+                <span className={styles.cardMeta}>最近 {runs.length} 条任务 · 按日聚合</span>
+              </div>
+              <div className={styles.chartPad}>
+                <Chart option={buildCollectTrendOption(trend)} height={236} />
+              </div>
+            </section>
+
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h3 className={styles.cardTitle}>告警动态</h3>
+                {alerts.length > 0 ? (
+                  <span
+                    className={styles.cardLink}
+                    onClick={() => navigate("/collect/tasks")}
+                  >
+                    查看任务 →
+                  </span>
+                ) : (
+                  <span className={styles.cardMeta}>暂无告警</span>
+                )}
+              </div>
+              <div className={styles.alertBody}>
+                {topAlert ? (
+                  <>
+                    <div
+                      className={`${styles.alertLead} ${
+                        topAlert.level === "P0"
+                          ? styles.alertLeadP0
+                          : topAlert.level === "P1"
+                            ? styles.alertLeadP1
+                            : styles.alertLeadP2
+                      }`}
+                    >
+                      <div className={styles.alertLeadTop}>
+                        <StatusPill tone={ALERT_TONE[topAlert.level]}>{topAlert.level}</StatusPill>
+                        <span className={styles.alertLeadTitle}>{topAlert.title}</span>
+                        <span className={styles.alertLeadTime}>{topAlert.time}</span>
+                      </div>
+                      <div className={styles.alertLeadDesc}>{topAlert.detail}</div>
+                    </div>
+                    <div className={styles.tlList}>
+                      {restAlerts.map((item) => (
+                        <div key={item.id} className={styles.tlRow}>
+                          <span className={styles.tlTime}>{item.time}</span>
+                          <span className={styles.tlText}>
+                            <StatusPill tone={ALERT_TONE[item.level]}>{item.level}</StatusPill>{" "}
+                            {item.title} <small>· {item.detail}</small>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <StatusPill tone="success" dot>
+                    暂无告警，采集运行正常
+                  </StatusPill>
+                )}
+              </div>
+            </section>
+          </div>
+
+          <section className={styles.card}>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardTitle}>近期任务</h3>
+              <span className={styles.cardLink} onClick={() => navigate("/collect/tasks")}>
+                查看全部 →
               </span>
+            </div>
+            <div className={styles.cardBodyFlush}>
+              <Table
+                rowKey="id"
+                size="small"
+                loading={runsReq.loading}
+                columns={taskColumns}
+                data={runs.slice(0, 6)}
+                pagination={false}
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* 右轨：漏斗 / 成功率 / 产量 / 采集器状态 */}
+        <div className={styles.bRail}>
+          <FunnelCard
+            title="清洗漏斗"
+            data={funnel}
+            detailHint="汇总漏斗不提供逐条明细；单条任务的原始行请在「采集任务与记录」详情中查看。"
+            extra={
+              <Select
+                size="mini"
+                value={win}
+                style={{ width: 84 }}
+                onChange={(value) => setWin(value as FunnelWindow)}
+                options={[
+                  { label: "24 小时", value: "24h" },
+                  { label: "7 日", value: "7d" },
+                  { label: "30 日", value: "30d" },
+                ]}
+              />
+            }
+          />
+
+          <section className={styles.card}>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardTitle}>任务成功率</h3>
+              <span className={styles.cardMeta}>最近 {runs.length} 条任务</span>
             </div>
             <div className={styles.chartPad}>
-              <Chart option={buildCollectTrendOption(trend)} height={236} />
+              <Chart option={buildHitRateOption(successRate, "任务成功率")} height={150} />
+              <p className={styles.rateTip}>低于 80% 的日期需排查失败任务</p>
             </div>
-          </div>
+          </section>
 
-          <div className={block.card}>
-            <div className={block.cardHeader}>
-              <h3>
-                <span className={styles.headIcon}>
-                  <Bell size={14} />
-                </span>
-                告警动态
-              </h3>
-              <span className={styles.cardSub}>
-                {alerts.length > 0
-                  ? `P0×${alertCount.P0 ?? 0} · P1×${alertCount.P1 ?? 0} · P2×${alertCount.P2 ?? 0}`
-                  : "暂无告警"}
-              </span>
+          <section className={styles.card}>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardTitle}>今日各源入库</h3>
             </div>
-            <div className={styles.alertBody}>
-              <div className={styles.glowField} />
-              {topAlert ? (
-                <>
-                  <div
-                    className={`${styles.glassAlert} ${
-                      topAlert.level === "P0"
-                        ? styles.glassP0
-                        : topAlert.level === "P1"
-                          ? styles.glassP1
-                          : ""
-                    }`}
-                  >
-                    <div className={styles.glassTop}>
-                      <StatusPill tone={ALERT_TONE[topAlert.level]}>{topAlert.level}</StatusPill>
-                      <span className={styles.glassTitle}>{topAlert.title}</span>
-                      <span className={styles.glassTime}>{topAlert.time}</span>
-                    </div>
-                    <div className={styles.glassDesc}>{topAlert.detail}</div>
-                    <div className={styles.glassOps}>
-                      <Button
-                        size="mini"
-                        type="primary"
-                        status={topAlert.level === "P0" ? "danger" : "default"}
-                        onClick={() => navigate("/collect/tasks")}
-                      >
-                        查看任务
-                      </Button>
-                    </div>
-                  </div>
-                  <div className={styles.tlList}>
-                    {restAlerts.map((item) => (
-                      <div key={item.id} className={styles.tlRow}>
-                        <span className={styles.tlTime}>{item.time}</span>
-                        <span className={styles.tlText}>
-                          <StatusPill tone={ALERT_TONE[item.level]}>{item.level}</StatusPill>{" "}
-                          {item.title} <small>· {item.detail}</small>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <StatusPill tone="success" dot>
-                  暂无告警，采集运行正常
-                </StatusPill>
-              )}
+            <div className={styles.chartPad}>
+              <Chart option={buildSourceBarOption(sourceToday)} height={132} />
             </div>
-          </div>
-        </div>
+          </section>
 
-        <div className={block.card}>
-          <div className={block.cardHeader}>
-            <h3>
-              <span className={styles.headIcon}>
-                <AlertTriangle size={14} />
-              </span>
-              近期任务
-            </h3>
-            <span className={styles.cardLink} onClick={() => navigate("/collect/tasks")}>
-              查看全部 →
-            </span>
-          </div>
-          <div className={styles.chartPad}>
-            <Table
-              rowKey="id"
-              size="small"
-              loading={runsReq.loading}
-              columns={taskColumns}
-              data={runs.slice(0, 6)}
-              pagination={false}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 右轨：漏斗 / 成功率 / 产量 / 采集器状态 */}
-      <div className={styles.bRail}>
-        <FunnelCard
-          title="清洗漏斗"
-          data={funnel}
-          detailHint="汇总漏斗不提供逐条明细；单条任务的原始行请在「采集任务与记录」详情中查看。"
-          extra={
-            <Select
-              size="mini"
-              value={win}
-              style={{ width: 84 }}
-              onChange={(value) => setWin(value as FunnelWindow)}
-              options={[
-                { label: "24 小时", value: "24h" },
-                { label: "7 日", value: "7d" },
-                { label: "30 日", value: "30d" },
-              ]}
-            />
-          }
-        />
-
-        <div className={block.card}>
-          <div className={block.cardHeader}>
-            <h3>
-              <span className={styles.headIcon}>
-                <ShieldAlert size={14} />
-              </span>
-              任务成功率
-            </h3>
-            <span className={styles.cardSub}>最近 {runs.length} 条任务</span>
-          </div>
-          <div className={styles.chartPad}>
-            <Chart option={buildHitRateOption(successRate, "任务成功率")} height={150} />
-            <p className={styles.rateTip}>低于 80% 的日期需排查失败任务</p>
-          </div>
-        </div>
-
-        <div className={block.card}>
-          <div className={block.cardHeader}>
-            <h3>今日各源入库</h3>
-          </div>
-          <div className={styles.chartPad}>
-            <Chart option={buildSourceBarOption(sourceToday)} height={132} />
-          </div>
-        </div>
-
-        <div className={block.card}>
-          <div className={block.cardHeader}>
-            <h3>采集器状态</h3>
-            <span className={styles.cardSub}>{abnormalWorkers} 异常</span>
-          </div>
-          <div className={styles.srcList}>
-            {workers.map((worker) => (
-              <div
-                key={worker.id}
-                className={styles.srcRow}
-                onClick={() => navigate("/collect/tasks")}
-              >
-                <span className={`${styles.srcDot} ${WORKER_DOT[worker.status]}`} />
-                <span className={styles.srcName}>{worker.name}</span>
-                <span className={styles.srcMeta}>
-                  <StatusPill tone={WORKER_TONE[worker.status]}>{worker.status}</StatusPill>
-                  <span className={styles.num}>
-                    今日 {worker.todayCount} · {worker.successRate}%
+          <section className={styles.card}>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardTitle}>采集器状态</h3>
+              <span className={styles.cardMeta}>{abnormalWorkers} 异常</span>
+            </div>
+            <div className={styles.srcList}>
+              {workers.map((worker) => (
+                <div
+                  key={worker.id}
+                  className={styles.srcRow}
+                  onClick={() => navigate("/collect/tasks")}
+                >
+                  <span className={`${styles.srcDot} ${WORKER_DOT[worker.status]}`} />
+                  <span className={styles.srcName}>{worker.name}</span>
+                  <span className={styles.srcMeta}>
+                    <StatusPill tone={WORKER_TONE[worker.status]}>{worker.status}</StatusPill>
+                    <span className={styles.num}>
+                      今日 {worker.todayCount} · {worker.successRate}%
+                    </span>
                   </span>
-                </span>
-              </div>
-            ))}
-          </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>
