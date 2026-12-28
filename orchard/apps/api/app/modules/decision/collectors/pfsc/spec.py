@@ -5,7 +5,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, PaginationKind, RiskLevel, TargetKind
 
 
 class PfscMetaParams(BaseModel):
@@ -17,6 +17,7 @@ class PfscMetaParams(BaseModel):
 SPEC = CollectorSpec(
     code="pfsc_meta",
     name="批发市场价格信息系统（仅元数据）",
+    target_kind=TargetKind.PRODUCE_PRICE,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.MEDIUM,
     pagination_kind=PaginationKind.NONE,

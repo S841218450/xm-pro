@@ -46,6 +46,30 @@ class PaginationKind(StrEnum):
     NONE = "none"
 
 
+class TargetKind(StrEnum):
+    """业务基调：前端按它给采集器分组，意图与参数由它串联。
+
+    取值口径见《采集任务创建流程重构》决策 §3.1；`knowledge` 为后续预留，暂无采集器。
+    """
+
+    PRODUCE_PRICE = "produce_price"
+    AGRI_INPUT = "agri_input"
+    POLICY = "policy"
+    NEWS = "news"
+    WEATHER = "weather"
+    KNOWLEDGE = "knowledge"
+
+
+TARGET_KIND_LABELS: dict[TargetKind, str] = {
+    TargetKind.PRODUCE_PRICE: "产地价格",
+    TargetKind.AGRI_INPUT: "农资行情",
+    TargetKind.POLICY: "政策公告",
+    TargetKind.NEWS: "前沿资讯",
+    TargetKind.WEATHER: "气象预警",
+    TargetKind.KNOWLEDGE: "农技知识",
+}
+
+
 class PacingProfile(BaseModel):
     """风险档对应的礼貌参数下限/上限（用户只能更保守）。"""
 
@@ -104,6 +128,8 @@ class CollectorSpec(BaseModel):
 
     code: str
     name: str
+    # 业务基调（必填）：分组渲染与意图→参数构建都以此为准，前端不再硬编码分组
+    target_kind: TargetKind
     collector_type: CollectorType
     risk_level: RiskLevel
     pagination_kind: PaginationKind

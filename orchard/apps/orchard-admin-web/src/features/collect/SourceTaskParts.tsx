@@ -14,7 +14,6 @@ import {
   POLICY_LEVELS,
   POLICY_TOPICS,
   PRODUCE_PRODUCTS,
-  TARGET_OPTIONS,
   WEATHER_DISTRICTS,
   WEATHER_TYPES,
   type DraftSubtask,
@@ -22,16 +21,17 @@ import {
 } from "./sourceTaskMeta";
 import styles from "./collect.module.scss";
 
-function options(items: string[]) {
+function toOptions(items: string[]) {
   return items.map((item) => ({ label: item, value: item }));
 }
 
-/** 新建采集任务的目标选择：业务目标只做采集器筛选，不落库。 */
+/** 新建采集任务的目标选择：业务基调由后端下发，函数只做采集器筛选。 */
 export function TargetStep({
   name,
   onName,
   target,
   onTarget,
+  options,
   config,
   onConfig,
 }: {
@@ -39,6 +39,7 @@ export function TargetStep({
   onName: (value: string) => void;
   target: string;
   onTarget: (value: string) => void;
+  options: { value: string; label: string; desc: string }[];
   config: TargetConfig;
   onConfig: (patch: Partial<TargetConfig>) => void;
 }) {
@@ -57,7 +58,7 @@ export function TargetStep({
       <div className={styles.fieldBlock}>
         <label>采集目标</label>
         <div className={styles.targetGrid}>
-          {TARGET_OPTIONS.map((option) => (
+          {options.map((option) => (
             <button
               key={option.value}
               type="button"
@@ -81,7 +82,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.products}
-              options={options(PRODUCE_PRODUCTS)}
+              options={toOptions(PRODUCE_PRODUCTS)}
               placeholder="选择要采集的农产品"
               onChange={(value) => onConfig({ products: value as string[] })}
             />
@@ -92,7 +93,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.origins}
-              options={options(ORIGINS)}
+              options={toOptions(ORIGINS)}
               placeholder="选择产地或销地"
               onChange={(value) => onConfig({ origins: value as string[] })}
             />
@@ -107,7 +108,7 @@ export function TargetStep({
             <Select
               allowClear
               value={config.agriCategory || undefined}
-              options={options(AGRI_CATEGORIES)}
+              options={toOptions(AGRI_CATEGORIES)}
               placeholder="化肥 / 农药 / 种子等"
               onChange={(value) =>
                 onConfig({ agriCategory: value ? String(value) : "", agriVarieties: [] })
@@ -121,7 +122,7 @@ export function TargetStep({
               allowClear
               disabled={!config.agriCategory}
               value={config.agriVarieties}
-              options={options(AGRI_VARIETIES[config.agriCategory] ?? [])}
+              options={toOptions(AGRI_VARIETIES[config.agriCategory] ?? [])}
               placeholder={config.agriCategory ? "选择具体品种" : "请先选择农资类型"}
               onChange={(value) => onConfig({ agriVarieties: value as string[] })}
             />
@@ -132,7 +133,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.agriRegions}
-              options={options(ORIGINS)}
+              options={toOptions(ORIGINS)}
               placeholder="选择关注地区，可留空"
               onChange={(value) => onConfig({ agriRegions: value as string[] })}
             />
@@ -147,7 +148,7 @@ export function TargetStep({
             <Select
               allowClear
               value={config.policyLevel || undefined}
-              options={options(POLICY_LEVELS)}
+              options={toOptions(POLICY_LEVELS)}
               placeholder="国家部委 / 广西 / 南宁 / 青秀区"
               onChange={(value) =>
                 onConfig({ policyLevel: value ? String(value) : "" })
@@ -160,7 +161,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.policyTopics}
-              options={options(POLICY_TOPICS)}
+              options={toOptions(POLICY_TOPICS)}
               placeholder="补贴 / 产业 / 环保等，可留空"
               onChange={(value) => onConfig({ policyTopics: value as string[] })}
             />
@@ -175,7 +176,7 @@ export function TargetStep({
             mode="multiple"
             allowClear
             value={config.newsDirections}
-            options={options(NEWS_DIRECTIONS)}
+            options={toOptions(NEWS_DIRECTIONS)}
             placeholder="种植技术 / 市场行情 / 科研成果等"
             onChange={(value) => onConfig({ newsDirections: value as string[] })}
           />
@@ -190,7 +191,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.weatherDistricts}
-              options={options(WEATHER_DISTRICTS)}
+              options={toOptions(WEATHER_DISTRICTS)}
               placeholder="选择南宁各区县"
               onChange={(value) => onConfig({ weatherDistricts: value as string[] })}
             />
@@ -201,7 +202,7 @@ export function TargetStep({
               mode="multiple"
               allowClear
               value={config.weatherTypes}
-              options={options(WEATHER_TYPES)}
+              options={toOptions(WEATHER_TYPES)}
               placeholder="暴雨 / 高温 / 霜冻等，可留空"
               onChange={(value) => onConfig({ weatherTypes: value as string[] })}
             />

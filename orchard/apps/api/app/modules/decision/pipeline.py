@@ -33,7 +33,7 @@ from .collectors.base import (
     FetchTarget,
     RiskLevel,
 )
-from .filters import FilterDecision, apply_builtin_filters
+from .filters import FilterDecision, UserRule, apply_builtin_filters, apply_user_rules
 from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
 from .models import (
     CollectBaseItem,
@@ -99,6 +99,7 @@ async def execute_run(
         raise RuntimeError(f"子任务不存在：{subtask_id}")
 
     pacing = PACING[RiskLevel(subtask.risk_level)]
+    rules = await _load_user_rules(session)
     await queue.add_event(
         session,
         run.id,
@@ -140,6 +141,7 @@ async def execute_run(
             pacing=pacing,
             stats=stats,
             match_keywords=subtask.keywords if is_list else None,
+            rules=rules,
         )
         keyword_row.status = KEYWORD_SUCCEEDED
         await session.flush()
@@ -156,6 +158,19 @@ async def execute_run(
     await queue.finish(session, run.id, stats=stats)
     await queue.add_event(session, run.id, "finish", "采集完成", payload=stats)
     return stats
+
+
+async def _load_user_rules(session: AsyncSession) -> list[UserRule]:
+    """用户过滤规则快照（每轮 run 加载一次，跑批内不改口径）。"""
+    rows = await repo.list_enabled_rules(session)
+    return [
+        (
+            row.rule_code,
+            tuple(str(word) for word in (row.params or {}).get("words", [])),
+            row.version,
+        )
+        for row in rows
+    ]
 
 
 async def _ensure_keywords(
@@ -211,6 +226,7 @@ async def _run_pages(
     pacing: Any,
     stats: dict[str, Any],
     match_keywords: list[str] | None = None,
+    rules: list[UserRule] | None = None,
 ) -> str:
     """分页循环（关键词型或列表型共用），返回终止原因。"""
     while True:
@@ -267,6 +283,7 @@ async def _run_pages(
             items=items,
             now=ctx.now(),
             match_keywords=match_keywords,
+            rules=rules,
         )
         stats["fetched"] += len(items)
         stats["new"] += new_count
@@ -275,6 +292,9 @@ async def _run_pages(
         stats["persisted"] += new_count
         keyword_row.fetched_count += len(items)
         keyword_row.page_cursor += 1
+        await session.flush()
+        # 运行中进度：每页回写 stats，轮询接口/详情抽屉在跑批期间也能看到计数
+        run.stats = dict(stats)
         await session.flush()
 
         if subtask.daily_item_cap and stats["fetched"] >= subtask.daily_item_cap:
@@ -306,6 +326,7 @@ async def _persist_items(
     items: list[ParsedItem],
     now: datetime,
     match_keywords: list[str] | None = None,
+    rules: list[UserRule] | None = None,
 ) -> tuple[int, int, int]:
     """落 raw + 关键词过滤 + 去重入基底；返回 (新增, 被过滤, 重复)。
 
@@ -332,6 +353,10 @@ async def _persist_items(
                 published_at=item.published_at,
                 now=now,
             )
+            if not decision.filtered and rules:
+                decision = apply_user_rules(
+                    title=item.title, summary=item.summary, rules=rules
+                )
         raw = CollectRawItem(
             run_id=run.id,
             keyword_id=keyword_row.id,

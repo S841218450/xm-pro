@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .base import Collector, CollectorSpec
+from .base import TARGET_KIND_LABELS, Collector, CollectorSpec, TargetKind
 
 _REGISTRY: dict[str, CollectorSpec] = {}
 _IMPLS: dict[str, Collector] = {}
@@ -14,8 +14,16 @@ _LOADED = False
 def register(spec: CollectorSpec) -> CollectorSpec:
     if spec.code in _REGISTRY:
         raise RuntimeError(f"采集器 code 重复注册：{spec.code}")
+    # 启动期校验业务基调取值合法（决策 2026-12-22 §3.2）
+    if spec.target_kind not in TARGET_KIND_LABELS:
+        raise RuntimeError(f"采集器 {spec.code} 的 target_kind 非法：{spec.target_kind}")
     _REGISTRY[spec.code] = spec
     return spec
+
+
+def target_kind_options() -> list[tuple[str, str]]:
+    """业务基调选项（供前端分组渲染，取代前端硬编码 TARGET_OPTIONS）。"""
+    return [(kind.value, TARGET_KIND_LABELS[kind]) for kind in TargetKind]
 
 
 def get_collector(code: str) -> CollectorSpec | None:

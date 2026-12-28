@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class WeatherParams(BaseModel):
@@ -18,6 +18,7 @@ class WeatherParams(BaseModel):
 SPEC = CollectorSpec(
     code="weather_alarm",
     name="气象灾害预警",
+    target_kind=TargetKind.WEATHER,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.NONE,

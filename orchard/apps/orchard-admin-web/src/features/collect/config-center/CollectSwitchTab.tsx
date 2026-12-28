@@ -164,6 +164,7 @@ export function CollectSwitchTab() {
   return (
     <div className={styles.tab}>
       <PanelCard
+        flat
         title="采集总开关"
         extra={
           <Switch checked={enabled} onChange={(next) => setEnabled(next)} />
@@ -202,6 +203,7 @@ export function CollectSwitchTab() {
       </PanelCard>
 
       <PanelCard
+        flat
         flush
         title="采集器开关"
         extra={

@@ -10,7 +10,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class MofcomLocalParams(BaseModel):
@@ -24,6 +24,7 @@ class MofcomLocalParams(BaseModel):
 SPEC = CollectorSpec(
     code="mofcom_local",
     name="商务预报地方监测（广西/南宁）",
+    target_kind=TargetKind.PRODUCE_PRICE,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.PAGE,

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class MoaIndexParams(BaseModel):
@@ -18,6 +18,7 @@ class MoaIndexParams(BaseModel):
 SPEC = CollectorSpec(
     code="moa_index",
     name="农业农村部 200 指数",
+    target_kind=TargetKind.AGRI_INPUT,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.NONE,

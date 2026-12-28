@@ -21,7 +21,7 @@ export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
       icon: "rect",
       itemWidth: 14,
       itemHeight: 3,
-      textStyle: { color: "#4e5969", fontSize: 11 },
+      textStyle: { color: TEXT_2, fontSize: 11 },
     },
     xAxis: {
       type: "category",
@@ -65,6 +65,7 @@ export function buildCollectTrendOption(data: TrendPoint[]): EChartsOption {
         data: data.map((d) => d.raw),
         smooth: true,
         symbol: "none",
+        itemStyle: { color: RAW_LINE },
         lineStyle: { color: RAW_LINE, width: 1.8, type: "dashed" },
       },
     ],
@@ -135,7 +136,7 @@ export function buildSourceBarOption(data: SourceToday[]): EChartsOption {
       data: data.map((d) => d.name),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "#4e5969", fontSize: 11 },
+      axisLabel: { color: TEXT_2, fontSize: 11 },
     },
     series: [
       {

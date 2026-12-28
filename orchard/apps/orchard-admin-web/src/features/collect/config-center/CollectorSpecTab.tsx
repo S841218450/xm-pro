@@ -189,6 +189,7 @@ export function CollectorSpecTab() {
         此处只读展示，计划内的参数覆写不改变采集器默认值。
       </p>
       <PanelCard
+        flat
         flush
         title="采集器能力清单"
         extra={

@@ -221,18 +221,32 @@ async def fail(
 async def reap(session: AsyncSession, *, now: datetime | None = None) -> int:
     """回收僵尸任务：租约过期的 running 回 pending（attempts 保留）。"""
     current = now or utc_now()
+    expired = list(
+        (
+            await session.scalars(
+                select(JobRun.id).where(
+                    JobRun.status == JOB_RUNNING,
+                    JobRun.lease_expires_at.is_not(None),
+                    JobRun.lease_expires_at < current,
+                )
+            )
+        ).all()
+    )
+    if not expired:
+        return 0
     result = cast(
         CursorResult[Any],
         await session.execute(
             update(JobRun)
-            .where(
-                JobRun.status == JOB_RUNNING,
-                JobRun.lease_expires_at.is_not(None),
-                JobRun.lease_expires_at < current,
-            )
+            .where(JobRun.id.in_(expired))
             .values(status=JOB_PENDING, worker_id=None, lease_expires_at=None, run_after=current)
         ),
     )
+    for run_id in expired:
+        # 回收在时间线留痕：否则「任务为什么被重跑」在事件流里无迹可寻
+        await add_event(
+            session, run_id, "reap", "租约过期，任务被回收回队列重新排队", level="warning"
+        )
     return int(result.rowcount or 0)
 
 

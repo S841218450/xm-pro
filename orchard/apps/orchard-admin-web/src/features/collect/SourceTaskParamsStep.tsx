@@ -194,6 +194,11 @@ export function ParamsStep({
               <StatusPill tone="neutral">{collector.collector_type}</StatusPill>
               <span className={styles.pickMeta}>{pacingText(collector)}</span>
             </div>
+            {(draft.note || draft.manualHint) && (
+              <p className={styles.wizardNote}>
+                {[draft.note, draft.manualHint].filter(Boolean).join(" ")}
+              </p>
+            )}
             <div className={styles.formGrid}>
               <div className={styles.fieldBlock}>
                 <label>追加关键词（可选，最多 {collector.pacing.max_keywords} 个）</label>

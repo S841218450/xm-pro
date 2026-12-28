@@ -51,6 +51,8 @@ export interface ParamsSchema {
 export interface CollectorOut {
   code: string;
   name: string;
+  target_kind: string;
+  target_kind_label: string;
   collector_type: string;
   risk_level: string;
   pagination_kind: string;
@@ -100,7 +102,46 @@ export interface PlanIn {
   window_to: string;
   skip_probability: number;
   remark?: string;
+  target_kind?: string | null;
+  target_intent?: Record<string, unknown> | null;
   subtasks: SubTaskIn[];
+}
+
+/** 业务基调选项（后端下发，取代前端硬编码分组）。 */
+export interface TargetKindOption {
+  value: string;
+  label: string;
+}
+
+/** 意图换参数草稿：manual_hint 非空表示需人工补充。 */
+export interface ParamDraftOut {
+  collector_code: string;
+  params: Record<string, unknown>;
+  keywords: string[];
+  note?: string | null;
+  manual_hint?: string | null;
+  has_builder: boolean;
+}
+
+/** 试采条目：matched = 是否命中关键词白名单。 */
+export interface ProbeItem {
+  title: string;
+  source_url: string;
+  summary?: string | null;
+  published_at?: string | null;
+  matched: boolean;
+  extra: Record<string, unknown>;
+}
+
+export interface ProbeOut {
+  collector_code: string;
+  target_url?: string | null;
+  parsed: number;
+  returned: number;
+  truncated: boolean;
+  elapsed_ms: number;
+  items: ProbeItem[];
+  note?: string | null;
 }
 
 /** 列表出参：只含表格列（后端已按规范裁剪，明细字段见 PlanDetailOut）。 */
@@ -109,6 +150,7 @@ export interface PlanOut {
   name: string;
   mode: string;
   enabled: boolean;
+  target_kind?: string | null;
   window_from: string;
   window_to: string;
   subtask_count: number;
@@ -120,6 +162,7 @@ export interface PlanDetailOut extends PlanOut {
   retry_cap: number;
   skip_probability: number;
   remark?: string | null;
+  target_intent?: Record<string, unknown> | null;
   created_at: string;
   subtasks: SubTaskOut[];
 }
@@ -146,11 +189,12 @@ export interface RunOut {
   created_at: string;
 }
 
-/** 状态轮询出参：只给变化字段。 */
+/** 状态轮询出参：状态类 + 运行中 stats（每页回写，进行中可见抓取/新增计数）。 */
 export interface RunStatusOut {
   status: string;
   attempts: number;
   finished_at?: string | null;
+  stats?: RunStats | null;
 }
 
 /** 批量轮询项：多一个 id，用于按行合并。 */

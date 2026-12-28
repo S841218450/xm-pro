@@ -14,6 +14,7 @@ import { useRequest } from "ahooks";
 import dayjs from "dayjs";
 import { useState } from "react";
 
+import { POLL_STEPS } from "./collectPlansMeta";
 import styles from "./CollectPlansPage.module.scss";
 import {
   getFileAsset,
@@ -84,13 +85,24 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
   const [rawDetailId, setRawDetailId] = useState<string | null>(null);
   const [assetId, setAssetId] = useState<string | null>(null);
 
+  // 跑批中（pending/running）自动轮询：事件、关键词、状态都是同一批数据，终态即停
+  const [live, setLive] = useState(false);
   const { data, loading } = useRequest(() => getRunDetail(runId ?? ""), {
     ready: Boolean(runId),
-    refreshDeps: [runId],
+    // live 变化会重启一次请求：进入运行态时拉满轮询，终态时停下
+    refreshDeps: [runId, live],
+    pollingInterval: live ? POLL_STEPS[0] : undefined,
+    pollingWhenHidden: false,
+    onSuccess: (res) =>
+      setLive(
+        res.id === runId && (res.status === "pending" || res.status === "running"),
+      ),
   });
   const { data: keywords } = useRequest(() => getRunKeywords(runId ?? ""), {
     ready: Boolean(runId),
-    refreshDeps: [runId],
+    refreshDeps: [runId, live],
+    pollingInterval: live ? POLL_STEPS[0] : undefined,
+    pollingWhenHidden: false,
   });
   const { data: filterStats } = useRequest(() => getRunFilters(runId ?? ""), {
     ready: Boolean(runId),

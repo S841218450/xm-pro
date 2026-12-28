@@ -70,6 +70,10 @@ class CollectPlan(Base, IdTimestampMixin):
     skip_probability: Mapped[int] = mapped_column(Integer, default=0)  # 0-100
     filter_rule_id: Mapped[str | None] = mapped_column(String(32))
     remark: Mapped[str | None] = mapped_column(String(255))
+    # 意图结构化落库（决策 2026-12-22 §3.1）：业务基调 + 结构化意图原值；
+    # 存量计划不回填（可空），表单回显与后续 MCP 任务草稿复用
+    target_kind: Mapped[str | None] = mapped_column(String(32))
+    target_intent: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT)
 
 
 class CollectSubtask(Base, IdTimestampMixin):

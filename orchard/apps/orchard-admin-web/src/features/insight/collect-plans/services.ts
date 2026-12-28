@@ -14,6 +14,9 @@ import type {
   RawDetail,
   RawItem,
   RunStatusItem,
+  ParamDraftOut,
+  ProbeOut,
+  TargetKindOption,
   TriggerResult,
 } from "./types";
 
@@ -33,6 +36,29 @@ function withQuery(params: Record<string, string | number | boolean | undefined>
 /** 采集器能力清单（已启用），新建/编辑子任务时渲染表单用。 */
 export function listCollectors(): Promise<CollectorOut[]> {
   return get<CollectorOut[]>(`${BASE}/collectors`);
+}
+
+/** 业务基调选项（产地价格/农资行情/政策公告/前沿资讯/气象预警/农技知识）。 */
+export function listTargetKinds(): Promise<TargetKindOption[]> {
+  return get<TargetKindOption[]>(`${BASE}/collectors/target-kinds`);
+}
+
+/** 意图换参数草稿：结构化意图 → 参数 + 建议关键词（不落库）。 */
+export function buildParamDraft(
+  code: string,
+  target_intent: Record<string, unknown>,
+): Promise<ParamDraftOut> {
+  return post<ParamDraftOut>(`${BASE}/collectors/${encodeURIComponent(code)}/param-draft`, {
+    target_intent,
+  });
+}
+
+/** 试采一页：单页限 10 条、不落库；被拒返回 2007/2009 等业务码。 */
+export function probeCollector(
+  code: string,
+  payload: { params?: Record<string, unknown>; keywords?: string[]; fields?: string[] },
+): Promise<ProbeOut> {
+  return post<ProbeOut>(`${BASE}/collectors/${encodeURIComponent(code)}/probe`, payload);
 }
 
 export function listPlans(params: {

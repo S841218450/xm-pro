@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { PanelCard } from "@/components/ui";
 import { ParamsPage } from "@/features/sysadmin/params/ParamsPage";
 
-import { KeywordGroups } from "../RulesPage";
+import { KeywordGroups } from "./KeywordGroups";
 import styles from "./ConfigCenterPage.module.scss";
 import { CollectSwitchTab } from "./CollectSwitchTab";
 import { CollectorSpecTab } from "./CollectorSpecTab";
@@ -41,7 +41,7 @@ function EntryTab() {
   const navigate = useNavigate();
 
   return (
-    <PanelCard title="推送与 AI 配置">
+    <PanelCard flat title="推送与 AI 配置">
       <p className={styles.hint}>
         渠道与提示词的维护仍在原页面进行，这里只做配置中心内的统一入口。
       </p>
@@ -86,7 +86,7 @@ export function ConfigCenterPage() {
           <ParamsPage />
         </Tabs.TabPane>
         <Tabs.TabPane key="keywords" title="关键词库">
-          <PanelCard flush>
+          <PanelCard flat flush>
             <p className={styles.hint} style={{ padding: "8px 14px" }}>
               关键词配置后端接口尚未接入：当前为示意数据，编辑不会持久化。
             </p>

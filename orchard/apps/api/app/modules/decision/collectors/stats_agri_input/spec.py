@@ -6,7 +6,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class StatsParams(BaseModel):
@@ -24,6 +24,7 @@ class StatsParams(BaseModel):
 SPEC = CollectorSpec(
     code="stats_agri_input",
     name="国家统计局旬报（农资）",
+    target_kind=TargetKind.AGRI_INPUT,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.PAGE,

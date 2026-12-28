@@ -59,6 +59,8 @@ async def create_plan(session: AsyncSession, payload: PlanIn) -> PlanDetailOut:
         window_to=payload.window_to,
         skip_probability=payload.skip_probability,
         remark=payload.remark,
+        target_kind=payload.target_kind,
+        target_intent=payload.target_intent,
         enabled=True,
     )
     session.add(plan)

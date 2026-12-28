@@ -22,6 +22,7 @@ from app.modules.decision.collectors import (
     FetchTarget,
     PaginationKind,
     RiskLevel,
+    TargetKind,
     get_collector,
 )
 from app.modules.decision.models import (
@@ -48,6 +49,7 @@ class _NoParams(BaseModel):
 SEARCH_SPEC = CollectorSpec(
     code="fake_search",
     name="测试搜索型",
+    target_kind=TargetKind.NEWS,
     collector_type=CollectorType.HTTP_SEARCH,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.PAGE,

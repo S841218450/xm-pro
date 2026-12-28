@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class CaasParams(BaseModel):
@@ -18,6 +18,7 @@ class CaasParams(BaseModel):
 SPEC = CollectorSpec(
     code="caas_news",
     name="中国农科院要闻",
+    target_kind=TargetKind.NEWS,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.NONE,

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel
+from ..base import CollectorSpec, CollectorType, DedupeKind, PaginationKind, RiskLevel, TargetKind
 
 
 class AgriInfoParams(BaseModel):
@@ -18,6 +18,7 @@ class AgriInfoParams(BaseModel):
 SPEC = CollectorSpec(
     code="agri_info",
     name="中国农业农村信息网",
+    target_kind=TargetKind.NEWS,
     collector_type=CollectorType.HTTP_LIST,
     risk_level=RiskLevel.LOW,
     pagination_kind=PaginationKind.PAGE,

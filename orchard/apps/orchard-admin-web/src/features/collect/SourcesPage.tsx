@@ -130,46 +130,54 @@ export function SourcesPage() {
 
   return (
     <div className={styles.page}>
-      <p className={styles.paramHint}>
-        点击采集器卡片查看最近执行明细；启停只影响调度与手动触发。
-        采集方向、关键词、字段与页数在「新建采集任务」或「采集计划」中配置。
-        {!enabled && " 当前采集总开关已关闭，采集器开关与手动触发均不会生效。"}
-      </p>
-      {overviewReq.error && (
-        <p className={styles.paramHint}>
-          监控总览接口响应超时或失败：卡片已按采集器清单展示；启停、冷却与最近运行状态需总览恢复后再操作。
+      <section className={`${styles.card} ${styles.hero}`}>
+        <div className={styles.pageHeadRow}>
+          <div>
+            <div className={styles.eyebrow}>采集器管理</div>
+            <h2 className={styles.heroTitle}>
+              采集器清单
+              <small>
+                共 {rows.length} 个 · {runningLabel} {runningCount} 个
+              </small>
+            </h2>
+          </div>
+          <div className={styles.pageHeadActions}>
+            <Button
+              size="small"
+              icon={<RefreshCw size={13} />}
+              onClick={() => {
+                void collectorsReq.refresh();
+                void overviewReq.refresh();
+              }}
+            >
+              刷新
+            </Button>
+            <Button
+              size="small"
+              type="primary"
+              icon={<Plus size={13} />}
+              disabled={collectorsReq.loading || collectors.length === 0}
+              onClick={() => setTaskOpen(true)}
+            >
+              新建采集任务
+            </Button>
+          </div>
+        </div>
+        <p className={styles.pageHeadNote}>
+          点击采集器卡片查看最近执行明细；启停只影响调度与手动触发。
+          采集方向、关键词、字段与页数在「新建采集任务」或「采集计划」中配置。
+          {!enabled && " 当前采集总开关已关闭，采集器开关与手动触发均不会生效。"}
         </p>
-      )}
-
-      <div className={styles.sourceToolbar}>
-        <div className={styles.sourceToolbarTitle}>
-          采集器清单
-          <small>
-            共 {rows.length} 个 · {runningLabel} {runningCount} 个
-          </small>
-        </div>
-        <div className={styles.sourceToolbarActions}>
-          <Button
-            size="small"
-            icon={<RefreshCw size={13} />}
-            onClick={() => {
-              void collectorsReq.refresh();
-              void overviewReq.refresh();
-            }}
-          >
-            刷新
-          </Button>
-          <Button
-            size="small"
-            type="primary"
-            icon={<Plus size={13} />}
-            disabled={collectorsReq.loading || collectors.length === 0}
-            onClick={() => setTaskOpen(true)}
-          >
-            新建采集任务
-          </Button>
-        </div>
-      </div>
+        {overviewReq.error && (
+          <p className={styles.warnLine}>
+            <span className={styles.warnDot} aria-hidden="true" />
+            <span>
+              <strong>监控总览接口响应超时或失败</strong>
+              卡片已按采集器清单展示；启停、冷却与最近运行状态需总览恢复后再操作。
+            </span>
+          </p>
+        )}
+      </section>
 
       {rows.length === 0 ? (
         <div className={styles.sourceEmpty}>
