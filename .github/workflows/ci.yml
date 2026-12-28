@@ -40,6 +40,8 @@ jobs:
         run: uv run ruff check .
       - name: mypy
         run: uv run mypy app
+      - name: 迁移 SQL 渲染（离线校验迁移链）
+        run: uv run alembic upgrade head --sql > /dev/null
       - name: pytest
         run: uv run pytest
 
