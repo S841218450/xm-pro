@@ -2,16 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import EmployeeIn, EmployeeOut, EmployeeQuery, EmployeeUpdate
 from ._deps import CanRead, CanWrite, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/employees", response_model=Envelope[PageData[EmployeeOut]], summary="员工列表")

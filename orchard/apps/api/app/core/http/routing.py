@@ -11,7 +11,7 @@
 from collections.abc import Callable, Coroutine
 from typing import Any
 
-from fastapi import Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from loguru import logger
@@ -31,12 +31,16 @@ class CommitOnSuccessRoute(APIRoute):
             if session is None or session.info.get("committed"):
                 return response
             if response.status_code >= 400:
+                # 非异常路径返回的错误响应也不得提交；由依赖收尾跳过 commit。
+                await session.rollback()
+                session.info["skip_commit"] = True
                 return response
             try:
                 await session.commit()
             except Exception as exc:  # 提交失败必须让客户端知道，不能回 success
                 logger.opt(exception=exc).error("事务提交失败")
                 await session.rollback()
+                session.info["skip_commit"] = True
                 return JSONResponse(
                     status_code=500,
                     content={
@@ -50,3 +54,13 @@ class CommitOnSuccessRoute(APIRoute):
             return response
 
         return handler
+
+
+def make_router(**kwargs: Any) -> APIRouter:
+    """构造默认使用 CommitOnSuccessRoute 的业务路由器。
+
+    FastAPI 的 include_router 不会继承 app.router.route_class，所有 APIRouter
+    必须自己声明 route_class；统一经此函数创建，避免提交退回响应之后。
+    """
+    kwargs.setdefault("route_class", CommitOnSuccessRoute)
+    return APIRouter(**kwargs)

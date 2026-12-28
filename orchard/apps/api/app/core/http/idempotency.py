@@ -148,25 +148,25 @@ class IdempotencyMiddleware:
 
         try:
             await self.app(scope, _replay_receive(body), capture_send)
+            # 先写缓存再放锁：否则等待方拿到锁后可能抢先执行第二次写。
+            content_type = _header_of(captured["headers"], b"content-type").lower()
+            if captured["status"] < 500 and content_type.startswith("application/json"):
+                await store.save(
+                    cache_key,
+                    {
+                        "status": captured["status"],
+                        "headers": [
+                            (k.decode(), v.decode(errors="replace"))
+                            for k, v in captured["headers"]
+                            if k.decode().lower() in {"content-type"}
+                        ],
+                        "body": b"".join(captured["chunks"]).decode(),
+                        "request_hash": body_hash,
+                    },
+                    settings.idempotency_ttl_seconds,
+                )
         finally:
             await store.release_lock(cache_key)
-
-        content_type = _header_of(captured["headers"], b"content-type").lower()
-        if captured["status"] < 500 and content_type.startswith("application/json"):
-            await store.save(
-                cache_key,
-                {
-                    "status": captured["status"],
-                    "headers": [
-                        (k.decode(), v.decode(errors="replace"))
-                        for k, v in captured["headers"]
-                        if k.decode().lower() in {"content-type"}
-                    ],
-                    "body": b"".join(captured["chunks"]).decode(),
-                    "request_hash": body_hash,
-                },
-                settings.idempotency_ttl_seconds,
-            )
 
 
 def _store(scope: Scope) -> IdempotencyStore:

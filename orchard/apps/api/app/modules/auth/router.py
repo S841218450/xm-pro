@@ -7,10 +7,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import Depends, Request, Response
 
 from app.core.config import settings
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 from app.core.session_store import SessionStore, get_session_store
 from app.db.session import SessionDep
 
@@ -24,7 +25,7 @@ from .stores import (
     get_user_cache,
 )
 
-router = APIRouter(prefix="/admin/auth", tags=["auth"])
+router = make_router(prefix="/admin/auth", tags=["auth"])
 
 StoreDep = Annotated[SessionStore, Depends(get_session_store)]
 ThrottleDep = Annotated[LoginThrottleStore, Depends(get_login_throttle)]

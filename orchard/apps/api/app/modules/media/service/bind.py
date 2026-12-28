@@ -53,9 +53,20 @@ async def require_bindable(
     return assets
 
 
-def bind_assets(assets: list[MediaAsset], *, ref_type: str, ref_id: str) -> None:
-    """绑定到业务记录（同事务）：temp→bound，绑定后不再参与清理。"""
+async def bind_assets(
+    session: AsyncSession,
+    assets: list[MediaAsset],
+    *,
+    ref_type: str,
+    ref_id: str,
+) -> None:
+    """绑定到业务记录（同事务、条件更新）：只有 temp 能被本次绑定占用。"""
     for asset in assets:
+        claimed = await repo.claim_temp_asset(
+            session, asset.id, ref_type=ref_type, ref_id=ref_id
+        )
+        if not claimed:
+            raise BizError(VALIDATION_ERROR, "媒体已被其他记录使用，请重新上传")
         asset.status = "bound"
         asset.ref_type = ref_type
         asset.ref_id = ref_id

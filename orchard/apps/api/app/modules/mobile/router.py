@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends, Header
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 from app.db.session import SessionDep
 from app.modules.auth.deps import CurrentUser
 from app.modules.media import service as media_service
@@ -21,13 +22,11 @@ from app.modules.production.schemas import (
 from . import service
 from .schemas import MobileHomeOut
 
-router = APIRouter(prefix="/mobile", tags=["mobile"])
+router = make_router(prefix="/mobile", tags=["mobile"])
 
 
 @router.get("/home", response_model=Envelope[MobileHomeOut], summary="今日页聚合")
-async def get_mobile_home(
-    session: SessionDep, user: CurrentUser
-) -> Envelope[MobileHomeOut]:
+async def get_mobile_home(session: SessionDep, user: CurrentUser) -> Envelope[MobileHomeOut]:
     return ok(await service.get_home(session, user))
 
 
@@ -41,10 +40,9 @@ async def report_task(
     payload: TaskReportIn,
     session: SessionDep,
     user: CurrentUser,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1)],
 ) -> Envelope[TaskReportResultOut]:
-    report, task, assets = await production_service.report_task(
-        session, user, task_id, payload
-    )
+    report, task, assets = await production_service.report_task(session, user, task_id, payload)
     data = TaskReportResultOut(
         report=TaskReportOut.model_validate(report),
         task=TaskStatusOut.model_validate(task),

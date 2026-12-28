@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import Depends, File, Form, UploadFile
 from fastapi.responses import Response
 
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 from app.core.permissions import MEDIA_UPLOAD
 from app.db.session import SessionDep
 from app.modules.auth.deps import AuthedUser, CurrentUser, require_permission
@@ -13,7 +14,7 @@ from app.modules.auth.deps import AuthedUser, CurrentUser, require_permission
 from . import service
 from .schemas import MediaAssetOut, MediaUploadOut
 
-router = APIRouter(prefix="/media", tags=["media"])
+router = make_router(prefix="/media", tags=["media"])
 
 CanUpload = Annotated[AuthedUser, Depends(require_permission(MEDIA_UPLOAD))]
 

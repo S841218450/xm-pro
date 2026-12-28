@@ -2,9 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import (
@@ -16,7 +17,7 @@ from ..schemas import (
 )
 from ._deps import CanRead, CanWrite, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/prices/series", response_model=Envelope[PriceSeriesOut], summary="价格趋势序列")

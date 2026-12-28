@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import (
@@ -23,7 +24,7 @@ from ..schemas import (
 )
 from ._deps import CanRead, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/runs", response_model=Envelope[PageData[RunOut]], summary="执行记录列表")

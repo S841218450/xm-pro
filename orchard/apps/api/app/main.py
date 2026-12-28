@@ -11,7 +11,6 @@ from app.core.http.exceptions import register_exception_handlers
 from app.core.http.idempotency import IdempotencyMiddleware, get_idempotency_store
 from app.core.http.middleware import RequestContextMiddleware
 from app.core.http.rate_limit import RateLimitMiddleware, get_rate_limit_store
-from app.core.http.routing import CommitOnSuccessRoute
 from app.core.logging import setup_logging
 from app.core.redis import close_redis
 from app.db.engine import engine_lifespan
@@ -52,8 +51,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         default_response_class=ORJSONResponse,
     )
-    # 事务在响应发出前提交（见 core/routing.py）；必须在 include_router 之前设置
-    app.router.route_class = CommitOnSuccessRoute
+    # 事务在响应发出前提交：各业务 router 统一经 core/http/routing.make_router 创建
 
     # 请求 ID + 访问日志（内层）
     app.add_middleware(RequestContextMiddleware, header_name=settings.request_id_header)

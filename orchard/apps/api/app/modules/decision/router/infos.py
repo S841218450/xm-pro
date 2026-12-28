@@ -2,16 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import InfoIn, InfoOut, InfoQuery
 from ._deps import CanRead, CanWrite, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/infos", response_model=Envelope[PageData[InfoOut]], summary="政策/资讯列表")

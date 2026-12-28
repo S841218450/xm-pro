@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 from app.core.permissions import SALES_READ, SALES_WRITE
 from app.db.session import SessionDep
 from app.modules.auth.deps import AuthedUser, require_permission
@@ -22,7 +23,7 @@ from .schemas import (
 CanRead = Annotated[AuthedUser, Depends(require_permission(SALES_READ))]
 CanWrite = Annotated[AuthedUser, Depends(require_permission(SALES_WRITE))]
 
-router = APIRouter(prefix="/admin/sales", tags=["sales"])
+router = make_router(prefix="/admin/sales", tags=["sales"])
 
 
 @router.get("/orders", response_model=Envelope[PageData[SalesOrderOut]], summary="销售台账列表")

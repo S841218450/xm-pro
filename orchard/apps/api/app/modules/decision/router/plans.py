@@ -2,16 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import PlanDetailOut, PlanIn, PlanOut, PlanQuery, PlanUpdate, TriggerResultOut
 from ._deps import CanRead, CanWrite, CooldownDep, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/plans", response_model=Envelope[PageData[PlanOut]], summary="采集计划列表")

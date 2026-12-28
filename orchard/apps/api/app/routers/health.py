@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.responses import Response
@@ -8,11 +8,12 @@ from starlette.responses import Response
 from app.core.config import settings
 from app.core.http.context import get_request_id
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 from app.core.redis import ping_redis
 from app.db.probe import ping_db
 from app.db.session import SessionDep
 
-router = APIRouter(tags=["health"])
+router = make_router(tags=["health"])
 
 
 class HealthData(BaseModel):

@@ -1,14 +1,14 @@
 """采集监控路由：总览、开关、按采集器手动触发（写操作需 decision:write）。"""
 
-from fastapi import APIRouter
 
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import CollectSwitchIn, CollectSwitchOut, MonitorOverviewOut, TriggerResultOut
 from ._deps import CanRead, CanWrite, CooldownDep, SessionDep
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get(

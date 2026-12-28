@@ -13,14 +13,14 @@ session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_comm
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     """按请求提供数据库会话：成功提交、异常回滚（commit-on-success）。
 
-    已由 `CommitOnSuccessRoute` 提前提交时按 `session.info["committed"]` 跳过；
+    已由 `CommitOnSuccessRoute` 提前提交/回滚时按 `session.info` 标记跳过；
     service 层不自行 commit/rollback。
     """
     async with session_factory() as session:
         request.state.db_session = session
         try:
             yield session
-            if not session.info.get("committed"):
+            if not session.info.get("committed") and not session.info.get("skip_commit"):
                 await session.commit()
         except Exception as exc:
             await session.rollback()

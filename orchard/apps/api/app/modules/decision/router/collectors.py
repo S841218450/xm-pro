@@ -1,14 +1,14 @@
 """采集器能力下发：前端据此渲染表单（静态枚举，非业务分页）。"""
 
-from fastapi import APIRouter
 
 from app.core.http.response import Envelope, ok
+from app.core.http.routing import make_router
 
 from .. import service
 from ..schemas import CollectorOut
 from ._deps import CanRead
 
-router = APIRouter()
+router = make_router()
 
 
 @router.get("/collectors", response_model=Envelope[list[CollectorOut]], summary="采集器能力清单")

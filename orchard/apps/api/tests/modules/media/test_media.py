@@ -11,9 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.core.files import asset_root
+from app.core.http.error_codes import VALIDATION_ERROR
+from app.core.http.exceptions import BizError
+from app.core.snowflake import SnowflakeModule, snowflake_id
 from app.core.utils import utc_now
 from app.modules.media import repo as media_repo
+from app.modules.media import service as media_service
 from app.modules.media.cleanup import cleanup_expired_media
+from app.modules.media.models import MediaAsset
 
 pytestmark = pytest.mark.asyncio
 
@@ -55,9 +60,7 @@ async def test_upload_and_signed_raw(
     assert asset["size_bytes"] == len(JPEG)
     assert asset["url"].startswith(f"/api/media/{asset['id']}/raw?")
 
-    detail = (
-        await client.get(f"/api/media/{asset['id']}", headers=admin_headers)
-    ).json()
+    detail = (await client.get(f"/api/media/{asset['id']}", headers=admin_headers)).json()
     assert detail["data"]["content_type"] == "image/jpeg"
 
     raw = await client.get(asset["url"])
@@ -90,9 +93,9 @@ async def test_upload_policy_and_partial_success(
     assert body[1]["asset"]["content_type"] == "image/png"
 
     # 伪造扩展名（声明 png、内容为 jpeg）被魔数校验拦下
-    forged = (
-        await _upload(client, admin_headers, files=[("fake.png", JPEG, "image/png")])
-    ).json()["data"]["items"][0]
+    forged = (await _upload(client, admin_headers, files=[("fake.png", JPEG, "image/png")])).json()[
+        "data"
+    ]["items"][0]
     assert forged["error_code"] == 1001
 
     # 单次超过策略上限直接 1001
@@ -137,3 +140,41 @@ async def test_expired_temp_cleanup(
 
     async with session_factory() as session:
         assert await media_repo.get_asset(session, asset["id"]) is None
+
+
+async def test_bind_assets_is_conditional_claim(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """temp→bound 只能成功一次；第二次绑定（含过期对象）必须失败。"""
+    asset_id = snowflake_id(SnowflakeModule.MEDIA_ASSET)
+    async with session_factory() as session:
+        session.add(
+            MediaAsset(
+                id=asset_id,
+                farm_id=None,
+                kind="task_photo",
+                storage="local",
+                object_key="test/a.jpg",
+                content_type="image/jpeg",
+                size_bytes=1,
+                hash="a" * 64,
+                status="temp",
+                expires_at=utc_now() + timedelta(hours=1),
+            )
+        )
+        await session.commit()
+
+    async with session_factory() as first:
+        asset = await first.get(MediaAsset, asset_id)
+        assert asset is not None
+        await media_service.bind_assets(first, [asset], ref_type="task_report", ref_id="report-1")
+        await first.commit()
+
+    async with session_factory() as second:
+        asset = await second.get(MediaAsset, asset_id)
+        assert asset is not None
+        with pytest.raises(BizError) as exc:
+            await media_service.bind_assets(
+                second, [asset], ref_type="task_report", ref_id="report-2"
+            )
+        assert exc.value.code == VALIDATION_ERROR
