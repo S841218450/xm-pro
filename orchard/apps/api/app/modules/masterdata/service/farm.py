@@ -15,12 +15,15 @@ from app.core.http.error_codes import (
 )
 from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
+from app.core.validation import reject_null_fields
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo
 from ..models import Farm
 from ..schemas import FarmIn, FarmQuery, FarmUpdate
 from ._common import not_found
+
+FARM_UPDATE_NULLABLE = frozenset({"area_mu", "address", "contact"})
 
 
 async def list_farms(
@@ -63,6 +66,7 @@ async def update_farm(
 ) -> Farm:
     farm = await get_farm(session, user, farm_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=FARM_UPDATE_NULLABLE)
     if "name" in data and data["name"] != farm.name:
         if await repo.farm_name_exists(session, data["name"], exclude_id=farm.id):
             raise BizError(MD_NAME_EXISTS, f"果园名称已存在：{data['name']}")

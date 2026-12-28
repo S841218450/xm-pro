@@ -6,6 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..models import TaskReport
 
 
+async def count_task_reports(session: AsyncSession, task_id: str) -> int:
+    stmt = select(func.count(TaskReport.id)).where(TaskReport.task_id == task_id)
+    return (await session.scalar(stmt)) or 0
+
+
 async def list_reports(
     session: AsyncSession,
     *,

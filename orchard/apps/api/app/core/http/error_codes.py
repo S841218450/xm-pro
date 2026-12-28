@@ -52,6 +52,9 @@ PROD_PLAN_HAS_TASKS = 1306  # 生产计划下仍有任务，禁止删除
 PROD_TIME_RANGE_INVALID = 1307  # 计划结束时间早于开始时间
 PROD_TASK_ALREADY_DONE = 1308  # 任务已完成，不可重复上报（先登记，随移动端上报接口启用）
 PROD_REPORT_CONFLICT = 1309  # 离线补传与线上数据冲突，需人工确认（先登记，随移动端上报接口启用）
+PROD_TASK_HAS_RECORDS = 1310  # 任务已有上报/关联作业记录，禁止删除或更换地块
+PROD_STATUS_TRANSITION_INVALID = 1311  # 农事任务状态不允许该流转
+PROD_RECORD_FROM_TASK_REPORT = 1312  # 任务上报产生的作业记录不可改删
 
 # ---- 16xx 销售台账（V1 最小：记一笔 + 列表 + 已收/未收） ----
 SALE_ORDER_NOT_FOUND = 1601  # 台账记录不存在

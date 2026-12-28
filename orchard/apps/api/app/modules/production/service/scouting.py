@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.http.error_codes import PROD_SCOUTING_NOT_FOUND, SCOPE_NOT_FOUND
 from app.core.http.exceptions import BizError
+from app.core.validation import reject_null_fields
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo
@@ -18,6 +19,8 @@ from ..schemas import (
     ScoutingRecordUpdate,
 )
 from ._common import require_plot
+
+SCOUTING_UPDATE_NULLABLE = frozenset({"note"})
 
 
 async def list_scouting_records(
@@ -65,6 +68,7 @@ async def update_scouting_record(
 ) -> ScoutingRecord:
     record = await get_scouting_record(session, user, record_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=SCOUTING_UPDATE_NULLABLE)
     if data.get("plot_id"):
         plot = await require_plot(session, data["plot_id"])
         ensure_farm_scope(user, plot.farm_id)

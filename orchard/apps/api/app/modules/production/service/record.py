@@ -8,14 +8,21 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.http.error_codes import PROD_RECORD_NOT_FOUND, SCOPE_NOT_FOUND
+from app.core.http.error_codes import (
+    PROD_RECORD_FROM_TASK_REPORT,
+    PROD_RECORD_NOT_FOUND,
+    SCOPE_NOT_FOUND,
+)
 from app.core.http.exceptions import BizError
+from app.core.validation import reject_null_fields
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo
 from ..models import WorkRecord
 from ..schemas import WorkRecordIn, WorkRecordQuery, WorkRecordUpdate
 from ._common import require_operator, require_plot
+
+WORK_RECORD_UPDATE_NULLABLE = frozenset({"amount", "operator_employee_id", "note"})
 
 
 async def list_work_records(
@@ -64,7 +71,10 @@ async def update_work_record(
     session: AsyncSession, user: AuthedUser, record_id: str, payload: WorkRecordUpdate
 ) -> WorkRecord:
     record = await get_work_record(session, user, record_id)
+    if record.task_id is not None:
+        raise BizError(PROD_RECORD_FROM_TASK_REPORT, "任务上报产生的作业记录不可修改")
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=WORK_RECORD_UPDATE_NULLABLE)
     if data.get("plot_id"):
         plot = await require_plot(session, data["plot_id"])
         ensure_farm_scope(user, plot.farm_id)
@@ -81,5 +91,7 @@ async def delete_work_record(
     session: AsyncSession, user: AuthedUser, record_id: str
 ) -> None:
     record = await get_work_record(session, user, record_id)
+    if record.task_id is not None:
+        raise BizError(PROD_RECORD_FROM_TASK_REPORT, "任务上报产生的作业记录不可删除")
     await session.delete(record)
     await session.flush()

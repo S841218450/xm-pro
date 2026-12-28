@@ -6,10 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..models import WorkTask
 
 
-async def get_task(session: AsyncSession, task_id: str) -> WorkTask | None:
-    return (
-        await session.scalars(select(WorkTask).where(WorkTask.id == task_id))
-    ).first()
+async def get_task(
+    session: AsyncSession, task_id: str, *, for_update: bool = False
+) -> WorkTask | None:
+    stmt = select(WorkTask).where(WorkTask.id == task_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return (await session.scalars(stmt)).first()
 
 
 async def list_tasks(

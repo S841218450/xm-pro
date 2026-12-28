@@ -10,6 +10,7 @@ from app.core.http.error_codes import (
     PROD_RECORD_NOT_FOUND,
     PROD_REF_NOT_FOUND,
     PROD_SCOUTING_NOT_FOUND,
+    PROD_STATUS_TRANSITION_INVALID,
     PROD_TASK_NOT_FOUND,
     PROD_TIME_RANGE_INVALID,
     VALIDATION_ERROR,
@@ -33,9 +34,7 @@ END = "2026-06-01T00:00:00+08:00"
 async def _create_plot(
     client: httpx.AsyncClient, headers: dict[str, str], farm_name: str = "东山坡果园"
 ) -> tuple[str, str]:
-    farm = (
-        await client.post(FARMS, json={"name": farm_name}, headers=headers)
-    ).json()["data"]
+    farm = (await client.post(FARMS, json={"name": farm_name}, headers=headers)).json()["data"]
     plot = (
         await client.post(
             PLOTS,
@@ -46,9 +45,7 @@ async def _create_plot(
     return farm["id"], plot["id"]
 
 
-async def _create_plan(
-    client: httpx.AsyncClient, headers: dict[str, str], plot_id: str
-) -> dict:
+async def _create_plan(client: httpx.AsyncClient, headers: dict[str, str], plot_id: str) -> dict:
     resp = await client.post(
         PLANS,
         json={
@@ -76,9 +73,9 @@ async def test_plan_crud_and_validation(
     assert plan["season"] == "2026春"
 
     # 列表只给表格列 + 主键，不塞 remark/created_at/farm_id
-    listed = (
-        await client.get(PLANS, params={"season": "2026春"}, headers=admin_headers)
-    ).json()["data"]
+    listed = (await client.get(PLANS, params={"season": "2026春"}, headers=admin_headers)).json()[
+        "data"
+    ]
     assert listed["total"] == 1
     item = listed["list"][0]
     assert set(item) == {
@@ -167,9 +164,7 @@ async def test_plan_delete_blocked_by_tasks(
     assert resp.json()["success"] is True
 
 
-async def test_task_crud_and_refs(
-    client: httpx.AsyncClient, admin_headers: dict[str, str]
-) -> None:
+async def test_task_crud_and_refs(client: httpx.AsyncClient, admin_headers: dict[str, str]) -> None:
     farm_id, plot_id = await _create_plot(client, admin_headers)
     plan = await _create_plan(client, admin_headers, plot_id)
     employee = (
@@ -403,3 +398,99 @@ async def test_production_permission_required(
     resp = await client.get(PLANS, headers=viewer_headers)
     assert resp.status_code == 403
     assert resp.json()["code"] == AUTH_FORBIDDEN
+
+
+async def test_task_state_machine_and_null_patch(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    _, plot_id = await _create_plot(client, admin_headers)
+    base = {
+        "plot_id": plot_id,
+        "type": "spray",
+        "title": "喷药",
+        "planned_at": START,
+    }
+
+    # 新建只能是 planned/assigned；assigned 必须有负责人
+    resp = await client.post(TASKS, json={**base, "status": "done"}, headers=admin_headers)
+    assert resp.json()["code"] == PROD_STATUS_TRANSITION_INVALID
+    resp = await client.post(TASKS, json={**base, "status": "assigned"}, headers=admin_headers)
+    assert resp.json()["code"] == VALIDATION_ERROR
+
+    task = (await client.post(TASKS, json=base, headers=admin_headers)).json()["data"]
+
+    # 非空字段显式 null 必须回 1001，不能等到 DB 报 500
+    resp = await client.put(f"{TASKS}/{task['id']}", json={"title": None}, headers=admin_headers)
+    assert resp.json()["code"] == VALIDATION_ERROR
+    resp = await client.put(f"{TASKS}/{task['id']}", json={"status": None}, headers=admin_headers)
+    assert resp.json()["code"] == VALIDATION_ERROR
+
+    # 手工完成：done 必须同时落 progress=100/done_at
+    done = (
+        await client.put(f"{TASKS}/{task['id']}", json={"status": "done"}, headers=admin_headers)
+    ).json()["data"]
+    assert done["status"] == "done"
+    assert done["progress"] == 100
+    assert done["done_at"] is not None
+
+    # done 是终态，不能改回 doing/planned
+    for target in ("doing", "planned"):
+        resp = await client.put(
+            f"{TASKS}/{task['id']}",
+            json={"status": target},
+            headers=admin_headers,
+        )
+        assert resp.json()["code"] == PROD_STATUS_TRANSITION_INVALID
+
+
+async def test_plan_plot_cross_farm_and_change_guards(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    _, plot_a = await _create_plot(client, admin_headers, "A")
+    _, plot_b = await _create_plot(client, admin_headers, "B")
+    plan_a = await _create_plan(client, admin_headers, plot_a)
+    plan_b = await _create_plan(client, admin_headers, plot_b)
+    base = {"type": "spray", "title": "喷药", "planned_at": START}
+
+    # 任务不能引用另一个果园/地块的计划
+    resp = await client.post(
+        TASKS,
+        json={**base, "plot_id": plot_a, "plan_id": plan_b["id"]},
+        headers=admin_headers,
+    )
+    assert resp.json()["code"] == PROD_REF_NOT_FOUND
+
+    task = (
+        await client.post(
+            TASKS,
+            json={**base, "plot_id": plot_a, "plan_id": plan_a["id"]},
+            headers=admin_headers,
+        )
+    ).json()["data"]
+
+    # 已有任务后计划不能换地块（会把任务留在旧地块）
+    resp = await client.put(
+        f"{PLANS}/{plan_a['id']}",
+        json={"plot_id": plot_b},
+        headers=admin_headers,
+    )
+    assert resp.json()["code"] == PROD_PLAN_HAS_TASKS
+
+    # 改挂任务到另一个果园的计划也要拒绝
+    resp = await client.put(
+        f"{TASKS}/{task['id']}",
+        json={"plan_id": plan_b["id"]},
+        headers=admin_headers,
+    )
+    assert resp.json()["code"] == PROD_REF_NOT_FOUND
+
+
+async def test_null_patch_returns_validation_code(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    _, plot_id = await _create_plot(client, admin_headers)
+    plan = await _create_plan(client, admin_headers, plot_id)
+
+    for field in ("title", "season", "start_at", "end_at", "plot_id"):
+        resp = await client.put(f"{PLANS}/{plan['id']}", json={field: None}, headers=admin_headers)
+        assert resp.json()["code"] == VALIDATION_ERROR, field

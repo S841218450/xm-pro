@@ -19,6 +19,7 @@ from app.modules.media.models import MediaAsset
 from .. import repo
 from ..models import TaskReport, WorkRecord, WorkTask
 from ..schemas import TaskReportIn, TaskReportQuery
+from ._task_rules import apply_task_status
 from .task import get_task
 
 PHOTO_KIND = "task_photo"
@@ -38,7 +39,7 @@ async def report_task(
     session: AsyncSession, user: AuthedUser, task_id: str, payload: TaskReportIn
 ) -> tuple[TaskReport, WorkTask, list[MediaAsset]]:
     """一次上报：写事件 + 材料 + 照片绑定，并把任务推进到 doing/done。"""
-    task = await get_task(session, user, task_id)
+    task = await get_task(session, user, task_id, for_update=True)
     if task.status == "canceled":
         raise BizError(PROD_TASK_ALREADY_DONE, "任务已取消，不可再上报")
     if task.status == "done":
@@ -77,7 +78,9 @@ async def report_task(
     )
     session.add(report)
     await session.flush()
-    media_service.bind_assets(assets, ref_type="task_report", ref_id=report.id)
+    await media_service.bind_assets(
+        session, assets, ref_type="task_report", ref_id=report.id
+    )
 
     for item in payload.materials:
         session.add(
@@ -97,12 +100,12 @@ async def report_task(
             )
         )
 
-    task.progress = progress
     if progress >= 100:
-        task.status = "done"
-        task.done_at = reported_at
-    elif task.status in ("planned", "assigned"):
-        task.status = "doing"
+        apply_task_status(task, "done", now=reported_at)
+    else:
+        if task.status != "doing":
+            apply_task_status(task, "doing", now=reported_at)
+        task.progress = progress
     await session.flush()
     return report, task, assets
 

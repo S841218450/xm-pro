@@ -5,11 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.http.error_codes import MD_NAME_EXISTS
 from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
+from app.core.validation import reject_null_fields
 
 from .. import repo
 from ..models import CropVariety
 from ..schemas import VarietyIn, VarietyQuery, VarietyUpdate
 from ._common import not_found
+
+VARIETY_UPDATE_NULLABLE = frozenset({"category", "maturity_days", "remark"})
 
 
 async def list_varieties(
@@ -41,6 +44,7 @@ async def update_variety(
 ) -> CropVariety:
     variety = await get_variety(session, variety_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=VARIETY_UPDATE_NULLABLE)
     if "name" in data and data["name"] != variety.name:
         if await repo.variety_name_exists(session, data["name"], exclude_id=variety.id):
             raise BizError(MD_NAME_EXISTS, f"品种名称已存在：{data['name']}")

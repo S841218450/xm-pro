@@ -10,12 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.http.error_codes import MD_NAME_EXISTS, MD_REF_NOT_FOUND, SCOPE_NOT_FOUND
 from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
+from app.core.validation import reject_null_fields
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope
 
 from .. import repo
 from ..models import Plot
 from ..schemas import PlotIn, PlotQuery, PlotUpdate
 from ._common import not_found
+
+PLOT_UPDATE_NULLABLE = frozenset({"area_mu", "boundary_geojson", "soil_type"})
 
 
 async def list_plots(
@@ -56,6 +59,7 @@ async def update_plot(
 ) -> Plot:
     plot = await get_plot(session, user, plot_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=PLOT_UPDATE_NULLABLE)
     if "name" in data and data["name"] != plot.name:
         if await repo.plot_name_exists(session, plot.farm_id, data["name"], exclude_id=plot.id):
             raise BizError(MD_NAME_EXISTS, f"该果园下地块名称已存在：{data['name']}")

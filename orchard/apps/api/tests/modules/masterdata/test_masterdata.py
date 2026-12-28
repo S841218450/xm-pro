@@ -237,3 +237,14 @@ async def test_list_pagination(client: httpx.AsyncClient, admin_headers: dict[st
     assert data["page"] == 2
     assert data["page_size"] == 2
     assert len(data["list"]) == 1
+
+
+async def test_update_null_returns_validation_code(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    farm = (await client.post(FARMS, json={"name": "不能置空"}, headers=admin_headers)).json()[
+        "data"
+    ]
+
+    resp = await client.put(f"{FARMS}/{farm['id']}", json={"name": None}, headers=admin_headers)
+    assert resp.json()["code"] == VALIDATION_ERROR

@@ -15,12 +15,15 @@ from app.core.http.error_codes import (
     SCOPE_NOT_FOUND,
 )
 from app.core.http.exceptions import BizError
+from app.core.validation import reject_null_fields
 from app.modules.auth.schemas import AuthedUser, ensure_farm_scope, scoped_farm_id
 
 from .. import repo
 from ..models import WorkPlan
 from ..schemas import WorkPlanIn, WorkPlanQuery, WorkPlanUpdate
 from ._common import require_plot
+
+PLAN_UPDATE_NULLABLE = frozenset({"remark"})
 
 
 def _validate_range(start_at: datetime, end_at: datetime) -> None:
@@ -72,9 +75,12 @@ async def update_plan(
 ) -> WorkPlan:
     plan = await get_plan(session, user, plan_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=PLAN_UPDATE_NULLABLE)
     if data.get("plot_id"):
         plot = await require_plot(session, data["plot_id"])
         ensure_farm_scope(user, plot.farm_id)
+        if plot.id != plan.plot_id and await repo.count_plan_tasks(session, plan.id) > 0:
+            raise BizError(PROD_PLAN_HAS_TASKS, "计划下已有任务，不能更换地块")
         data["farm_id"] = plot.farm_id
     _validate_range(
         data.get("start_at", plan.start_at),

@@ -5,11 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.http.error_codes import MD_NAME_EXISTS
 from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
+from app.core.validation import reject_null_fields
 
 from .. import repo
 from ..models import Customer
 from ..schemas import CustomerIn, CustomerQuery, CustomerUpdate
 from ._common import not_found
+
+CUSTOMER_UPDATE_NULLABLE = frozenset({"phone", "level"})
 
 
 async def list_customers(
@@ -45,6 +48,7 @@ async def update_customer(
 ) -> Customer:
     customer = await get_customer(session, customer_id)
     data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=CUSTOMER_UPDATE_NULLABLE)
     if "name" in data and data["name"] != customer.name:
         if await repo.customer_name_exists(session, data["name"], exclude_id=customer.id):
             raise BizError(MD_NAME_EXISTS, f"客户名称已存在：{data['name']}")

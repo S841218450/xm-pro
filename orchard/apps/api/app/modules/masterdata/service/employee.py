@@ -4,11 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.http.exceptions import BizError
 from app.core.utils import utc_now
+from app.core.validation import reject_null_fields
 
 from .. import repo
 from ..models import Employee
 from ..schemas import EmployeeIn, EmployeeQuery, EmployeeUpdate
 from ._common import not_found
+
+EMPLOYEE_UPDATE_NULLABLE = frozenset({"phone", "role"})
 
 
 async def list_employees(
@@ -47,7 +50,9 @@ async def update_employee(
     session: AsyncSession, employee_id: str, payload: EmployeeUpdate
 ) -> Employee:
     employee = await get_employee(session, employee_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    reject_null_fields(data, nullable=EMPLOYEE_UPDATE_NULLABLE)
+    for field, value in data.items():
         setattr(employee, field, value)
     await session.flush()
     return employee
