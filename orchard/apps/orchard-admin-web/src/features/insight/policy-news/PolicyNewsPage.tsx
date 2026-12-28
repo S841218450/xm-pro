@@ -50,7 +50,7 @@ export function PolicyNewsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [manualOpen, setManualOpen] = useState(false);
-  const debouncedKeyword = useDebounce(keyword, { wait: 300 });
+  const debouncedKeyword = useDebounce(keyword, { wait: 700 });
 
   const { data, loading, refresh } = useRequest(
     () =>
