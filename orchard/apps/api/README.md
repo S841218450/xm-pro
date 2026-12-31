@@ -4,8 +4,19 @@
 
 ```bash
 cd orchard/apps/api
+cp .env.example .env        # 首次：按需改 PG_*/REDIS_URL/JWT_SECRET
+bash scripts/start.sh       # 依赖同步 → 环境自检 → 迁移 + 幂等 seed → uvicorn
+```
+
+`start.sh` 顺序：`uv sync --frozen` → `scripts/start_preflight.py`（配置红线 + PostgreSQL/Redis 探活）→ `alembic upgrade head` → `auth` / `decision` seed → `uvicorn`。
+参数：`--skip-migrate`、`--skip-seed`、`--reload` / `--no-reload`（默认 `APP_ENV=dev` 开）、`--host` / `--port`，`--` 之后透传 uvicorn。
+`APP_ENV=production` 且 `JWT_SECRET` 仍为默认/短于 32 位时自检直接拒绝启动。
+
+等价手动方式：
+
+```bash
 uv sync
-cp .env.example .env        # 按需改 PG_* / JWT_SECRET
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
