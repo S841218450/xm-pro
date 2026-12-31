@@ -270,11 +270,8 @@ def validate_subtask(
 class FetchTarget:
     """一次抓取目标：公共流程按它发请求，采集器只负责"抓什么"。
 
-    `body` 用于 POST JSON 接口（如商务部地方监测的列表 API）；GET 时留空。
-    `headers` 覆盖 fetcher 的默认 UA（需要 UA 与运行环境自洽的采集器自行给全）。
-    `cookies` 走独立槽位（fetcher 注入 Cookie 头），禁止进日志/事件/快照。
-    `sign` 是 fetch 前的签名钩子（WBI 等，含时间戳），入参 `(target, fetcher)`、
-    返回最终 target；只由 `execution.request.prepare_target` 调用，pipeline 与 probe 共用。
+    `cookies` 独立槽位、`sign` 是 fetch 前签名钩子（pipeline 与 probe 共用 prepare_target）；
+    `headers` 覆盖默认 UA（UA 自洽的采集器自行给全），`body` 用于 POST。
     """
 
     url: str
