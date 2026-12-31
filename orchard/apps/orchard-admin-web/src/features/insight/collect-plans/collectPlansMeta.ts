@@ -53,6 +53,10 @@ export const TERMINATED_LABEL: Record<string, string> = {
   cursor_stalled: "游标停滞（保守判定已翻完）",
   deadline: "达到墙钟上限，提前收尾",
   disabled: "采集中途被关闭（取消）",
+  source_exhausted: "评论已取尽（账面=可访问）",
+  visibility_gap: "账面多于可访问（平台折叠，非失败）",
+  access_limited: "访问受限（重复游标或风控）",
+  page_limit: "达到单关键词页数上限",
 };
 
 export const FAILURE_KIND_LABEL: Record<string, string> = {
