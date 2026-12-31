@@ -592,14 +592,9 @@ async def test_cursor_empty_page_still_consults_next_cursor(session: AsyncSessio
     run = await _run(session, subtask)
     collector = _CursorCollector(CURSOR_SPEC, {"1": "c2", "c2": None})
     ctx = ExecuteContext(
-        fetcher=_EchoFetcher(),
-        parser=_EmptyParser(),
-        sleep=lambda _s: _noop(),
-        now=lambda: NOW,
+        fetcher=_EchoFetcher(), parser=_EmptyParser(), sleep=lambda _s: _noop(), now=lambda: NOW,
     )
-
     stats = await pipeline.execute_run(session, run, collector, ctx)
-
     assert collector.requested == ["1", "c2"]
     assert stats["terminated_by"] == "empty_page"
     assert stats["empty_pages"] == 2
