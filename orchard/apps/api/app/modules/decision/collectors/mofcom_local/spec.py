@@ -41,4 +41,9 @@ SPEC = CollectorSpec(
     dedupe_kind=DedupeKind.SAMPLE,
     price_category="fertilizer",
     notes="地市化肥价（元/吨）；采样取监测期末日；关键词限定广西/南宁",
+    param_ui={
+        "node_id": {"label": "地方监测栏目节点", "description": "商务部网站栏目节点 ID"},
+        "page_size": {"label": "每页条数", "description": "接口上限 50"},
+        "max_pages": {"label": "单轮最多翻几页", "description": "全国聚合流，取少页即可"},
+    },
 )

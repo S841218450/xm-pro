@@ -48,6 +48,7 @@ class CollectorOut(BaseModel):
     required_fields: list[str]
     default_params: dict[str, Any]
     params_schema: dict[str, Any]
+    param_ui: dict[str, Any] = Field(default_factory=dict)
     pacing: PacingOut
     enabled: bool
     notes: str

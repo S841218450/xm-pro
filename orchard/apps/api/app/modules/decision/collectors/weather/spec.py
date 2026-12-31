@@ -30,4 +30,7 @@ SPEC = CollectorSpec(
     dedupe_kind=DedupeKind.URL,
     info_type="alarm",
     notes="区县白名单配在子任务关键词（如 青秀区/兴宾区）；全国 850 条靠关键词过滤后入库",
+    param_ui={
+        "alarm_url": {"label": "全国预警接口", "description": "一次返回全国约 850 条，无需翻页"}
+    },
 )

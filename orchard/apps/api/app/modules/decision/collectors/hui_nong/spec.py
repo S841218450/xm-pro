@@ -35,4 +35,10 @@ SPEC = CollectorSpec(
     parser_key="hui_nong_list",
     dedupe_kind=DedupeKind.SAMPLE,
     notes="卖家挂牌价，UI 需标注口径；同采样时刻幂等，不同时刻全部保留",
+    param_ui={
+        "list_urls": {
+            "label": "行情列表第 1 页 URL",
+            "description": "在站点按产地/品种筛选后复制第 1 页地址（可多个）",
+        }
+    },
 )

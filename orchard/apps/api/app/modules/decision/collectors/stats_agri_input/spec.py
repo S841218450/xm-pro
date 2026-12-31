@@ -37,4 +37,10 @@ SPEC = CollectorSpec(
     dedupe_kind=DedupeKind.SAMPLE,
     price_category="fertilizer",
     notes="全国均价：尿素/磷肥/钾肥/复合肥 + 草甘膦；旬末日采样，spec 留完整品名",
+    param_ui={
+        "list_urls": {
+            "label": "发布列表页",
+            "description": "统计局发布列表第 1 页（不是某篇旬报正文）",
+        }
+    },
 )

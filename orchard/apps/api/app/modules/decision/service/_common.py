@@ -42,6 +42,7 @@ def collector_out(spec: Any) -> CollectorOut:
         required_fields=list(spec.required_fields),
         default_params=dict(spec.default_params),
         params_schema=spec.params_schema.model_json_schema(),
+        param_ui=dict(spec.param_ui),
         pacing=pacing_out(spec),
         enabled=spec.enabled,
         notes=spec.notes,

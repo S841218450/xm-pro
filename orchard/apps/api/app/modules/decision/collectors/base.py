@@ -147,6 +147,8 @@ class CollectorSpec(BaseModel):
     # 基底表的分类（政策/资讯/病虫情报）；价格类不进基底，这里仅作语义声明
     info_type: str = "news"
     notes: str = ""
+    # 参数 UI 元数据：{字段: {"label": 中文标签, "description": 说明}}（C7，随能力清单下发）
+    param_ui: dict[str, dict[str, Any]] = Field(default_factory=dict)
     # 单次 attempt 的墙钟上限（秒，0=不限）：按 execute_run 入口起算，含停顿
     timeout_seconds: int = 1800
     enabled: bool = True
