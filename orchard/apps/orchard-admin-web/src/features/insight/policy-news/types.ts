@@ -12,6 +12,12 @@ export interface InfoItem {
   published_at: string | null;
   is_read: boolean;
   first_seen_at: string;
+  /** ASR 二期转写状态：not_applicable/pending/running/success/failed/stalled */
+  transcript_state?: string;
+  transcript_source?: string | null;
+  transcript_model?: string | null;
+  transcript_text?: string | null;
+  transcript_at?: string | null;
 }
 
 export interface InfoPage {

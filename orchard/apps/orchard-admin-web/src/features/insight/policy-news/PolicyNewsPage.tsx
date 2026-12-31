@@ -44,6 +44,26 @@ function publishedText(item: InfoItem): string {
   return dayjs(at).format("YYYY-MM-DD");
 }
 
+const TRANSCRIPT_LABEL: Record<string, string> = {
+  pending: "转写待处理",
+  running: "转写中…",
+  success: "转写完成",
+  failed: "转写失败",
+  stalled: "转写停滞",
+};
+
+/** 转写进度文案（xm-pro 自用：过程可控可追溯）；不是视频条目返回 null。 */
+function transcriptText(item: InfoItem): string | null {
+  if (!item.transcript_state || item.transcript_state === "not_applicable") return null;
+  const label = TRANSCRIPT_LABEL[item.transcript_state] ?? `转写:${item.transcript_state}`;
+  if (item.transcript_state !== "success") return label;
+  const parts = [label];
+  if (item.transcript_source) parts.push(item.transcript_source);
+  if (item.transcript_model) parts.push(item.transcript_model);
+  if (item.transcript_at) parts.push(dayjs(item.transcript_at).format("MM-DD HH:mm"));
+  return parts.join(" · ");
+}
+
 /** 市场洞察 · 政策资讯：真实基底数据（类型筛选 + 搜索 + 分页 + 已读标记）。 */
 export function PolicyNewsPage() {
   const { message } = useArcoFeedback();
@@ -192,9 +212,14 @@ export function PolicyNewsPage() {
                   去原文 <ExternalLink size={12} />
                 </a>
               </div>
-              {item.summary ? <p className={styles.summary}>{item.summary}</p> : null}
+              {(item.transcript_text || item.summary) ? (
+                <p className={styles.summary}>
+                  {item.transcript_text ? `${item.transcript_text.slice(0, 200)}…` : item.summary}
+                </p>
+              ) : null}
               <div className={styles.meta}>
                 {sourceText(item)} · {publishedText(item)}
+                {transcriptText(item) ? <> · {transcriptText(item)}</> : null}
               </div>
             </article>
           ))}
