@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import random
 from collections.abc import Awaitable, Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
 
@@ -22,7 +23,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import utc_now
 from app.modules.system import queue
-from app.modules.system.models import JobRun
+from app.modules.system.models import (
+    JOB_CANCELED,
+    JOB_PARTIAL_FAILED,
+    JOB_SUCCEEDED,
+    JobRun,
+)
 
 from . import repo
 from .collectors.base import (
@@ -34,6 +40,8 @@ from .collectors.base import (
     PaginationKind,
     RiskLevel,
 )
+from .execution.failures import FailureKind
+from .execution.http_fetcher import FetchBlocked, FetchError
 from .execution.request import prepare_target
 from .filters import FilterDecision, UserRule, apply_builtin_filters, apply_user_rules
 from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
@@ -44,6 +52,7 @@ from .models import (
     CollectSubtask,
     GoodsPriceSnapshot,
 )
+from .ops.settings import is_enabled
 
 KEYWORD_SUCCEEDED = "succeeded"
 KEYWORD_RUNNING = "running"
@@ -52,6 +61,17 @@ KEYWORD_PENDING = "pending"
 DETAIL_LIMIT_PER_PAGE = 20
 # 连续返回同一游标的次数阈值（CURSOR 型）：达到即判平台未明示翻完、保守终止
 CURSOR_STALL_THRESHOLD = 2
+
+
+class PageFetchFailed(RuntimeError):
+    """某关键词一页都没成功：上抛走队列原有重试，不落 partial_failed。"""
+
+    def __init__(self, failures: list[dict[str, Any]]) -> None:
+        last = failures[-1]
+        kind = last.get("failure_kind", "")
+        message = f"页抓取全部失败（{len(failures)} 页）：{kind} {last.get('message', '')}"
+        super().__init__(message)
+        self.failure_kind: FailureKind | None = FailureKind(kind) if kind else None
 
 
 @dataclass(frozen=True)
@@ -119,8 +139,15 @@ async def execute_run(
         "filtered": 0,
         "persisted": 0,
         "empty_pages": 0,
+        "pages_ok": 0,
+        "failed_pages": [],
         "terminated_by": "completed",
     }
+
+    timeout_seconds = collector.spec.timeout_seconds
+    deadline = (
+        ctx.now() + timedelta(seconds=timeout_seconds) if timeout_seconds > 0 else None
+    )
 
     is_list = collector.spec.collector_type is CollectorType.HTTP_LIST
     keyword_rows = (
@@ -135,6 +162,9 @@ async def execute_run(
         keyword_row.status = KEYWORD_RUNNING
         await session.flush()
 
+        failed_before = len(stats["failed_pages"])
+        ok_before = stats["pages_ok"]
+
         terminated = await _run_pages(
             session=session,
             run=run,
@@ -144,12 +174,35 @@ async def execute_run(
             ctx=ctx,
             pacing=pacing,
             stats=stats,
+            deadline=deadline,
             match_keywords=subtask.keywords if is_list else None,
             rules=rules,
         )
+        label = keyword_row.keyword if not is_list else "列表页"
+
+        if terminated in ("deadline", "disabled"):
+            # 截断：本关键词不再继续，余下关键词留给下一轮调度
+            keyword_row.status = "canceled"
+            await session.flush()
+            stats["terminated_by"] = terminated
+            await queue.add_event(
+                session,
+                run.id,
+                "keyword_done",
+                f"{label}中断（{terminated}）",
+                level="warning",
+                payload={"keyword": keyword_row.keyword, "terminated_by": terminated},
+            )
+            break
+
+        if len(stats["failed_pages"]) > failed_before and stats["pages_ok"] == ok_before:
+            # 本关键词全页失败：不标完成、不落 partial，留待队列重试从原游标继续
+            run.stats = deepcopy(stats)
+            await session.flush()
+            raise PageFetchFailed(stats["failed_pages"][failed_before:])
+
         keyword_row.status = KEYWORD_SUCCEEDED
         await session.flush()
-        label = keyword_row.keyword if not is_list else "列表页"
         await queue.add_event(
             session,
             run.id,
@@ -159,8 +212,34 @@ async def execute_run(
         )
         stats["terminated_by"] = terminated
 
-    await queue.finish(session, run.id, stats=stats)
-    await queue.add_event(session, run.id, "finish", "采集完成", payload=stats)
+    status = JOB_SUCCEEDED
+    if stats["terminated_by"] == "disabled":
+        status = JOB_CANCELED
+    elif stats["failed_pages"]:
+        status = JOB_PARTIAL_FAILED
+
+    await queue.finish(
+        session,
+        run.id,
+        status=status,
+        stats=stats,
+        error="采集已关闭" if status == JOB_CANCELED else None,
+    )
+    if status == JOB_CANCELED:
+        await queue.add_event(
+            session, run.id, "finish", "采集已关闭，取消本轮", level="warning", payload=stats
+        )
+    elif status == JOB_PARTIAL_FAILED:
+        await queue.add_event(
+            session,
+            run.id,
+            "finish",
+            f"部分成功：{len(stats['failed_pages'])} 页失败",
+            level="warning",
+            payload=stats,
+        )
+    else:
+        await queue.add_event(session, run.id, "finish", "采集完成", payload=stats)
     return stats
 
 
@@ -229,16 +308,23 @@ async def _run_pages(
     ctx: ExecuteContext,
     pacing: Any,
     stats: dict[str, Any],
+    deadline: datetime | None = None,
     match_keywords: list[str] | None = None,
     rules: list[UserRule] | None = None,
 ) -> str:
     """分页循环（关键词型或列表型共用），返回终止原因。
 
     游标是不透明字符串：PAGE 型页码、CURSOR 型平台游标；页数另计 pages_fetched。
+    每页边界先查墙钟与一键关停；非风控页失败记 failed_pages 后（仅 PAGE 型）继续。
     """
     cursor = keyword_row.page_cursor
     stalled = 0
     while True:
+        if deadline is not None and ctx.now() >= deadline:
+            return "deadline"
+        if not await is_enabled(session, collector.spec.code):
+            return "disabled"
+
         targets = await collector.build_targets(
             keyword=keyword_row.keyword,
             page_cursor=cursor,
@@ -249,26 +335,69 @@ async def _run_pages(
 
         items: list[ParsedItem] = []
         bodies: list[str] = []
-        for target in targets:
-            html = await ctx.fetcher.fetch(await prepare_target(target, ctx.fetcher))
-            bodies.append(html)
-            parsed = await ctx.parser.parse(
-                parser_key=collector.spec.parser_key, html=html, url=target.url
-            )
-            if collector.spec.detail_parser_key and parsed:
-                # 先按关键词筛掉无关条目再补抓详情：地方监测一页 50 条里可能只有 1~2 条本地，
-                # 逐条补抓既慢又不礼貌（关键词过滤在落库阶段还会再跑一遍，计数不受影响）。
-                parsed = await _enrich_details(
-                    parsed,
-                    collector.spec.detail_parser_key,
-                    ctx,
-                    pacing,
-                    keywords=match_keywords,
+        page_error: FetchError | None = None
+        try:
+            for target in targets:
+                html = await ctx.fetcher.fetch(await prepare_target(target, ctx.fetcher))
+                bodies.append(html)
+                parsed = await ctx.parser.parse(
+                    parser_key=collector.spec.parser_key, html=html, url=target.url
                 )
-            items.extend(parsed)
+                if collector.spec.detail_parser_key and parsed:
+                    # 先按关键词筛掉无关条目再补抓详情：地方监测一页 50 条里可能只有 1~2 条本地，
+                    # 逐条补抓既慢又不礼貌（关键词过滤在落库阶段还会再跑一遍，计数不受影响）。
+                    parsed = await _enrich_details(
+                        parsed,
+                        collector.spec.detail_parser_key,
+                        ctx,
+                        pacing,
+                        keywords=match_keywords,
+                    )
+                items.extend(parsed)
+        except FetchBlocked:
+            raise  # 风控类：交 jobs 层冷却 / 人工 hold
+        except FetchError as exc:
+            page_error = exc
 
         page_no = keyword_row.pages_fetched + 1
         label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
+
+        if page_error is not None:
+            failed = {
+                "page": page_no,
+                "page_cursor": cursor,
+                "failure_kind": page_error.failure_kind.value,
+                "status": page_error.status,
+                "message": str(page_error)[:200],
+            }
+            stats["failed_pages"].append(failed)
+            await queue.add_event(
+                session,
+                run.id,
+                "page_failed",
+                f"{label} 第 {page_no} 页抓取失败（{page_error.failure_kind.value}）：{page_error}",
+                level="warning",
+                payload=failed,
+            )
+            if collector.spec.pagination_kind is PaginationKind.CURSOR or (
+                page_error.failure_kind is not FailureKind.PROVIDER_TEMPORARY
+            ):
+                # CURSOR 拿不到下一页游标；http_error 多半是列表到头/参数失效，不再继续
+                return "no_next"
+            keyword_row.pages_fetched += 1
+            await session.flush()
+            run.stats = deepcopy(stats)
+            await session.flush()
+            if keyword_row.pages_fetched >= subtask.max_pages_per_keyword:
+                return "max_pages"
+            next_cursor = _next_cursor(collector, page_cursor=cursor, bodies=[])
+            if next_cursor is None:
+                return "no_next"
+            keyword_row.page_cursor = next_cursor
+            cursor = next_cursor
+            await session.flush()
+            await ctx.sleep(_pause_seconds(pacing))
+            continue
         await queue.add_event(
             session,
             run.id,
@@ -281,6 +410,7 @@ async def _run_pages(
                 "items": len(items),
             },
         )
+        stats["pages_ok"] += 1
         if not items:
             # 抓到页面但 0 条：可能是真的没更新，也可能是选择器失效/反爬空壳。
             # 这里只如实计数，是否熔断由 jobs 层按「连续空轮次」判定。
@@ -307,7 +437,7 @@ async def _run_pages(
         keyword_row.pages_fetched += 1
         await session.flush()
         # 运行中进度：每页回写 stats，轮询接口/详情抽屉在跑批期间也能看到计数
-        run.stats = dict(stats)
+        run.stats = deepcopy(stats)
         await session.flush()
 
         if subtask.daily_item_cap and stats["fetched"] >= subtask.daily_item_cap:
@@ -625,7 +755,5 @@ def _merge_detail(item: ParsedItem, detail: ParsedItem | None) -> ParsedItem:
 
 
 def _is_blocked(exc: Exception) -> bool:
-    """判断是否为「被目标站拒绝」：延迟导入避免 execution ← pipeline 的循环导入。"""
-    from .execution.http_fetcher import FetchBlocked
-
+    """判断是否为「被目标站拒绝」（风控类，交 jobs 层冷却 / 人工 hold）。"""
     return isinstance(exc, FetchBlocked)

@@ -234,6 +234,9 @@ async def _handle_result(
         await deps.cooldown.reset_empty_streak(code)
         return
 
+    if stats.get("terminated_by") in ("deadline", "disabled"):
+        return  # 墙钟截断/人工关停不算「抓到页面但 0 条」，不推进空页熔断
+
     streak = await deps.cooldown.bump_empty_streak(code)
     if streak < EMPTY_STREAK_THRESHOLD:
         await queue.add_event(

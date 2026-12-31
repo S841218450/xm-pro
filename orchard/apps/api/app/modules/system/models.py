@@ -25,6 +25,7 @@ JOB_RUNNING = "running"
 JOB_SUCCEEDED = "succeeded"
 JOB_FAILED = "failed"
 JOB_CANCELED = "canceled"
+JOB_PARTIAL_FAILED = "partial_failed"
 
 
 class JobRun(Base, IdTimestampMixin):
