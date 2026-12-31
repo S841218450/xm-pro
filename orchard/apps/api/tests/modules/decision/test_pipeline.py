@@ -560,7 +560,7 @@ async def test_pages_fetched_enforces_max_pages(session: AsyncSession) -> None:
     )
 
     assert collector.requested == ["1"]
-    assert stats["terminated_by"] == "max_pages"
+    assert stats["terminated_by"] == "page_limit"
     keyword = await session.scalar(
         select(CollectKeyword).where(CollectKeyword.subtask_id == subtask_id)
     )

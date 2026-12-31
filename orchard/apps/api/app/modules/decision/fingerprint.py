@@ -21,9 +21,17 @@ def normalize_url(url: str) -> str:
 
 
 def fingerprint_for(
-    *, source_url: str | None, title: str, source_name: str | None, published_at: datetime | None
+    *,
+    source_url: str | None,
+    title: str,
+    source_name: str | None,
+    published_at: datetime | None,
+    dedupe_key: str | None = None,
 ) -> str:
-    if source_url:
+    """指纹：`dedupe_key`（采集器显式给的幂等键）优先，其次归一化 URL，最后标题退化。"""
+    if dedupe_key:
+        basis = dedupe_key.strip()
+    elif source_url:
         basis = normalize_url(source_url)
     else:
         stamp = published_at.date().isoformat() if published_at else ""

@@ -53,11 +53,13 @@ async def persist_items(
     prepared: list[tuple[CollectRawItem, ParsedItem, str, FilterDecision]] = []
 
     for item in items:
+        dedupe_key = item.extra.get("dedupe_key")
         fingerprint = fingerprint_for(
             source_url=item.source_url,
             title=item.title,
             source_name=item.source_name,
             published_at=item.published_at,
+            dedupe_key=dedupe_key if isinstance(dedupe_key, str) else None,
         )
         if match_keywords and not _matches_keywords(item, match_keywords):
             decision = FilterDecision("keyword_miss", "未命中任一关键词")

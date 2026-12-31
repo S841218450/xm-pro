@@ -34,6 +34,7 @@ from .collectors.base import (
     PACING,
     Collector,
     CollectorType,
+    CursorDecision,
     FetchTarget,
     PaginationKind,
     RiskLevel,
@@ -385,7 +386,7 @@ async def _run_pages(
             await session.flush()
             if keyword_row.pages_fetched >= subtask.max_pages_per_keyword:
                 return "max_pages"
-            next_cursor = _next_cursor(collector, page_cursor=cursor, bodies=[])
+            next_cursor, _reason = _next_cursor(collector, page_cursor=cursor, bodies=[])
             if next_cursor is None:
                 return "no_next"
             keyword_row.page_cursor = next_cursor
@@ -438,11 +439,13 @@ async def _run_pages(
         if subtask.daily_item_cap and stats["fetched"] >= subtask.daily_item_cap:
             return "daily_cap"
         if keyword_row.pages_fetched >= subtask.max_pages_per_keyword:
+            if collector.spec.pagination_kind is PaginationKind.CURSOR:
+                return "page_limit"  # CURSOR 型四态之一：达页数上限
             return "max_pages"
 
-        next_cursor = _next_cursor(collector, page_cursor=cursor, bodies=bodies)
+        next_cursor, stop_reason = _next_cursor(collector, page_cursor=cursor, bodies=bodies)
         if next_cursor is None:
-            return "no_next"
+            return stop_reason or "no_next"
         if next_cursor == cursor:
             stalled += 1
             if stalled >= CURSOR_STALL_THRESHOLD:
@@ -468,18 +471,22 @@ async def _run_pages(
         await ctx.sleep(_pause_seconds(pacing))
 
 
-def _next_cursor(collector: Collector, *, page_cursor: str, bodies: list[str]) -> str | None:
-    """本页之后的游标：CURSOR 型交采集器从响应里取，PAGE 型页码 +1。"""
+def _next_cursor(
+    collector: Collector, *, page_cursor: str, bodies: list[str]
+) -> tuple[str | None, str | None]:
+    """本页之后的 (游标, 终止原因)：CURSOR 型由采集器给，PAGE 型页码 +1。"""
     if collector.spec.pagination_kind is PaginationKind.CURSOR:
         extractor = getattr(collector, "next_cursor", None)
         if extractor is None:
             raise RuntimeError(
                 f"采集器 {collector.spec.code} 声明 CURSOR 分页但未实现 next_cursor()"
             )
-        result: str | None = extractor(page_cursor=page_cursor, bodies=bodies)
-        return result
+        result: str | CursorDecision | None = extractor(page_cursor=page_cursor, bodies=bodies)
+        if isinstance(result, CursorDecision):
+            return result.cursor, result.terminated_by
+        return result, None
     try:
-        return str(int(page_cursor) + 1)
+        return str(int(page_cursor) + 1), None
     except ValueError as exc:
         raise RuntimeError(
             f"采集器 {collector.spec.code} 为非 CURSOR 分页，但游标不是页码：{page_cursor!r}"

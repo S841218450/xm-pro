@@ -55,6 +55,7 @@ def test_enabled_collectors_registered() -> None:
     # 只有已实现的采集器可建计划
     assert codes == [
         "agri_info",
+        "bilibili_reply",
         "bilibili_search",
         "caas_news",
         "fert_news",

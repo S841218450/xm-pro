@@ -311,12 +311,22 @@ class Collector(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class CursorDecision:
+    """CURSOR 型 next_cursor 的返回：下一页游标（None 即终止）+ 终止原因。"""
+
+    cursor: str | None = None
+    terminated_by: str | None = None
+
+
 class CursorCollector(Protocol):
     """CURSOR 型采集器需额外实现的钩子：从本页响应里取出下一页游标。
 
     可选：只有 spec.pagination_kind == CURSOR 的采集器需要实现（结构检查在运行时）。
     """
 
-    def next_cursor(self, *, page_cursor: str, bodies: list[str]) -> str | None:
-        """返回下一页游标；None 表示没有下一页。游标一律原样返回，不解析不比较。"""
+    def next_cursor(
+        self, *, page_cursor: str, bodies: list[str]
+    ) -> str | CursorDecision | None:
+        """返回下一页游标；None/CursorDecision(None, 原因) 表示没有下一页。"""
         ...

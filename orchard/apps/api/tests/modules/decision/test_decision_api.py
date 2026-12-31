@@ -42,6 +42,7 @@ async def test_collectors_catalog(client: httpx.AsyncClient, admin_headers: dict
     # 未实现/高风控采集器不下发
     assert codes == [
         "agri_info",
+        "bilibili_reply",
         "bilibili_search",
         "caas_news",
         "fert_news",
