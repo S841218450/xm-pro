@@ -9,7 +9,7 @@ from app.core.http.response import Envelope, ok
 from app.core.http.routing import make_router
 
 from .. import service
-from ..schemas import InfoIn, InfoOut, InfoQuery
+from ..schemas import InfoIn, InfoOut, InfoQuery, InfoTranscribeIn, SubmitReceiptOut
 from ._deps import CanRead, CanWrite, SessionDep
 
 router = make_router()
@@ -41,3 +41,18 @@ async def create_info(
 ) -> Envelope[InfoOut]:
     """采集关闭时手工录一条政策/资讯（按链接或标题+日期指纹去重，不存原文）。"""
     return ok(await service.create_info(session, payload), msg="已录入")
+
+
+@router.post(
+    "/infos/{info_id}/transcribe",
+    response_model=Envelope[SubmitReceiptOut],
+    summary="手动提交视频转写",
+)
+async def transcribe_info(
+    info_id: str,
+    payload: InfoTranscribeIn,
+    session: SessionDep,
+    _user: CanWrite,
+) -> Envelope[SubmitReceiptOut]:
+    """管理入口：对一条基底资讯手动提交转写（平台未给时按 source_url 识别）。"""
+    return ok(await service.transcribe_info(session, info_id, payload), msg="已提交")

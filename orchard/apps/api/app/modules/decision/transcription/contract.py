@@ -212,6 +212,14 @@ def resolve_adapter(platform: str) -> VideoTranscriptionAdapter:
         raise UnsupportedVideoPlatformError(f"未注册转写适配器：{platform!r}") from exc
 
 
+def iter_adapters() -> tuple[VideoTranscriptionAdapter, ...]:
+    """已注册 adapter 集合（去重；按平台规则识别 source_url 用）。"""
+    unique: dict[int, VideoTranscriptionAdapter] = {}
+    for adapter in _ADAPTERS.values():
+        unique[id(adapter)] = adapter
+    return tuple(unique.values())
+
+
 __all__ = [
     "MODE_DISABLED",
     "MODE_SUBTITLE_ONLY",
@@ -226,6 +234,7 @@ __all__ = [
     "build_transcription_fingerprint",
     "canonical_platform_key",
     "normalize_transcription_request",
+    "iter_adapters",
     "register_adapter",
     "resolve_adapter",
 ]

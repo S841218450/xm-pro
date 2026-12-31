@@ -1,6 +1,6 @@
 """采集模块出入参统一出口（按资源拆分后 re-export，调用点不感知拆分）。"""
 
-from .infos import InfoIn, InfoOut, InfoQuery
+from .infos import InfoIn, InfoOut, InfoQuery, InfoTranscribeIn, SubmitReceiptOut
 from .monitor import (
     CollectSwitchIn,
     CollectSwitchOut,
@@ -89,6 +89,7 @@ __all__ = [
     "InfoIn",
     "InfoOut",
     "InfoQuery",
+    "InfoTranscribeIn",
     "KeywordOut",
     "MonitorChannelOut",
     "MonitorCooldownOut",
@@ -135,4 +136,5 @@ __all__ = [
     "TargetKindOut",
     "TriggerResultOut",
     "WorkbenchAlertsOut",
+    "SubmitReceiptOut",
 ]

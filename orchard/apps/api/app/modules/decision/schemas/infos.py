@@ -1,7 +1,7 @@
 """政策 / 资讯（基底表）出入参。"""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -45,3 +45,19 @@ class InfoIn(BaseModel):
     source_url: str = Field(default="", max_length=500)
     author: str | None = Field(default=None, max_length=128)
     published_at: AwareDatetime | None = None
+
+
+class InfoTranscribeIn(BaseModel):
+    """管理入口手动提交转写（request 仍过白名单）。"""
+
+    mode: str = "subtitle_then_asr"
+    platform: str | None = None
+    request: dict[str, Any] = Field(default_factory=dict)
+
+
+class SubmitReceiptOut(BaseModel):
+    status: str
+    job_id: str = ""
+    action: str = ""
+    error: str = ""
+    retryable: bool = False

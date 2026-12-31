@@ -1,7 +1,7 @@
 """采集模块业务入口：按资源拆分后统一 re-export（调用点不感知拆分）。"""
 
 from .catalog import list_collectors_out, list_target_kinds_out
-from .infos import create_info, get_info, list_infos, set_read
+from .infos import create_info, get_info, list_infos, set_read, transcribe_info
 from .monitor import (
     monitor_overview,
     release_collector_login_hold,
@@ -71,6 +71,7 @@ __all__ = [
     "probe_collector",
     "release_collector_login_hold",
     "set_read",
+    "transcribe_info",
     "test_rules",
     "trigger_collector",
     "trigger_plan",

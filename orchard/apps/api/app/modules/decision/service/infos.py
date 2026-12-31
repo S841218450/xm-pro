@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -78,3 +79,31 @@ async def create_info(session: AsyncSession, payload: InfoIn) -> InfoOut:
     except IntegrityError:
         raise BizError(DECISION_DUPLICATE, "该政策/资讯已存在（链接或标题+日期重复）") from None
     return InfoOut.model_validate(row)
+
+
+async def transcribe_info(session: AsyncSession, info_id: str, payload: Any) -> Any:
+    """管理入口手动提交一条资讯的视频转写；平台未给时按 adapter 识别 source_url。"""
+    from ..schemas import SubmitReceiptOut
+    from ..transcription.adapters import ensure_builtin_adapters
+    from ..transcription.contract import iter_adapters
+    from ..transcription.submit import submit_transcription
+
+    row = await repo.get_info(session, info_id)
+    if row is None:
+        raise BizError(DECISION_INFO_NOT_FOUND, "政策/资讯不存在")
+    ensure_builtin_adapters()
+    platform = payload.platform
+    if not platform:
+        for adapter in iter_adapters():
+            if adapter.video_id_from_source(row.source_url or ""):
+                platform = adapter.platforms[0]
+                break
+    receipt = await submit_transcription(
+        session,
+        item=row,
+        platform=platform,
+        request=dict(payload.request or {}),
+        mode=payload.mode,
+        run_id="manual",
+    )
+    return SubmitReceiptOut(**receipt.__dict__)
