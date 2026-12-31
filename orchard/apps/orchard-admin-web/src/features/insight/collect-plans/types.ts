@@ -69,6 +69,8 @@ export interface CollectorOut {
   default_params: Record<string, unknown>;
   params_schema: ParamsSchema;
   param_ui?: Record<string, ParamUiMeta>;
+  requires_browser?: boolean;
+  requires_credential?: boolean;
   pacing: Pacing;
   enabled: boolean;
   notes: string;

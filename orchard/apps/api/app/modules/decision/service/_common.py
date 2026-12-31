@@ -43,6 +43,8 @@ def collector_out(spec: Any) -> CollectorOut:
         default_params=dict(spec.default_params),
         params_schema=spec.params_schema.model_json_schema(),
         param_ui=dict(spec.param_ui),
+        requires_browser=spec.requires_browser,
+        requires_credential=spec.requires_credential,
         pacing=pacing_out(spec),
         enabled=spec.enabled,
         notes=spec.notes,

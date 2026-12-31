@@ -149,6 +149,9 @@ class CollectorSpec(BaseModel):
     notes: str = ""
     # 参数 UI 元数据：{字段: {"label": 中文标签, "description": 说明}}（C7，随能力清单下发）
     param_ui: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    # 能力标签（C10）：需要浏览器通道 / 需要登录态凭证
+    requires_browser: bool = False
+    requires_credential: bool = False
     # 单次 attempt 的墙钟上限（秒，0=不限）：按 execute_run 入口起算，含停顿
     timeout_seconds: int = 1800
     enabled: bool = True

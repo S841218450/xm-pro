@@ -15,3 +15,10 @@ def test_param_ui_is_served_in_collector_catalog() -> None:
 def test_collector_without_param_ui_returns_empty_map() -> None:
     out = collector_out(get_collector("bilibili_search"))
     assert out.param_ui == {}
+
+
+def test_capability_tags_are_served() -> None:
+    jd = collector_out(get_collector("jd_detail"))
+    assert jd.requires_browser is True and jd.requires_credential is True
+    plain = collector_out(get_collector("bilibili_search"))
+    assert plain.requires_browser is False and plain.requires_credential is False

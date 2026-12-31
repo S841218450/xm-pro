@@ -25,5 +25,7 @@ SPEC = CollectorSpec(
     parser_key="jd_detail",
     dedupe_kind=DedupeKind.SAMPLE,
     notes="实现已就位：首页→goods_ids 详情；持登录态 cookie，待 B0 实测后 enabled 开启",
+    requires_browser=True,
+    requires_credential=True,
     enabled=False,
 )

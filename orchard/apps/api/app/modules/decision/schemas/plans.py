@@ -49,6 +49,8 @@ class CollectorOut(BaseModel):
     default_params: dict[str, Any]
     params_schema: dict[str, Any]
     param_ui: dict[str, Any] = Field(default_factory=dict)
+    requires_browser: bool = False
+    requires_credential: bool = False
     pacing: PacingOut
     enabled: bool
     notes: str
