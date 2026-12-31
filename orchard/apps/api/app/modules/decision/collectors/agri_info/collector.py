@@ -19,10 +19,11 @@ class AgriInfoCollector:
     spec = SPEC
 
     async def build_targets(
-        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
     ) -> list[FetchTarget]:
+        page = int(page_cursor)
         base = str(params.get("list_url", SPEC.default_params["list_url"]))
-        return [FetchTarget(url=page_url(base, page_cursor))]
+        return [FetchTarget(url=page_url(base, page))]
 
-    def has_next(self, *, page_cursor: int, page_item_count: int, new_item_count: int) -> bool:
+    def has_next(self, *, page_cursor: str, page_item_count: int, new_item_count: int) -> bool:
         return page_item_count > 0

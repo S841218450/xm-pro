@@ -31,6 +31,7 @@ from .collectors.base import (
     CollectorType,
     DedupeKind,
     FetchTarget,
+    PaginationKind,
     RiskLevel,
 )
 from .execution.request import prepare_target
@@ -49,6 +50,8 @@ KEYWORD_RUNNING = "running"
 KEYWORD_PENDING = "pending"
 # 单页最多补抓多少条详情：列表页一般 20 条，超出的留给下一轮（防止一次 run 打爆目标站）
 DETAIL_LIMIT_PER_PAGE = 20
+# 连续返回同一游标的次数阈值（CURSOR 型）：达到即判平台未明示翻完、保守终止
+CURSOR_STALL_THRESHOLD = 2
 
 
 @dataclass(frozen=True)
@@ -198,7 +201,7 @@ async def _ensure_keywords(
                 keyword=keyword,
                 seq=seq,
                 status=KEYWORD_PENDING,
-                page_cursor=1,
+                page_cursor="1",
             )
         )
     if not rows:
@@ -229,19 +232,26 @@ async def _run_pages(
     match_keywords: list[str] | None = None,
     rules: list[UserRule] | None = None,
 ) -> str:
-    """分页循环（关键词型或列表型共用），返回终止原因。"""
+    """分页循环（关键词型或列表型共用），返回终止原因。
+
+    游标是不透明字符串：PAGE 型页码、CURSOR 型平台游标；页数另计 pages_fetched。
+    """
+    cursor = keyword_row.page_cursor
+    stalled = 0
     while True:
         targets = await collector.build_targets(
             keyword=keyword_row.keyword,
-            page_cursor=keyword_row.page_cursor,
+            page_cursor=cursor,
             params=subtask.params,
         )
         if not targets:
             return "no_target"
 
         items: list[ParsedItem] = []
+        bodies: list[str] = []
         for target in targets:
             html = await ctx.fetcher.fetch(await prepare_target(target, ctx.fetcher))
+            bodies.append(html)
             parsed = await ctx.parser.parse(
                 parser_key=collector.spec.parser_key, html=html, url=target.url
             )
@@ -257,15 +267,17 @@ async def _run_pages(
                 )
             items.extend(parsed)
 
+        page_no = keyword_row.pages_fetched + 1
         label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
         await queue.add_event(
             session,
             run.id,
             "fetch_page",
-            f"{label} 第 {keyword_row.page_cursor} 页：{len(items)} 条",
+            f"{label} 第 {page_no} 页：{len(items)} 条",
             payload={
                 "keyword": keyword_row.keyword,
-                "page": keyword_row.page_cursor,
+                "page": page_no,
+                "page_cursor": cursor,
                 "items": len(items),
             },
         )
@@ -292,7 +304,7 @@ async def _run_pages(
         stats["filtered"] += filtered_count
         stats["persisted"] += new_count
         keyword_row.fetched_count += len(items)
-        keyword_row.page_cursor += 1
+        keyword_row.pages_fetched += 1
         await session.flush()
         # 运行中进度：每页回写 stats，轮询接口/详情抽屉在跑批期间也能看到计数
         run.stats = dict(stats)
@@ -300,21 +312,53 @@ async def _run_pages(
 
         if subtask.daily_item_cap and stats["fetched"] >= subtask.daily_item_cap:
             return "daily_cap"
-        if keyword_row.page_cursor > subtask.max_pages_per_keyword:
+        if keyword_row.pages_fetched >= subtask.max_pages_per_keyword:
             return "max_pages"
+
+        next_cursor = _next_cursor(collector, page_cursor=cursor, bodies=bodies)
+        if next_cursor is None:
+            return "no_next"
+        if next_cursor == cursor:
+            stalled += 1
+            if stalled >= CURSOR_STALL_THRESHOLD:
+                return "cursor_stalled"
+        else:
+            stalled = 0
+        keyword_row.page_cursor = next_cursor
+        cursor = next_cursor
+        await session.flush()
+
         # 重复率只看「指纹已存在」的条数：被关键词/规则过滤掉的不算重复，
         # 否则一个关键词不命中的页面会让翻页立刻停在第 1 页。
         repeat_ratio = duplicate_count * 100 // max(len(items), 1)
         if repeat_ratio >= subtask.stop_on_repeat_ratio:
             return "repeat_ratio"
         if not collector.has_next(
-            page_cursor=keyword_row.page_cursor,
+            page_cursor=cursor,
             page_item_count=len(items),
             new_item_count=new_count,
         ):
             return "no_next"
 
         await ctx.sleep(_pause_seconds(pacing))
+
+
+def _next_cursor(collector: Collector, *, page_cursor: str, bodies: list[str]) -> str | None:
+    """本页之后的游标：CURSOR 型交采集器从响应里取，PAGE 型页码 +1。"""
+    if collector.spec.pagination_kind is PaginationKind.CURSOR:
+        extractor = getattr(collector, "next_cursor", None)
+        if extractor is None:
+            raise RuntimeError(
+                f"采集器 {collector.spec.code} 声明 CURSOR 分页但未实现 next_cursor()"
+            )
+        result: str | None = extractor(page_cursor=page_cursor, bodies=bodies)
+        return result
+    try:
+        return str(int(page_cursor) + 1)
+    except ValueError as exc:
+        raise RuntimeError(
+            f"采集器 {collector.spec.code} 为非 CURSOR 分页，但游标不是页码：{page_cursor!r}"
+        ) from exc
 
 
 async def _persist_items(
@@ -508,7 +552,12 @@ async def _ensure_list_cursor(
     if row is not None:
         return row
     row = CollectKeyword(
-        run_id=run.id, subtask_id=subtask.id, keyword="*", seq=0, status=KEYWORD_PENDING
+        run_id=run.id,
+        subtask_id=subtask.id,
+        keyword="*",
+        seq=0,
+        status=KEYWORD_PENDING,
+        page_cursor="1",
     )
     session.add(row)
     await session.flush()

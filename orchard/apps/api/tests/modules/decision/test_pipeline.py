@@ -472,3 +472,110 @@ async def test_sign_hook_runs_before_fetch(session: AsyncSession) -> None:
     assert stats["fetched"] == 1
     assert order[:2] == ["sign", "fetch"]
     assert got_fetcher == [fetcher]
+
+
+CURSOR_SPEC = SEARCH_SPEC.model_copy(
+    update={"code": "fake_cursor", "pagination_kind": PaginationKind.CURSOR}
+)
+
+
+class _CursorCollector:
+    """CURSOR 型假采集器：next_cursor 从预先给的表里取。"""
+
+    def __init__(self, spec: CollectorSpec, next_map: dict[str, str | None]) -> None:
+        self.spec = spec
+        self.next_map = next_map
+        self.requested: list[str] = []
+
+    async def build_targets(
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
+    ) -> list[FetchTarget]:
+        self.requested.append(page_cursor)
+        return [FetchTarget(url=f"http://c/{keyword}/{page_cursor}")]
+
+    def has_next(self, *, page_cursor: str, page_item_count: int, new_item_count: int) -> bool:
+        return True
+
+    def next_cursor(self, *, page_cursor: str, bodies: list[str]) -> str | None:
+        assert bodies
+        return self.next_map.get(page_cursor)
+
+
+class _EchoParser:
+    async def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]:
+        return [_item(f"条目 {url}", url)]
+
+
+class _EchoFetcher:
+    async def fetch(self, target: FetchTarget) -> str:
+        return f"<html>{target.url}</html>"
+
+
+async def _run_cursor(
+    session: AsyncSession,
+    *,
+    next_map: dict[str, str | None],
+    max_pages: int = 10,
+) -> tuple[dict[str, Any], _CursorCollector, str]:
+    subtask = await _subtask(session, spec=CURSOR_SPEC, keywords=["补贴"], max_pages=max_pages)
+    run = await _run(session, subtask)
+    collector = _CursorCollector(CURSOR_SPEC, next_map)
+    ctx = ExecuteContext(
+        fetcher=_EchoFetcher(), parser=_EchoParser(), sleep=lambda _s: _noop(), now=lambda: NOW
+    )
+    stats = await pipeline.execute_run(session, run, collector, ctx)
+    return stats, collector, subtask.id
+
+
+async def test_cursor_collector_follows_opaque_next_cursor(session: AsyncSession) -> None:
+    stats, collector, subtask_id = await _run_cursor(
+        session, next_map={"1": "c1", "c1": "c2", "c2": None}
+    )
+
+    assert collector.requested == ["1", "c1", "c2"]
+    assert stats["terminated_by"] == "no_next"
+    assert stats["fetched"] == 3
+    keyword = await session.scalar(
+        select(CollectKeyword).where(CollectKeyword.subtask_id == subtask_id)
+    )
+    assert keyword is not None
+    assert keyword.page_cursor == "c2"
+    assert keyword.pages_fetched == 3
+
+
+async def test_same_cursor_twice_terminates_cursor_stalled(session: AsyncSession) -> None:
+    stats, collector, subtask_id = await _run_cursor(session, next_map={"1": "c2", "c2": "c2"})
+
+    assert collector.requested == ["1", "c2", "c2"]
+    assert stats["terminated_by"] == "cursor_stalled"
+    keyword = await session.scalar(
+        select(CollectKeyword).where(CollectKeyword.subtask_id == subtask_id)
+    )
+    assert keyword is not None and keyword.pages_fetched == 3
+
+
+async def test_pages_fetched_enforces_max_pages(session: AsyncSession) -> None:
+    stats, collector, subtask_id = await _run_cursor(
+        session, next_map={"1": "c2", "c2": "c3"}, max_pages=1
+    )
+
+    assert collector.requested == ["1"]
+    assert stats["terminated_by"] == "max_pages"
+    keyword = await session.scalar(
+        select(CollectKeyword).where(CollectKeyword.subtask_id == subtask_id)
+    )
+    assert keyword is not None and keyword.pages_fetched == 1
+
+
+async def test_cursor_collector_without_hook_fails_fast(session: AsyncSession) -> None:
+    subtask = await _subtask(session, spec=CURSOR_SPEC, keywords=["补贴"])
+    run = await _run(session, subtask)
+
+    class _NoHook(FakeCollector):
+        pass
+
+    ctx = ExecuteContext(
+        fetcher=_EchoFetcher(), parser=_EchoParser(), sleep=lambda _s: _noop(), now=lambda: NOW
+    )
+    with pytest.raises(RuntimeError, match="next_cursor"):
+        await pipeline.execute_run(session, run, _NoHook(CURSOR_SPEC), ctx)

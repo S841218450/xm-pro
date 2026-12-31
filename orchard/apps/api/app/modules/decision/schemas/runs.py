@@ -74,7 +74,8 @@ class KeywordOut(BaseModel):
     seq: int
     status: str
     attempts: int
-    page_cursor: int
+    page_cursor: str
+    pages_fetched: int
     fetched_count: int
 
     model_config = ConfigDict(from_attributes=True)

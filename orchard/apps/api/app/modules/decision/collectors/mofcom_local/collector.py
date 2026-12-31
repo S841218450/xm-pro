@@ -21,18 +21,19 @@ class MofcomLocalCollector:
     spec = SPEC
 
     async def build_targets(
-        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
     ) -> list[FetchTarget]:
-        if page_cursor > int(params.get("max_pages", 2)):
+        page = int(page_cursor)
+        if page > int(params.get("max_pages", 2)):
             return []
         body = urlencode(
             {
                 "nodeId": str(params.get("node_id", "10400_10402_10360")),
-                "pageNo": page_cursor,
+                "pageNo": page,
                 "pageSize": int(params.get("page_size", 50)),
             }
         )
         return [FetchTarget(url=LIST_URL, method="POST", headers=dict(FORM_HEADERS), body=body)]
 
-    def has_next(self, *, page_cursor: int, page_item_count: int, new_item_count: int) -> bool:
+    def has_next(self, *, page_cursor: str, page_item_count: int, new_item_count: int) -> bool:
         return page_item_count > 0

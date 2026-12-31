@@ -118,7 +118,7 @@ async def probe_collector(
     params = _validate_params(spec, payload.params or spec.default_params)
     keywords = [word.strip() for word in payload.keywords if word.strip()]
     targets = await impl.build_targets(
-        keyword=keywords[0] if keywords else "*", page_cursor=1, params=params
+        keyword=keywords[0] if keywords else "*", page_cursor="1", params=params
     )
     if not targets:
         return ProbeOut(collector_code=code, note="该配置没有可抓取的地址，请检查参数")

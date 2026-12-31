@@ -130,7 +130,10 @@ class CollectKeyword(Base, IdTimestampMixin):
     seq: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
-    page_cursor: Mapped[int] = mapped_column(Integer, default=1)
+    # 不透明游标：PAGE 型是页码字符串（"1"/"2"…），CURSOR 型是平台游标原样
+    page_cursor: Mapped[str] = mapped_column(String(256), default="1")
+    # 已抓页数：max_pages 与展示都以它为准（游标不透明，不能再比大小/自增）
+    pages_fetched: Mapped[int] = mapped_column(Integer, default=0)
     fetched_count: Mapped[int] = mapped_column(Integer, default=0)
 
     __table_args__ = (Index("ix_collect_keyword_run_seq", "run_id", "seq"),)

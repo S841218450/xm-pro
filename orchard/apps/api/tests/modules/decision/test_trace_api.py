@@ -38,7 +38,8 @@ async def _seed(factory: async_sessionmaker[AsyncSession]) -> tuple[str, list[st
                 keyword="*",
                 seq=0,
                 status="succeeded",
-                page_cursor=3,
+                page_cursor="3",
+                pages_fetched=2,
                 fetched_count=2,
             )
         )
@@ -83,7 +84,8 @@ async def test_run_keywords_and_filters(
     rows = keywords.json()["data"]
     assert len(rows) == 1
     assert rows[0]["keyword"] == "*"
-    assert rows[0]["page_cursor"] == 3
+    assert rows[0]["page_cursor"] == "3"
+    assert rows[0]["pages_fetched"] == 2
     assert rows[0]["fetched_count"] == 2
 
     filters = await client.get(f"{BASE}/runs/{run_id}/filters", headers=admin_headers)

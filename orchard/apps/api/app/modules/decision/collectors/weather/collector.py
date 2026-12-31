@@ -12,13 +12,14 @@ class WeatherAlarmCollector:
     spec = SPEC
 
     async def build_targets(
-        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
     ) -> list[FetchTarget]:
-        if page_cursor > 1:
+        page = int(page_cursor)
+        if page > 1:
             return []
         url = str(params.get("alarm_url", SPEC.default_params["alarm_url"]))
         # 该接口按 Referer 判来源，缺了会返回空壳
         return [FetchTarget(url=url, headers={"Referer": "http://www.weather.com.cn/"})]
 
-    def has_next(self, *, page_cursor: int, page_item_count: int, new_item_count: int) -> bool:
+    def has_next(self, *, page_cursor: str, page_item_count: int, new_item_count: int) -> bool:
         return False

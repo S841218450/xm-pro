@@ -23,12 +23,13 @@ class StatsAgriCollector:
     spec = SPEC
 
     async def build_targets(
-        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
     ) -> list[FetchTarget]:
+        page = int(page_cursor)
         targets: list[FetchTarget] = []
         for base in params.get("list_urls", []):
-            targets.extend(FetchTarget(url=url) for url in page_url(str(base), page_cursor))
+            targets.extend(FetchTarget(url=url) for url in page_url(str(base), page))
         return targets
 
-    def has_next(self, *, page_cursor: int, page_item_count: int, new_item_count: int) -> bool:
+    def has_next(self, *, page_cursor: str, page_item_count: int, new_item_count: int) -> bool:
         return page_item_count > 0

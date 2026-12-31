@@ -293,13 +293,31 @@ class Collector(Protocol):
     spec: CollectorSpec
 
     async def build_targets(
-        self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        self, *, keyword: str, page_cursor: str, params: dict[str, Any]
     ) -> list[FetchTarget]:
-        """给出「第 page_cursor 页 / 该关键词」要抓的 URL 列表。"""
+        """给出「当前 page_cursor / 该关键词」要抓的 URL 列表。
+
+        page_cursor 是不透明字符串：PAGE 型是页码（"1"/"2"…，自行 int() 回来用），
+        CURSOR 型是平台游标原样。空串/首轮固定为 "1"。
+        """
         ...
 
     def has_next(
-        self, *, page_cursor: int, page_item_count: int, new_item_count: int
+        self, *, page_cursor: str, page_item_count: int, new_item_count: int
     ) -> bool:
-        """本轮之后是否继续翻页（空页、重复率过高、到上限都由流程另行判断）。"""
+        """本轮之后是否继续翻页（空页、重复率过高、到上限都由流程另行判断）。
+
+        CURSOR 型的「下一页游标」不在这里算，见可选方法 next_cursor()。
+        """
+        ...
+
+
+class CursorCollector(Protocol):
+    """CURSOR 型采集器需额外实现的钩子：从本页响应里取出下一页游标。
+
+    可选：只有 spec.pagination_kind == CURSOR 的采集器需要实现（结构检查在运行时）。
+    """
+
+    def next_cursor(self, *, page_cursor: str, bodies: list[str]) -> str | None:
+        """返回下一页游标；None 表示没有下一页。游标一律原样返回，不解析不比较。"""
         ...
