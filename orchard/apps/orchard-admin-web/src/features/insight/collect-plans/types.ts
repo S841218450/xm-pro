@@ -47,6 +47,13 @@ export interface ParamsSchema {
   required?: string[];
 }
 
+/** C7 参数 UI 元数据（后端 CollectorSpec.param_ui 下发）。 */
+export interface ParamUiMeta {
+  label?: string;
+  description?: string;
+  enum_names?: Record<string, string>;
+}
+
 /** 采集器能力下发：前端据此渲染子任务表单。 */
 export interface CollectorOut {
   code: string;
@@ -61,6 +68,7 @@ export interface CollectorOut {
   required_fields: string[];
   default_params: Record<string, unknown>;
   params_schema: ParamsSchema;
+  param_ui?: Record<string, ParamUiMeta>;
   pacing: Pacing;
   enabled: boolean;
   notes: string;

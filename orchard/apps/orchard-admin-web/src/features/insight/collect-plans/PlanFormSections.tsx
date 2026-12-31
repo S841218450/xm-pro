@@ -279,15 +279,17 @@ export function SubtaskCard({
           {properties.map(([name, prop]) => (
             <div className={styles.subtask__field} key={`${draft.key}-${name}`}>
               <div className={styles.subtask__label}>
-                {prop.title ?? name}
+                {collector?.param_ui?.[name]?.label ?? prop.title ?? name}
                 {requiredParams.includes(name) && (
                   <span className={styles.required}>*</span>
                 )}
               </div>
               <div className={styles.subtask__control}>
                 {renderParam(draft, name, prop, onParam)}
-                {prop.description && (
-                  <div className={styles.hint}>{prop.description}</div>
+                {(collector?.param_ui?.[name]?.description ?? prop.description) && (
+                  <div className={styles.hint}>
+                    {collector?.param_ui?.[name]?.description ?? prop.description}
+                  </div>
                 )}
               </div>
             </div>

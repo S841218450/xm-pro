@@ -262,8 +262,10 @@ export function ParamsStep({
               <div className={styles.formGrid}>
                 {Object.entries(properties).map(([field, prop]) => (
                   <div key={field} className={styles.fieldBlock}>
-                    <label title={prop.description ?? ""}>
-                      {prop.title ?? field}
+                    <label
+                      title={collector.param_ui?.[field]?.description ?? prop.description ?? ""}
+                    >
+                      {collector.param_ui?.[field]?.label ?? prop.title ?? field}
                       {(collector.params_schema.required ?? []).includes(field) ? " *" : ""}
                     </label>
                     <ParamControl
