@@ -36,7 +36,8 @@ class AsrConfig:
     retry_count: int = 2
     retry_backoff_seconds: float = 1.0
     retry_backoff_max_seconds: float = 60.0
-    local_model: str = "faster-whisper"
+    local_model: str = "tiny"
+    local_timeout_seconds: float = 300.0
 
 
 async def _recognize_deepseek_chunk(
@@ -130,7 +131,7 @@ async def run_asr(
                         status="failed", error=f"ASR failed at chunk {chunk.index}: {exc}"
                     )
                 text = await local_runner(chunk.path)
-                model = config.local_model or "faster-whisper"
+                model = config.local_model or "tiny"
         segments.append(
             {"start": chunk.start_seconds, "end": chunk.end_seconds, "text": text}
         )

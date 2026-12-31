@@ -89,7 +89,7 @@ async def test_local_fallback_on_deepseek_failure(tmp_path: Path) -> None:
         transcribe_fn=transcribe, local_runner=local, sleep=_noop,
     )
     assert result.status == "success" and result.text == "本地转写"
-    assert result.model == "faster-whisper"
+    assert result.model == "tiny"
 
 
 async def test_no_local_runner_returns_failed(tmp_path: Path) -> None:
