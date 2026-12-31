@@ -104,3 +104,31 @@ async def test_no_local_runner_returns_failed(tmp_path: Path) -> None:
         transcribe_fn=transcribe, sleep=_noop,
     )
     assert result.status == "failed" and "chunk 0" in result.error
+
+
+async def test_adaptive_circuit_switches_remaining_chunks_to_local(tmp_path: Path) -> None:
+    from app.modules.decision.transcription.adaptive import AdaptiveCircuit
+
+    source = tmp_path / "a.wav"
+    _wav(source, 120)
+    calls = 0
+
+    async def transcribe(key, audio, *, filename, timeout_seconds):
+        nonlocal calls
+        calls += 1
+        raise DeepSeekAsrError(
+            "busy", failure_kind="provider_temporary_error", retryable=True
+        )
+
+    async def local(path: Path) -> str:
+        return "local"
+
+    now = [0.0]
+    circuit = AdaptiveCircuit(clock=lambda: now[0])
+    result = await run_asr(
+        source, config=AsrConfig(api_key="k", chunk_seconds=30, retry_count=0),
+        work_dir=tmp_path / "out", transcribe_fn=transcribe, local_runner=local,
+        sleep=_noop, adaptive=circuit,
+    )
+    assert result.status == "success" and result.text == "local local local local"
+    assert calls == 3 and circuit.degraded is True  # 第 4 片不再调用 DeepSeek

@@ -46,6 +46,7 @@ def make_asr_runner(
     cache: dict[str, str] | None = None,
     usage: list[tuple[int, str]] | None = None,
     sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    adaptive: Any | None = None,
 ) -> Callable[[TranscriptionJob, Any], Awaitable[TranscriptionResult]]:
     """pipeline 的 asr_runner：PreparedAudio/Path → engine.run_asr 全流程。"""
     local = make_local_runner(
@@ -62,6 +63,7 @@ def make_asr_runner(
             cache=cache,
             usage=usage,
             sleep=sleep,
+            adaptive=adaptive,
         )
 
     return runner

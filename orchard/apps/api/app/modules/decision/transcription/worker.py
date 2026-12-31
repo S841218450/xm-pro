@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.system import queue
 from app.modules.system.models import JOB_FAILED, JobRun
 
+from .adaptive import AdaptiveCircuit
 from .asr_runner import config_from_request, make_asr_runner
 from .contract import (
     TranscriptionJob,
@@ -26,6 +27,9 @@ from .pipeline import transcribe
 from .runner import begin_transcription, complete_transcription
 
 AsrRunner = Callable[[TranscriptionJob, Any], Awaitable[TranscriptionResult]]
+
+# 每个 transcribe-worker 进程一份：DeepSeek 熔断状态跨 job 共享（voc S-C 口径）
+_ADAPTIVE = AdaptiveCircuit()
 
 
 def job_from_payload(payload: dict[str, Any]) -> TranscriptionJob:
@@ -74,7 +78,9 @@ async def execute_transcription_job(
         try:
             if asr_runner is None:
                 config = config_from_request(dict(job.request), api_key=api_key)
-                asr_runner = make_asr_runner(config, work_dir=work_dir)
+                asr_runner = make_asr_runner(
+                    config, work_dir=work_dir, adaptive=_ADAPTIVE
+                )
             result = await transcribe(
                 job, adapter, work_dir=work_dir, asr_runner=asr_runner
             )

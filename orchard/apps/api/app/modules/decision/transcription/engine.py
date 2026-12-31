@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .adaptive import AdaptiveCircuit
 from .chunking import split_wav
 from .contract import TranscriptionResult
 from .deepseek import DeepSeekAsrError, transcribe_audio
@@ -96,6 +97,7 @@ async def run_asr(
     cache: dict[str, str] | None = None,
     usage: list[tuple[int, str]] | None = None,
     sleep: SleepFn = asyncio.sleep,
+    adaptive: AdaptiveCircuit | None = None,
 ) -> TranscriptionResult:
     """逐片识别；DeepSeek 不可用/调用失败时逐片回退本地；全部失败返回 failed。"""
     caller = transcribe_fn or transcribe_audio
@@ -113,25 +115,39 @@ async def run_asr(
         if cached is not None and str(cached).strip():
             text = str(cached)
         else:
-            try:
-                if config.use_deepseek:
+            use_deepseek = config.use_deepseek and (
+                adaptive is None or adaptive.allow_deepseek()
+            )
+            if not use_deepseek:
+                if local_runner is None:
+                    return TranscriptionResult(
+                        status="failed",
+                        error=f"ASR degraded at chunk {chunk.index}; no local runner",
+                    )
+                text = await local_runner(chunk.path)
+                model = config.local_model or "tiny"
+            else:
+                try:
                     text, duration_ms = await _recognize_deepseek_chunk(
                         chunk, config=config, deadline=deadline,
                         transcribe_fn=caller, sleep=sleep,
                     )
+                except DeepSeekAsrError as exc:
+                    if adaptive is not None:
+                        adaptive.record_failure(transient=exc.retryable)
+                    if local_runner is None:
+                        return TranscriptionResult(
+                            status="failed", error=f"ASR failed at chunk {chunk.index}: {exc}"
+                        )
+                    text = await local_runner(chunk.path)
+                    model = config.local_model or "tiny"
+                else:
+                    if adaptive is not None:
+                        adaptive.record_success()
                     if cache is not None:
                         cache[chunk.sha256] = text
                     if usage is not None:
                         usage.append((duration_ms, DEEPSEEK_MODEL))
-                else:
-                    raise DeepSeekAsrError("deepseek disabled", failure_kind="provider_error")
-            except DeepSeekAsrError as exc:
-                if local_runner is None:
-                    return TranscriptionResult(
-                        status="failed", error=f"ASR failed at chunk {chunk.index}: {exc}"
-                    )
-                text = await local_runner(chunk.path)
-                model = config.local_model or "tiny"
         segments.append(
             {"start": chunk.start_seconds, "end": chunk.end_seconds, "text": text}
         )
