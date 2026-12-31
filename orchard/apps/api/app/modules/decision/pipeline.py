@@ -34,13 +34,15 @@ from .collectors.base import (
     PACING,
     Collector,
     CollectorType,
-    CursorDecision,
     FetchTarget,
     PaginationKind,
     RiskLevel,
 )
+from .execution.diagnostics import TraceRecorder, url_diag
 from .execution.failures import FailureKind
 from .execution.http_fetcher import FetchBlocked, FetchError
+from .execution.pipeline_cursor import _next_cursor
+from .execution.pipeline_errors import PageFetchFailed
 from .execution.request import prepare_target
 from .filters import UserRule
 from .models import (
@@ -57,17 +59,6 @@ KEYWORD_PENDING = "pending"
 DETAIL_LIMIT_PER_PAGE = 20
 # 连续返回同一游标的次数阈值（CURSOR 型）：达到即判平台未明示翻完、保守终止
 CURSOR_STALL_THRESHOLD = 2
-
-
-class PageFetchFailed(RuntimeError):
-    """某关键词一页都没成功：上抛走队列原有重试，不落 partial_failed。"""
-
-    def __init__(self, failures: list[dict[str, Any]]) -> None:
-        last = failures[-1]
-        kind = last.get("failure_kind", "")
-        message = f"页抓取全部失败（{len(failures)} 页）：{kind} {last.get('message', '')}"
-        super().__init__(message)
-        self.failure_kind: FailureKind | None = FailureKind(kind) if kind else None
 
 
 @dataclass(frozen=True)
@@ -120,6 +111,7 @@ async def execute_run(
 
     pacing = PACING[RiskLevel(subtask.risk_level)]
     rules = await _load_user_rules(session)
+    trace = TraceRecorder(session, run.id)
     await queue.add_event(
         session,
         run.id,
@@ -171,6 +163,7 @@ async def execute_run(
             pacing=pacing,
             stats=stats,
             deadline=deadline,
+            trace=trace,
             match_keywords=subtask.keywords if is_list else None,
             rules=rules,
         )
@@ -305,6 +298,7 @@ async def _run_pages(
     pacing: Any,
     stats: dict[str, Any],
     deadline: datetime | None = None,
+    trace: TraceRecorder | None = None,
     match_keywords: list[str] | None = None,
     rules: list[UserRule] | None = None,
 ) -> str:
@@ -334,7 +328,13 @@ async def _run_pages(
         page_error: FetchError | None = None
         try:
             for target in targets:
+                if trace is not None:
+                    await trace.record("request_started", "开始请求", url_diag(target.url))
                 html = await ctx.fetcher.fetch(await prepare_target(target, ctx.fetcher))
+                if trace is not None:
+                    await trace.record(
+                        "response_classified", "请求成功", {**url_diag(target.url), "outcome": "ok"}
+                    )
                 bodies.append(html)
                 parsed = await ctx.parser.parse(
                     parser_key=collector.spec.parser_key, html=html, url=target.url
@@ -354,6 +354,17 @@ async def _run_pages(
             raise  # 风控类：交 jobs 层冷却 / 人工 hold
         except FetchError as exc:
             page_error = exc
+            if trace is not None and targets:
+                await trace.record(
+                    "response_classified",
+                    "请求失败",
+                    {
+                        **url_diag(targets[-1].url),
+                        "outcome": "error",
+                        "failure_kind": exc.failure_kind.value,
+                        "status": exc.status,
+                    },
+                )
 
         page_no = keyword_row.pages_fetched + 1
         label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
@@ -447,6 +458,17 @@ async def _run_pages(
         stats["persisted"] += new_count
         keyword_row.fetched_count += len(items)
         keyword_row.pages_fetched += 1
+        if trace is not None:
+            await trace.record(
+                "parse_completed",
+                "解析完成",
+                {
+                    "candidates": len(items),
+                    "new": new_count,
+                    "duplicate": duplicate_count,
+                    "filtered": filtered_count,
+                },
+            )
         await session.flush()
         # 运行中进度：每页回写 stats，轮询接口/详情抽屉在跑批期间也能看到计数
         run.stats = deepcopy(stats)
@@ -485,28 +507,6 @@ async def _run_pages(
             return "no_next"
 
         await ctx.sleep(_pause_seconds(pacing))
-
-
-def _next_cursor(
-    collector: Collector, *, page_cursor: str, bodies: list[str]
-) -> tuple[str | None, str | None]:
-    """本页之后的 (游标, 终止原因)：CURSOR 型由采集器给，PAGE 型页码 +1。"""
-    if collector.spec.pagination_kind is PaginationKind.CURSOR:
-        extractor = getattr(collector, "next_cursor", None)
-        if extractor is None:
-            raise RuntimeError(
-                f"采集器 {collector.spec.code} 声明 CURSOR 分页但未实现 next_cursor()"
-            )
-        result: str | CursorDecision | None = extractor(page_cursor=page_cursor, bodies=bodies)
-        if isinstance(result, CursorDecision):
-            return result.cursor, result.terminated_by
-        return result, None
-    try:
-        return str(int(page_cursor) + 1), None
-    except ValueError as exc:
-        raise RuntimeError(
-            f"采集器 {collector.spec.code} 为非 CURSOR 分页，但游标不是页码：{page_cursor!r}"
-        ) from exc
 
 
 def _pause_seconds(pacing: Any) -> float:

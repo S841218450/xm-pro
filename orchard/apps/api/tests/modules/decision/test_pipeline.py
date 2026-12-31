@@ -319,14 +319,11 @@ async def test_events_and_terminal_stats(session: AsyncSession) -> None:
 
     await _execute(session, run, subtask, FakeCollector(SEARCH_SPEC), pages)
 
-    stages = list(
-        (
-            await session.scalars(
-                select(JobEvent.stage).where(JobEvent.run_id == run.id).order_by(JobEvent.seq)
-            )
-        ).all()
-    )
-    assert stages == ["start", "fetch_page", "fetch_page", "keyword_done", "finish"]
+    query = select(JobEvent.stage).where(JobEvent.run_id == run.id).order_by(JobEvent.seq)
+    stages = (await session.scalars(query)).all()
+    assert stages[0] == "start" and stages[-1] == "finish"
+    assert "request_started" in stages and "parse_completed" in stages
+    assert stages.count("fetch_page") == 2 and stages.count("response_classified") == 2
     status = await session.scalar(select(JobRun.status).where(JobRun.id == run.id))
     assert status == "succeeded"
     stats = await session.scalar(select(JobRun.stats).where(JobRun.id == run.id))
