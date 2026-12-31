@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.db.models  # noqa: F401
@@ -121,8 +122,14 @@ async def test_continuous_plan_filters_old_items(session: AsyncSession) -> None:
     assert stats["watermark_filtered"] == 1
     assert stats["new"] == 1
 
+    subtask = (await session.scalars(select(CollectSubtask))).one()
+    assert subtask.watermark_from is not None and subtask.watermark_to is not None
+    assert subtask.watermark_from <= subtask.watermark_to
+
 
 async def test_backfill_plan_not_filtered(session: AsyncSession) -> None:
     stats = await _run(session, "backfill")
     assert stats["watermark_filtered"] == 0
     assert stats["new"] == 2
+    subtask = (await session.scalars(select(CollectSubtask))).one()
+    assert subtask.watermark_from is None and subtask.watermark_to is None

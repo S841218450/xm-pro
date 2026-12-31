@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import utc_now
@@ -50,6 +50,7 @@ from .execution.request import prepare_target
 from .execution.watermark import in_window, resolve_cutoff
 from .filters import UserRule
 from .models import (
+    CollectBaseItem,
     CollectKeyword,
     CollectPlan,
     CollectSubtask,
@@ -212,6 +213,20 @@ async def execute_run(
             payload={"keyword": keyword_row.keyword, "terminated_by": terminated},
         )
         stats["terminated_by"] = terminated
+
+    if cutoff is not None:
+        low, high = (
+            await session.execute(
+                select(
+                    func.min(CollectBaseItem.published_at),
+                    func.max(CollectBaseItem.published_at),
+                ).where(CollectBaseItem.subtask_id == subtask.id)
+            )
+        ).one()
+        if low is not None:
+            subtask.watermark_from = low
+            subtask.watermark_to = high
+        await session.flush()
 
     status = JOB_SUCCEEDED
     if stats["terminated_by"] == "disabled":
