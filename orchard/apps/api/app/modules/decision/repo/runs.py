@@ -37,6 +37,20 @@ async def get_run(session: AsyncSession, run_id: str) -> JobRun | None:
     return (await session.scalars(select(JobRun).where(JobRun.id == run_id))).first()
 
 
+async def list_events_after(
+    session: AsyncSession, run_id: str, after_seq: int, *, limit: int = 200
+) -> list[JobEvent]:
+    """C8 事件游标：只取 seq > after_seq 的新事件（按 seq 升序）。"""
+    stmt = (
+        select(JobEvent)
+        .where(JobEvent.run_id == run_id, JobEvent.seq > after_seq)
+        # guard: allow-DB-008 组合索引 ix_job_event_run_seq(run_id, seq) 已覆盖
+        .order_by(JobEvent.seq)
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
 async def list_events(session: AsyncSession, run_id: str) -> list[JobEvent]:
     stmt = select(JobEvent).where(JobEvent.run_id == run_id).limit(200)
     # guard: allow-DB-008 组合索引 ix_job_event_run_seq(run_id, seq) 已覆盖

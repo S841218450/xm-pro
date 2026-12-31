@@ -57,6 +57,13 @@ class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class RunProgressOut(RunStatusOut):
+    """C8 轻量进度：状态 + stats + after_seq 之后的新事件。"""
+
+    events: list[EventOut] = Field(default_factory=list)
+    last_seq: int = 0
+
+
 class RunDetailOut(RunOut):
     """执行详情：明细字段 + 事件时间线。"""
 

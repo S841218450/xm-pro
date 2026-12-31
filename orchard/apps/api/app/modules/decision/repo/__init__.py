@@ -25,7 +25,7 @@ from .prices import (
 )
 from .raw import count_filters, get_raw_item, list_raw_items
 from .rules import get_rule, list_enabled_rules, list_rules
-from .runs import get_run, list_events, list_runs, list_runs_by_ids
+from .runs import get_run, list_events, list_events_after, list_runs, list_runs_by_ids
 from .workbench import alert_events_since, failed_runs_since, window_job_stats
 
 __all__ = [
@@ -48,6 +48,7 @@ __all__ = [
     "list_enabled_plans",
     "list_enabled_rules",
     "list_events",
+    "list_events_after",
     "list_keywords",
     "list_infos",
     "list_plans",

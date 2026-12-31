@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Query
 
 from app.core.http.pagination import PageData, page_data
 from app.core.http.response import Envelope, ok
@@ -18,6 +18,7 @@ from ..schemas import (
     RawQuery,
     RunDetailOut,
     RunOut,
+    RunProgressOut,
     RunQuery,
     RunStatusItemOut,
     RunStatusOut,
@@ -61,6 +62,21 @@ async def get_run_status(
 ) -> Envelope[RunStatusOut]:
     """轮询专用：只返回状态/次数/完成时间，基础数据走详情接口。"""
     return ok(await service.get_run_status(session, run_id))
+
+
+@router.get(
+    "/runs/{run_id}/progress",
+    response_model=Envelope[RunProgressOut],
+    summary="执行进度（轻量增量轮询）",
+)
+async def get_run_progress(
+    run_id: str,
+    session: SessionDep,
+    _user: CanRead,
+    after_seq: int = Query(0, ge=0),
+) -> Envelope[RunProgressOut]:
+    """C8：状态 + stats + after_seq 之后的新事件；终态由前端再拉全量详情。"""
+    return ok(await service.get_run_progress(session, run_id, after_seq))
 
 
 @router.get("/runs/{run_id}", response_model=Envelope[RunDetailOut], summary="执行详情")

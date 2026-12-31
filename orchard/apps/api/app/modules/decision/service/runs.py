@@ -27,6 +27,7 @@ from ..schemas import (
     RawQuery,
     RunDetailOut,
     RunOut,
+    RunProgressOut,
     RunQuery,
     RunStatusItemOut,
     RunStatusOut,
@@ -59,6 +60,24 @@ async def get_run_status(session: AsyncSession, run_id: str) -> RunStatusOut:
         attempts=run.attempts,
         finished_at=run.finished_at,
         stats=run.stats,
+    )
+
+
+async def get_run_progress(
+    session: AsyncSession, run_id: str, after_seq: int = 0
+) -> RunProgressOut:
+    """C8 轻量增量轮询：状态/stats + after_seq 之后的新事件。"""
+    run = await repo.get_run(session, run_id)
+    if run is None:
+        raise BizError(DECISION_RUN_NOT_FOUND, "执行记录不存在")
+    rows = await repo.list_events_after(session, run_id, after_seq)
+    return RunProgressOut(
+        status=run.status,
+        attempts=run.attempts,
+        finished_at=run.finished_at,
+        stats=run.stats,
+        events=[EventOut.model_validate(row) for row in rows],
+        last_seq=rows[-1].seq if rows else after_seq,
     )
 
 

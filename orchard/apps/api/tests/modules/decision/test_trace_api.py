@@ -234,3 +234,37 @@ async def test_viewer_cannot_read_trace(
 ) -> None:
     response = await client.get(f"{BASE}/runs/whatever/raw", headers=viewer_headers)
     assert response.status_code == 403
+
+
+async def test_run_progress_event_cursor(
+    client: httpx.AsyncClient,
+    admin_headers: dict[str, str],
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """C8：轻量 progress + after_seq 事件增量；无新事件时 events 为空。"""
+    run_id, _raw_ids = await _seed(session_factory)
+    async with session_factory() as session:
+        await queue.add_event(session, run_id, "start", "开始")
+        await queue.add_event(session, run_id, "fetch_page", "第 1 页")
+        await queue.add_event(session, run_id, "finish", "完成")
+        await session.commit()
+
+    response = await client.get(
+        f"{BASE}/runs/{run_id}/progress?after_seq=1", headers=admin_headers
+    )
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert [event["seq"] for event in data["events"]] == [2, 3]
+    assert data["last_seq"] == 3
+    assert "status" in data and "stats" in data
+
+    tail = await client.get(
+        f"{BASE}/runs/{run_id}/progress?after_seq=3", headers=admin_headers
+    )
+    tail_data = tail.json()["data"]
+    assert tail_data["events"] == [] and tail_data["last_seq"] == 3
+
+    missing = await client.get(
+        f"{BASE}/runs/not-exists/progress", headers=admin_headers
+    )
+    assert missing.json()["code"] == DECISION_RUN_NOT_FOUND
