@@ -14,7 +14,7 @@ export const TARGET_KIND_DESCS: Record<string, string> = {
   policy: "部委与地方政务公开",
   news: "农科院与行业媒体",
   weather: "极端天气与预警",
-  knowledge: "农技知识卡（暂无采集器）",
+  knowledge: "农技知识（B站视频）",
   all: "不按业务目标筛选",
 };
 

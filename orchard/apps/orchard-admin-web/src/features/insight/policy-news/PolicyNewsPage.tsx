@@ -19,12 +19,14 @@ const TYPE_TABS = [
   { key: "policy", label: "政策" },
   { key: "news", label: "资讯" },
   { key: "alarm", label: "预警" },
+  { key: "knowledge", label: "知识" },
 ] as const;
 
 const TYPE_META: Record<string, { label: string; chip: string }> = {
   policy: { label: "政策", chip: block.chipBlue ?? "" },
   news: { label: "资讯", chip: block.chipGreen ?? "" },
   alarm: { label: "预警", chip: block.chipAmber ?? "" },
+  knowledge: { label: "知识", chip: block.chipGray ?? "" },
 };
 
 /** 来源展示：优先作者（采集器给的来源单位），缺省用链接域名。 */

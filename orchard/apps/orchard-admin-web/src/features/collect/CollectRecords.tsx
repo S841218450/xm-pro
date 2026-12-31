@@ -21,6 +21,7 @@ const INFO_LABEL: Record<string, string> = {
   news: "资讯",
   alarm: "预警",
   research: "研究",
+  knowledge: "知识",
 };
 
 const INFO_TONE: Record<string, PillTone> = {
@@ -28,6 +29,7 @@ const INFO_TONE: Record<string, PillTone> = {
   news: "success",
   alarm: "warning",
   research: "info",
+  knowledge: "info",
 };
 
 const INFO_TYPE_OPTIONS = [
@@ -35,6 +37,7 @@ const INFO_TYPE_OPTIONS = [
   { label: "政策", value: "policy" },
   { label: "资讯", value: "news" },
   { label: "预警", value: "alarm" },
+  { label: "知识", value: "knowledge" },
 ];
 
 const PRICE_CATEGORY_LABEL: Record<string, string> = {

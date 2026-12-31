@@ -1,6 +1,6 @@
 /** 政策/资讯：后端 collect_base_item 投影（分类/已读/来源链接，不含原文）。 */
 
-export type InfoType = "policy" | "news" | "alarm";
+export type InfoType = "policy" | "news" | "alarm" | "knowledge";
 
 export interface InfoItem {
   id: string;
