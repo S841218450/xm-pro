@@ -27,6 +27,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.snowflake import SnowflakeModule
 from app.db.base import Base, IdTimestampMixin
 
+from .transcription.states import TRANSCRIPT_NOT_APPLICABLE
+
 JSON_VARIANT = JSON().with_variant(JSONB(), "postgresql")
 
 # 计划模式
@@ -173,6 +175,17 @@ class CollectBaseItem(Base, IdTimestampMixin):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     summary: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str] = mapped_column(Text)
+    # ASR 二期最小转写字段（voc 12-28 S1.5 的 xm-pro 等价物）
+    transcript_state: Mapped[str] = mapped_column(
+        String(16),
+        default=TRANSCRIPT_NOT_APPLICABLE,
+        server_default=TRANSCRIPT_NOT_APPLICABLE,
+        index=True,
+    )
+    transcript_source: Mapped[str | None] = mapped_column(String(16))
+    transcript_model: Mapped[str | None] = mapped_column(String(64))
+    transcript_text: Mapped[str | None] = mapped_column(Text)
+    transcript_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

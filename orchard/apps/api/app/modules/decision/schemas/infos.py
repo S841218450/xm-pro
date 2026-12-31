@@ -20,6 +20,11 @@ class InfoOut(BaseModel):
     published_at: datetime | None = None
     is_read: bool
     first_seen_at: datetime
+    transcript_state: str = "not_applicable"
+    transcript_source: str | None = None
+    transcript_model: str | None = None
+    transcript_text: str | None = None
+    transcript_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
