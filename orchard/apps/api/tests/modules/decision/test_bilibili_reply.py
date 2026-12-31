@@ -98,12 +98,17 @@ def test_next_cursor_carries_accessible_count() -> None:
     collector = BilibiliReplyCollector()
 
     first = collector.next_cursor(page_cursor="1", bodies=[_body(next_offset="OFF1", n=20)])
-    assert isinstance(first, str) and json.loads(first) == {"o": "OFF1", "n": 20}
+    assert isinstance(first, str)
+    first_state = json.loads(first)
+    assert first_state["o"] == "OFF1" and first_state["n"] == 20
+    assert first_state["q"] == [] and first_state["e"] == ""
 
     second = collector.next_cursor(
         page_cursor=first, bodies=[_body(next_offset="OFF2", n=20)]
     )
-    assert isinstance(second, str) and json.loads(second) == {"o": "OFF2", "n": 40}
+    assert isinstance(second, str)
+    second_state = json.loads(second)
+    assert second_state["o"] == "OFF2" and second_state["n"] == 40
 
 
 def test_four_state_termination_reasons() -> None:
@@ -162,3 +167,129 @@ async def test_parse_reply_fixture() -> None:
     assert first.published_at is not None
     assert first.extra["rpid"]
     assert "like" in first.extra and "rcount" in first.extra
+
+
+# ---- A2b 子评论（内嵌子楼 + 子楼翻页状态） ----
+
+_INLINE = [{"rpid": 1, "rcount": 0, "replies": [], "content": {"message": "内嵌子评论一"}}]
+
+
+def _main_body_with_sub(*, is_end: bool = False, all_count: int = 100) -> str:
+    return json.dumps(
+        {
+            "code": 0,
+            "data": {
+                "cursor": {
+                    "is_end": is_end,
+                    "all_count": all_count,
+                    "pagination_reply": {"next_offset": "OFF2"},
+                },
+                "replies": [
+                    {"rpid": 111, "rcount": 23, "replies": _INLINE},
+                    {"rpid": 222, "rcount": 1, "replies": [{"rpid": 3}]},
+                ],
+            },
+        }
+    )
+
+
+def _sub_body(*, num: int, count: int = 23, n: int = 20) -> str:
+    return json.dumps(
+        {
+            "code": 0,
+            "data": {
+                "page": {"num": num, "size": 20, "count": count},
+                "replies": [{"rpid": 5000 + num * 100 + index} for index in range(n)],
+            },
+        }
+    )
+
+
+async def test_subreply_queue_fetches_before_next_main_page() -> None:
+    collector = BilibiliReplyCollector()
+    state = collector.next_cursor(page_cursor="1", bodies=[_main_body_with_sub()])
+    assert isinstance(state, str)
+    parsed = json.loads(state)
+    assert parsed["o"] == "OFF2"
+    assert parsed["n"] == 2
+    assert parsed["q"] == [["111", 1]]  # rcount 23 > 内嵌 1；222 rcount==内嵌 不算
+    assert parsed["e"] == ""
+
+    target = (await collector.build_targets(keyword=AID, page_cursor=state, params={}))[0]
+    query = parse_qs(urlsplit(target.url).query)
+    assert "/x/v2/reply/reply" in target.url
+    assert query["root"] == ["111"] and query["pn"] == ["1"]
+    assert query["oid"] == [AID]
+
+    after_page1 = collector.next_cursor(page_cursor=state, bodies=[_sub_body(num=1)])
+    assert isinstance(after_page1, str)
+    state1 = json.loads(after_page1)
+    assert state1["q"] == [["111", 2]]
+
+    after_page2 = collector.next_cursor(
+        page_cursor=after_page1, bodies=[_sub_body(num=2, n=3)]
+    )
+    assert isinstance(after_page2, str)
+    state2 = json.loads(after_page2)
+    assert state2["q"] == []
+    assert state2["o"] == "OFF2" and state2["n"] == 2 and state2["e"] == ""
+
+    next_main = (await collector.build_targets(keyword=AID, page_cursor=after_page2, params={}))[0]
+    assert "/x/v2/reply/main" in next_main.url
+    assert json.loads(parse_qs(urlsplit(next_main.url).query)["pagination_str"][0]) == {
+        "offset": "OFF2"
+    }
+
+
+async def test_main_end_defers_terminal_until_subreply_done() -> None:
+    collector = BilibiliReplyCollector()
+    body = _main_body_with_sub(is_end=True, all_count=5)
+    state = collector.next_cursor(page_cursor="1", bodies=[body])
+    assert isinstance(state, str)
+    parsed = json.loads(state)
+    assert parsed["e"] == "visibility_gap" and parsed["q"] == [["111", 1]]
+
+    # 子楼 page1（count=3 < 20）即抓完 → 才落主楼的 visibility_gap
+    sub = json.dumps(
+        {"code": 0, "data": {"page": {"num": 1, "size": 20, "count": 3}, "replies": [{"rpid": 1}]}}
+    )
+    final = collector.next_cursor(page_cursor=state, bodies=[sub])
+    assert final == CursorDecision(None, "visibility_gap")
+
+
+@needs_node
+async def test_parse_includes_inline_child_comments() -> None:
+    html = json.dumps(
+        {
+            "code": 0,
+            "data": {
+                "replies": [
+                    {
+                        "rpid": 111,
+                        "rcount": 1,
+                        "ctime": 1700000000,
+                        "like": 3,
+                        "member": {"uname": "主楼作者"},
+                        "content": {"message": "主楼评论内容够长足够长"},
+                        "replies": [
+                            {
+                                "rpid": 222,
+                                "root": 111,
+                                "rcount": 0,
+                                "ctime": 1700000001,
+                                "like": 0,
+                                "member": {"uname": "回复者"},
+                                "content": {"message": "内嵌子评论内容"},
+                            }
+                        ],
+                    }
+                ]
+            },
+        }
+    )
+    items = await NodeParser().parse(
+        parser_key="bilibili_reply", html=html, url=f"https://api.bilibili.com/x/v2/reply/main?oid={AID}"
+    )
+    assert [item.extra["rpid"] for item in items] == ["111", "222"]
+    assert items[1].author == "回复者"
+    assert items[1].extra["root"] == "111"

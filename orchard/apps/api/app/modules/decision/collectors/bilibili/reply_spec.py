@@ -25,5 +25,5 @@ REPLY_SPEC = CollectorSpec(
     parser_key="bilibili_reply",
     dedupe_kind=DedupeKind.URL,
     info_type="knowledge",
-    notes="关键词填视频 BV 号或 aid；主楼评论按 pagination_str 游标翻页；终止落四态枚举",
+    notes="关键词填视频 BV 号或 aid；主楼+子楼评论游标翻页；max_pages 按请求计（含子楼）",
 )

@@ -153,12 +153,12 @@ SEED_PLANS: tuple[SeedPlan, ...] = (
         name="知识·B站评论（示例）",
         window_from="12:00",
         window_to="13:00",
-        remark="按 BV 号采评论主楼；游标用 pagination_str，终止落四态枚举",
+        remark="按 BV 号采评论（主楼+子楼）；游标用 pagination_str，页数预算含子楼请求",
         subtasks=(
             SeedSubtask(
                 collector_code="bilibili_reply",
                 keywords=("BV1AYC3zaEBt",),
-                max_pages_per_keyword=2,
+                max_pages_per_keyword=10,
             ),
         ),
     ),

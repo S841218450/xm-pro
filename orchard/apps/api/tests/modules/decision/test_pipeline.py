@@ -579,3 +579,27 @@ async def test_cursor_collector_without_hook_fails_fast(session: AsyncSession) -
     )
     with pytest.raises(RuntimeError, match="next_cursor"):
         await pipeline.execute_run(session, run, _NoHook(CURSOR_SPEC), ctx)
+
+
+class _EmptyParser:
+    async def parse(self, *, parser_key: str, html: str, url: str) -> list[ParsedItem]:
+        return []
+
+
+async def test_cursor_empty_page_still_consults_next_cursor(session: AsyncSession) -> None:
+    """CURSOR 状态机里空页可能只是一次子楼请求：空页也要问 next_cursor 再定终止。"""
+    subtask = await _subtask(session, spec=CURSOR_SPEC, keywords=["补贴"], max_pages=10)
+    run = await _run(session, subtask)
+    collector = _CursorCollector(CURSOR_SPEC, {"1": "c2", "c2": None})
+    ctx = ExecuteContext(
+        fetcher=_EchoFetcher(),
+        parser=_EmptyParser(),
+        sleep=lambda _s: _noop(),
+        now=lambda: NOW,
+    )
+
+    stats = await pipeline.execute_run(session, run, collector, ctx)
+
+    assert collector.requested == ["1", "c2"]
+    assert stats["terminated_by"] == "empty_page"
+    assert stats["empty_pages"] == 2

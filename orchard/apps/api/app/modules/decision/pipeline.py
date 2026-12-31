@@ -410,7 +410,25 @@ async def _run_pages(
         if not items:
             # 抓到页面但 0 条：可能是真的没更新，也可能是选择器失效/反爬空壳。
             # 这里只如实计数，是否熔断由 jobs 层按「连续空轮次」判定。
+            # CURSOR 型的状态机里，「空页」可能就是一次子楼请求：仍要问一次游标。
             stats["empty_pages"] += 1
+            if collector.spec.pagination_kind is PaginationKind.CURSOR:
+                next_cursor, stop_reason = _next_cursor(
+                    collector, page_cursor=cursor, bodies=bodies
+                )
+                keyword_row.pages_fetched += 1
+                if next_cursor is not None and next_cursor == cursor:
+                    return "access_limited"
+                if next_cursor is not None:
+                    keyword_row.page_cursor = next_cursor
+                    cursor = next_cursor
+                    await session.flush()
+                    if keyword_row.pages_fetched >= subtask.max_pages_per_keyword:
+                        return "page_limit"
+                    await ctx.sleep(_pause_seconds(pacing))
+                    continue
+                await session.flush()
+                return stop_reason or "empty_page"
             return "empty_page"
 
         new_count, filtered_count, duplicate_count = await persist_items(

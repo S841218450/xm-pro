@@ -39,13 +39,13 @@ export function parseBilibiliReply(html, pageUrl) {
   const ref = videoRef(pageUrl);
   const items = [];
   const seen = new Set();
-  for (const row of rows) {
-    if (!row || row.rpid == null) continue;
+  const pushRow = (row) => {
+    if (!row || row.rpid == null) return;
     const rpid = String(row.rpid);
-    if (seen.has(rpid)) continue;
-    seen.add(rpid);
+    if (seen.has(rpid)) return;
     const message = cleanText((row.content || {}).message);
-    if (!message) continue;
+    if (!message) return;
+    seen.add(rpid);
     const ctime = Number(row.ctime);
     items.push({
       title: message.slice(0, 80),
@@ -57,9 +57,17 @@ export function parseBilibiliReply(html, pageUrl) {
       source_name: "哔哩哔哩",
       dedupe_key: `bilibili:comment:${rpid}`,
       rpid,
+      root: row.root != null ? String(row.root) : null,
       like: row.like ?? null,
       rcount: row.rcount ?? null,
     });
+  };
+  for (const row of rows) {
+    pushRow(row);
+    // 主楼内嵌的子评论（内嵌条数不足 rcount 时由采集器再翻子楼接口补抓）
+    if (row && Array.isArray(row.replies)) {
+      for (const child of row.replies) pushRow(child);
+    }
   }
   return items;
 }
