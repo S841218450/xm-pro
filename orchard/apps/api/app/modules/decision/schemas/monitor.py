@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 class MonitorTodayOut(BaseModel):
     runs: int = 0
     succeeded: int = 0
+    partial: int = 0
     failed: int = 0
     running: int = 0
 
@@ -15,6 +16,7 @@ class MonitorTodayOut(BaseModel):
 class MonitorWeekOut(BaseModel):
     runs: int = 0
     succeeded: int = 0
+    partial: int = 0
 
 
 class MonitorCooldownOut(BaseModel):

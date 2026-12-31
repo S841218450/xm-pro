@@ -100,12 +100,14 @@ async def monitor_overview(session: AsyncSession, cooldown: CooldownStore) -> Mo
         today=MonitorTodayOut(
             runs=sum(today.values()),
             succeeded=today.get("succeeded", 0),
+            partial=today.get("partial_failed", 0),
             failed=today.get("failed", 0),
             running=today.get("running", 0),
         ),
         week=MonitorWeekOut(
             runs=sum(week.values()),
             succeeded=week.get("succeeded", 0),
+            partial=week.get("partial_failed", 0),
         ),
         cooldowns=cooldowns,
         login_holds=[

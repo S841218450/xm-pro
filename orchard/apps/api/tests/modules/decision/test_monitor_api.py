@@ -71,7 +71,14 @@ async def test_overview_defaults_to_all_enabled(
     data = response.json()["data"]
     assert data["enabled"] is True
     assert data["disabled_collectors"] == []
-    assert data["today"] == {"runs": 0, "succeeded": 0, "failed": 0, "running": 0}
+    assert data["today"] == {
+        "runs": 0,
+        "succeeded": 0,
+        "partial": 0,
+        "failed": 0,
+        "running": 0,
+    }
+    assert data["login_holds"] == []
     assert data["week"]["runs"] == 0
     codes = [channel["collector_code"] for channel in data["channels"]]
     assert codes == [
