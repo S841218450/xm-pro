@@ -15,7 +15,7 @@ orchard/apps/api/
     └── .env.example            # 生产环境变量模板（复制为同目录 .env）
 ```
 
-- 服务：api（容器 8000 → 宿主 `127.0.0.1:8100`）、worker（PG 队列消费 + APScheduler，无端口）、migrate（一次性 `alembic upgrade head`，`profiles: [tools]`，只在 `run` 时执行）。
+- 服务：api（容器 8000 → 宿主 `127.0.0.1:8100`）、worker（PG 队列消费 + APScheduler，无端口）、browser-worker（批次 B：只消费 `collect_browser` 任务，Playwright 并发 1、1.5G）、migrate（一次性 `alembic upgrade head`，`profiles: [tools]`，只在 `run` 时执行）。
 - 单服务改动只重建该服务：`docker compose -f orchard/apps/api/deploy/compose.yaml up -d --build worker`；整体收敛：`docker compose -f orchard/infra/compose.yaml up -d`。
 - scheduler 并入 worker 同进程（`app/worker/main.py`），内存紧张时不再单列容器。
 

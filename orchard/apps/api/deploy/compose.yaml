@@ -88,6 +88,37 @@ services:
       start_period: 15s
     logging: *logging
 
+  # 浏览器采集：只消费 collect_browser 任务（batch B）。与 worker 共用镜像；
+  # Playwright/Chromium 已进镜像，并发 1，内存上限按架构预算 1.5G
+  browser-worker:
+    build: *orchard-build
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-browser-worker
+    command: ["python", "-m", "app.worker.browser_main"]
+    env_file: .env
+    environment:
+      - APP_ENV=production
+      - ORCHARD_BROWSER_WORKER_ID=browser-1
+      - LOG_DIR=/app/logs/browser-worker
+    volumes:
+      - orchard-data:/app/data
+      - orchard-logs:/app/logs
+    networks: [1panel-network]
+    mem_limit: 1536m
+    shm_size: 256m
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q app.worker.browser_main /proc/1/cmdline"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
   # 一次性迁移任务：只在显式 run 时执行，不参与 up 的常驻编排
   migrate:
     profiles: ["tools"]

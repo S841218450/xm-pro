@@ -25,10 +25,14 @@ class BrowserFetcher:
         *,
         timeout_ms: int = 30000,
         wait_until: str = "domcontentloaded",
+        channel: str | None = None,
+        headless: bool = True,
         opener: Callable[[], AbstractAsyncContextManager[Any]] | None = None,
     ) -> None:
         self._timeout_ms = timeout_ms
         self._wait_until = wait_until
+        self._channel = channel
+        self._headless = headless
         self._opener = opener or self._open_browser
 
     @asynccontextmanager
@@ -40,7 +44,7 @@ class BrowserFetcher:
                 "未安装 Playwright（uv sync --extra browser）", failure_kind=FailureKind.HTTP_ERROR
             ) from exc
         async with async_playwright() as pw:
-            browser = await pw.chromium.launch(headless=True)
+            browser = await pw.chromium.launch(headless=self._headless, channel=self._channel)
             try:
                 yield browser
             finally:

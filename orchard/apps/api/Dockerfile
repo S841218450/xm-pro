@@ -25,8 +25,13 @@ RUN apt-get update \
 # 依赖层：只复制清单，代码变更不触发重装（锁文件必须与 pyproject 同步）
 # uv 缓存用完即清，避免几十 MB 缓存留在镜像层里（镜像只占磁盘，常驻内存由 mem_limit 控制）
 COPY orchard/apps/api/pyproject.toml orchard/apps/api/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project \
+RUN uv sync --frozen --no-dev --no-install-project --extra browser \
     && uv cache clean
+
+# browser-worker 用：Chromium + 系统依赖装进镜像（PLAYWRIGHT_BROWSERS_PATH 对所有用户可读）
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN .venv/bin/playwright install --with-deps chromium \
+    && chmod -R a+rX /ms-playwright
 
 # 应用层：代码 + 迁移 + 解析器（NodeParser 从 /app 向上找到 packages/extractor/run_parser.mjs）
 COPY orchard/apps/api/app ./app

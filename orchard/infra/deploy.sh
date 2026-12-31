@@ -4,9 +4,10 @@
 # 依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
 #
 # 用法：
-#   bash orchard/infra/deploy.sh                  # 构建 → 自检 → 迁移 → 起 api + worker
+#   bash orchard/infra/deploy.sh                  # 构建 → 自检 → 迁移 → 起 api + worker + browser
 #   bash orchard/infra/deploy.sh --pull           # 先 git pull --ff-only 再部署
 #   bash orchard/infra/deploy.sh --service worker # 只重建/重启 worker，不动 api
+#   bash orchard/infra/deploy.sh --service browser-worker # 只重建/重启浏览器 worker
 #   bash orchard/infra/deploy.sh --skip-migrate   # 本次不改模型时跳过迁移
 #   bash orchard/infra/deploy.sh --skip-preflight # 跳过部署前自检（不推荐）
 #
@@ -69,7 +70,7 @@ if [[ -n "$SERVICE" ]]; then
   echo "==> 重启 $SERVICE"
   compose up -d --no-build --no-deps "$SERVICE"
 else
-  echo "==> 重启 api + worker"
+  echo "==> 重启 api + worker + browser-worker"
   compose up -d --no-build
 fi
 
