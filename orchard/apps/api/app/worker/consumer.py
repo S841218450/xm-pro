@@ -84,6 +84,7 @@ class JobConsumer:
                     worker_id=self.config.worker_id,
                     lease_seconds=self.config.lease_seconds,
                     max_concurrent=self.config.max_concurrent,
+                    type_=self.config.types[0] if len(self.config.types) == 1 else None,
                 )
                 if run is None:
                     await session.rollback()

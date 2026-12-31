@@ -141,3 +141,38 @@ async def test_run_forever_processes_then_stops(
     await asyncio.wait_for(task, timeout=2)
 
     assert done.is_set()
+
+
+async def test_claim_one_respects_single_type_filter(
+    factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """types=("transcribe",) 的 consumer 不得领取 collect 任务。"""
+    async with factory() as session:
+        await queue.enqueue(session, type_="collect", payload={"k": 1})
+        transcribe = await queue.enqueue(session, type_="transcribe", payload={"k": 2})
+        await session.commit()
+
+    seen: list[str] = []
+
+    async def handler(run: JobRun) -> None:
+        seen.append(run.id)
+        async with factory() as session:
+            await queue.finish(session, run.id)
+            await session.commit()
+
+    consumer = JobConsumer(
+        factory, _config(types=("transcribe",), max_concurrent=1), {"transcribe": handler}
+    )
+    semaphore = asyncio.Semaphore(1)
+    assert await consumer._claim_one(semaphore) is True
+    for _ in range(100):
+        if seen:
+            break
+        await asyncio.sleep(0.01)
+
+    assert seen == [transcribe.id]
+    async with factory() as session:
+        remaining = list((await session.scalars(
+            select(JobRun.id).where(JobRun.status == "pending")
+        )).all())
+    assert len(remaining) == 1  # collect 任务仍留在队列

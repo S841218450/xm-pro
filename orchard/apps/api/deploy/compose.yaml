@@ -119,6 +119,36 @@ services:
       start_period: 20s
     logging: *logging
 
+  # 转写 worker：只消费 job_run.type=transcribe（ASR 二期）。与 worker 共用镜像，
+  # 并发 1；本地 faster-whisper 回退占内存在此预算内（模型档位后续调）。
+  transcribe-worker:
+    build: *orchard-build
+    image: orchard-api:${IMAGE_TAG:-local}
+    container_name: orchard-transcribe-worker
+    command: ["python", "-m", "app.worker.transcribe_main"]
+    env_file: .env
+    environment:
+      - APP_ENV=production
+      - ORCHARD_TRANSCRIBE_WORKER_ID=transcribe-1
+      - LOG_DIR=/app/logs/transcribe-worker
+    volumes:
+      - orchard-data:/app/data
+      - orchard-logs:/app/logs
+    networks: [1panel-network]
+    mem_limit: 1024m
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q app.worker.transcribe_main /proc/1/cmdline"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging: *logging
+
   # 一次性迁移任务：只在显式 run 时执行，不参与 up 的常驻编排
   migrate:
     profiles: ["tools"]

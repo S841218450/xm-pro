@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.system import queue
 from app.modules.system.models import JOB_FAILED, JobRun
@@ -86,3 +86,16 @@ async def execute_transcription_job(
     finally:
         if temp_dir is not None:
             temp_dir.cleanup()
+
+
+def make_transcribe_handler(
+    session_factory: async_sessionmaker[AsyncSession], *, api_key: str | None = None
+) -> Callable[[JobRun], Awaitable[None]]:
+    """worker consumer 用 handler：执行一条 transcribe job 并提交。"""
+
+    async def handle(run: JobRun) -> None:
+        async with session_factory() as session:
+            await execute_transcription_job(session, run, api_key=api_key)
+            await session.commit()
+
+    return handle
