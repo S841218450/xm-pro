@@ -152,6 +152,8 @@ class CollectorSpec(BaseModel):
     # 能力标签（C10）：需要浏览器通道 / 需要登录态凭证
     requires_browser: bool = False
     requires_credential: bool = False
+    # C11 平台级 job 间隔（秒；0=不设，多平台同 worker 时启用）
+    job_interval_seconds: int = 0
     # 单次 attempt 的墙钟上限（秒，0=不限）：按 execute_run 入口起算，含停顿
     timeout_seconds: int = 1800
     enabled: bool = True

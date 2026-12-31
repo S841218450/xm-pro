@@ -22,3 +22,7 @@ def test_capability_tags_are_served() -> None:
     assert jd.requires_browser is True and jd.requires_credential is True
     plain = collector_out(get_collector("bilibili_search"))
     assert plain.requires_browser is False and plain.requires_credential is False
+
+
+def test_job_interval_defaults_to_zero() -> None:
+    assert collector_out(get_collector("bilibili_search")).job_interval_seconds == 0

@@ -45,6 +45,7 @@ def collector_out(spec: Any) -> CollectorOut:
         param_ui=dict(spec.param_ui),
         requires_browser=spec.requires_browser,
         requires_credential=spec.requires_credential,
+        job_interval_seconds=spec.job_interval_seconds,
         pacing=pacing_out(spec),
         enabled=spec.enabled,
         notes=spec.notes,

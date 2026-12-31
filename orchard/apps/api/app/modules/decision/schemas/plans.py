@@ -51,6 +51,7 @@ class CollectorOut(BaseModel):
     param_ui: dict[str, Any] = Field(default_factory=dict)
     requires_browser: bool = False
     requires_credential: bool = False
+    job_interval_seconds: int = 0
     pacing: PacingOut
     enabled: bool
     notes: str
