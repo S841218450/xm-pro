@@ -44,46 +44,37 @@ async def get_info(session: AsyncSession, info_id: str) -> CollectBaseItem | Non
 
 
 async def get_info_by_fingerprint(
-    session: AsyncSession, *, subtask_id: str, fingerprint: str
+    session: AsyncSession, *, fingerprint: str
 ) -> CollectBaseItem | None:
-    """按 (subtask_id, fingerprint) 取已有行（人工录入去重用）。"""
-    stmt = select(CollectBaseItem).where(
-        CollectBaseItem.subtask_id == subtask_id,
-        CollectBaseItem.fingerprint == fingerprint,
-    )
+    """按指纹取已有行（跨任务全局去重；人工录入也查它）。"""
+    stmt = select(CollectBaseItem).where(CollectBaseItem.fingerprint == fingerprint)
     return (await session.scalars(stmt)).first()
 
 
 async def existing_fingerprints(
-    session: AsyncSession, *, subtask_id: str, fingerprints: list[str]
+    session: AsyncSession, *, fingerprints: list[str]
 ) -> set[str]:
-    """按页批量取已存在的指纹，避免在 item 循环里逐条 SELECT。"""
+    """按页批量取已存在的指纹（全库，不限 subtask），避免逐条 SELECT。"""
     unique = list(dict.fromkeys(fingerprints))
     if not unique:
         return set()
     stmt = (
         select(CollectBaseItem.fingerprint)
-        .where(
-            CollectBaseItem.subtask_id == subtask_id,
-            CollectBaseItem.fingerprint.in_(unique),
-        )
+        .where(CollectBaseItem.fingerprint.in_(unique))
         .limit(len(unique))
     )
     return set((await session.scalars(stmt)).all())
 
 
 async def touch_base_items(
-    session: AsyncSession, *, subtask_id: str, fingerprints: list[str], now: datetime
+    session: AsyncSession, *, fingerprints: list[str], now: datetime
 ) -> None:
-    """批量刷新已存在指纹的 last_seen_at（一条 UPDATE，不逐条取行）。"""
+    """批量刷新已存在指纹的 last_seen_at（跨任务，一条 UPDATE）。"""
     unique = list(dict.fromkeys(fingerprints))
     if not unique:
         return
     await session.execute(
         update(CollectBaseItem)
-        .where(
-            CollectBaseItem.subtask_id == subtask_id,
-            CollectBaseItem.fingerprint.in_(unique),
-        )
+        .where(CollectBaseItem.fingerprint.in_(unique))
         .values(last_seen_at=now)
     )

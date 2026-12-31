@@ -113,12 +113,10 @@ async def persist_items(
         known_price = {_price_key(*row) for row in existing}
     else:
         fingerprints = [fp for _raw, _item, fp, decision in prepared if not decision.filtered]
-        known_base = await repo.existing_fingerprints(
-            session, subtask_id=subtask.id, fingerprints=fingerprints
-        )
+        known_base = await repo.existing_fingerprints(session, fingerprints=fingerprints)
         if known_base:
             await repo.touch_base_items(
-                session, subtask_id=subtask.id, fingerprints=list(known_base), now=now
+                session, fingerprints=list(known_base), now=now
             )
 
     new_count = 0

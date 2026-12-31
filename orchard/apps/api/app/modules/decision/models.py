@@ -190,7 +190,8 @@ class CollectBaseItem(Base, IdTimestampMixin):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
-        UniqueConstraint("subtask_id", "fingerprint", name="uq_collect_base_item_sub_fp"),
+        # 跨任务防重：指纹全局唯一（不再按 subtask_id 隔离）
+        UniqueConstraint("fingerprint", name="uq_collect_base_item_fingerprint"),
         Index("ix_collect_base_item_type_pub", "info_type", "published_at"),
     )
 

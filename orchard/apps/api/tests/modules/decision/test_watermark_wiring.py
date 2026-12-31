@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.db.models  # noqa: F401
@@ -21,7 +21,7 @@ from app.modules.decision.collectors import (
     RiskLevel,
     TargetKind,
 )
-from app.modules.decision.models import CollectPlan, CollectSubtask
+from app.modules.decision.models import CollectBaseItem, CollectPlan, CollectSubtask
 from app.modules.decision.pipeline import ExecuteContext, ParsedItem
 from app.modules.system import queue
 
@@ -133,3 +133,15 @@ async def test_backfill_plan_not_filtered(session: AsyncSession) -> None:
     assert stats["new"] == 2
     subtask = (await session.scalars(select(CollectSubtask))).one()
     assert subtask.watermark_from is None and subtask.watermark_to is None
+
+
+async def test_same_item_in_second_task_counts_global_duplicate(session: AsyncSession) -> None:
+    """跨任务防重：任务 A 入库后，任务 B 的同指纹条目不得再插基底。"""
+    first = await _run(session, "backfill")
+    assert first["new"] == 2 and first["duplicate"] == 0
+
+    second = await _run(session, "backfill")
+    assert second["new"] == 0 and second["duplicate"] == 2
+
+    total = await session.scalar(select(func.count()).select_from(CollectBaseItem))
+    assert total == 2

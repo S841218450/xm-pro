@@ -55,9 +55,7 @@ async def create_info(session: AsyncSession, payload: InfoIn) -> InfoOut:
         source_name=payload.author,
         published_at=payload.published_at,
     )
-    existing = await repo.get_info_by_fingerprint(
-        session, subtask_id=MANUAL_SUBTASK_ID, fingerprint=fingerprint
-    )
+    existing = await repo.get_info_by_fingerprint(session, fingerprint=fingerprint)
     if existing is not None:
         raise BizError(DECISION_DUPLICATE, "该政策/资讯已存在（链接或标题+日期重复）")
 
