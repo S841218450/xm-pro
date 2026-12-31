@@ -17,12 +17,8 @@ MODE_SUBTITLE_ONLY = "subtitle_only"
 MODE_SUBTITLE_THEN_ASR = "subtitle_then_asr"
 TRANSCRIPTION_MODES = (MODE_DISABLED, MODE_SUBTITLE_ONLY, MODE_SUBTITLE_THEN_ASR)
 
-PLATFORM_ALIASES = {
-    "bilibili": "bilibili",
-    "bili": "bilibili",
-    "b站": "bilibili",
-    "哔哩哔哩": "bilibili",
-}
+# 平台别名表由 adapter.register_adapter 注入（通用层不认识具体平台）。
+PLATFORM_ALIASES: dict[str, str] = {}
 
 # 转写请求参数白名单；cookie/credential/profile 等一律不落 job。
 REQUEST_WHITELIST = frozenset({
@@ -50,7 +46,7 @@ DEFAULT_OVERLAP_SECONDS = 2.0
 
 
 def canonical_platform_key(platform: str) -> str:
-    """大小写/别名归一（bili、B站 → bilibili）。"""
+    """平台键归一：大小写/空白 + adapter 注册的别名表。"""
     raw = str(platform or "").strip().lower().replace("-", "_").replace(" ", "_")
     return PLATFORM_ALIASES.get(raw, raw)
 
@@ -73,7 +69,7 @@ def effective_chunk_seconds(request: Mapping[str, Any]) -> int:
 
 
 def build_transcription_fingerprint(
-    request: Mapping[str, Any] | None, *, mode: str, version: str = "bilibili-async-v1"
+    request: Mapping[str, Any] | None, *, mode: str, version: str
 ) -> str:
     """稳定指纹：版本+mode+asr 模型+片长+重叠（参数一变即新 job）。"""
     source = request or {}
@@ -180,13 +176,15 @@ class VideoTranscriptionAdapter(Protocol):
 
     def build_fingerprint(self, job: TranscriptionJob) -> str: ...
 
+    def video_id_from_source(self, source_url: str) -> str: ...
+
     def validate_job(self, job: TranscriptionJob) -> TranscriptionResult | None: ...
 
-    def fetch_subtitles(self, job: TranscriptionJob) -> SubtitleAttempt: ...
+    async def fetch_subtitles(self, job: TranscriptionJob) -> SubtitleAttempt: ...
 
-    def prepare_audio(self, job: TranscriptionJob, work_dir: Path) -> Any | None: ...
+    async def prepare_audio(self, job: TranscriptionJob, work_dir: Path) -> Any | None: ...
 
-    def build_record(
+    async def build_record(
         self, job: TranscriptionJob, result: TranscriptionResult
     ) -> dict[str, Any] | None: ...
 
@@ -195,9 +193,14 @@ _ADAPTERS: dict[str, VideoTranscriptionAdapter] = {}
 
 
 def register_adapter(adapter: VideoTranscriptionAdapter) -> None:
-    """按 adapter 声明的 canonical 平台键注册（同键覆盖，便于测试替身）。"""
+    """按 adapter 声明的 canonical 平台键注册，并把其别名写进别名表。"""
+    canonical = canonical_platform_key(adapter.platforms[0])
     for key in adapter.platforms:
         _ADAPTERS[canonical_platform_key(key)] = adapter
+    for alias in getattr(adapter, "platform_aliases", ()):
+        PLATFORM_ALIASES[str(alias).lower()] = canonical
+    for key in adapter.platforms:
+        PLATFORM_ALIASES[str(key).lower()] = canonical
 
 
 def resolve_adapter(platform: str) -> VideoTranscriptionAdapter:

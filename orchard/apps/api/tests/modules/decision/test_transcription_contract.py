@@ -24,13 +24,13 @@ from app.modules.decision.transcription.contract import (
 
 def test_job_normalizes_platform_and_copies_mappings() -> None:
     job = TranscriptionJob(
-        platform="B站", video_id=" BV1xx ", source_url=" https://b/ ",
+        platform="BILIBILI", video_id=" BV1xx ", source_url=" https://b/ ",
         snapshot={"title": "x"}, request={"mode": "subtitle_then_asr"}, max_attempts=-1,
     )
     assert job.platform == "bilibili" and job.video_id == "BV1xx"
     assert job.source_url == "https://b/" and job.max_attempts == 1
     assert job.snapshot == {"title": "x"} and job.request == {"mode": "subtitle_then_asr"}
-    assert canonical_platform_key("bili") == "bilibili"
+    assert canonical_platform_key("BILIBILI") == "bilibili"
 
 
 def test_normalize_request_strips_credentials_and_unknown_keys() -> None:
@@ -44,18 +44,21 @@ def test_normalize_request_strips_credentials_and_unknown_keys() -> None:
 def test_fingerprint_stable_and_changes_with_parameters() -> None:
     base = build_transcription_fingerprint(
         {"chunk_seconds": 100, "chunk_overlap_seconds": 2, "asr_model": "tiny"},
-        mode=MODE_SUBTITLE_THEN_ASR,
+        mode=MODE_SUBTITLE_THEN_ASR, version="test-async-v1",
     )
-    assert base == "bilibili-async-v1:mode=subtitle_then_asr:asr=tiny:chunk=100:overlap=2"
+    assert base == "test-async-v1:mode=subtitle_then_asr:asr=tiny:chunk=100:overlap=2"
     assert base == build_transcription_fingerprint(
         {"chunk_seconds": 100, "chunk_overlap_seconds": 2, "asr_model": "tiny"},
-        mode=MODE_SUBTITLE_THEN_ASR,
+        mode=MODE_SUBTITLE_THEN_ASR, version="test-async-v1",
     )
     assert base != build_transcription_fingerprint(
-        {"chunk_seconds": 60, "chunk_overlap_seconds": 2}, mode=MODE_SUBTITLE_THEN_ASR
+        {"chunk_seconds": 60, "chunk_overlap_seconds": 2},
+        mode=MODE_SUBTITLE_THEN_ASR, version="test-async-v1",
     )
-    assert "mode=disabled" in build_transcription_fingerprint({}, mode="")
-    assert "asr=tiny" in build_transcription_fingerprint({}, mode=MODE_DISABLED)
+    assert "mode=disabled" in build_transcription_fingerprint({}, mode="", version="v")
+    assert "asr=tiny" in build_transcription_fingerprint(
+        {}, mode=MODE_DISABLED, version="v"
+    )
 
 
 def test_result_from_mapping_keeps_segments_and_falls_back() -> None:

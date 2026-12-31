@@ -6,7 +6,6 @@ service 只认 `TranscriptionJob` / 稳定指纹 / job_run 队列；平台差异
 from __future__ import annotations
 
 import hashlib
-import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -28,21 +27,12 @@ from .contract import (
     MODE_DISABLED,
     SubmitReceipt,
     TranscriptionJob,
-    build_transcription_fingerprint,
     normalize_transcription_request,
+    resolve_adapter,
 )
 from .states import TRANSCRIPT_PENDING, TRANSCRIPT_SUCCESS
 
-BV_RE = re.compile(r"(BV[0-9A-Za-z]{10})")
 DEDUPE_KEY_MAX = 160
-
-
-def video_id_from_item(item: CollectBaseItem, explicit: str | None = None) -> str:
-    """优先显式 video_id；否则从 source_url 抽 BV 号。"""
-    if explicit:
-        return explicit.strip()
-    match = BV_RE.search(item.source_url or "")
-    return match.group(1) if match else ""
 
 
 def _dedupe_key(platform: str, video_id: str, fingerprint: str) -> str:
@@ -61,7 +51,7 @@ async def submit_transcription(
     session: AsyncSession,
     *,
     item: CollectBaseItem,
-    platform: str = "bilibili",
+    platform: str | None = None,
     request: Mapping[str, Any] | None = None,
     mode: str | None = None,
     video_id: str | None = None,
@@ -76,10 +66,18 @@ async def submit_transcription(
         if effective_mode == MODE_DISABLED:
             return SubmitReceipt(status="disabled")
         cleaned["mode"] = effective_mode
+        if not platform:
+            return SubmitReceipt(status="error", error="platform is required")
 
-        resolved_id = video_id_from_item(item, video_id)
+        from .adapters import ensure_builtin_adapters  # noqa: PLC0415 - 避免包导入环
+
+        ensure_builtin_adapters()
+        adapter = resolve_adapter(platform)
+        resolved_id = str(video_id or adapter.video_id_from_source(item.source_url or "")).strip()
+        if not resolved_id:
+            return SubmitReceipt(status="error", error="cannot resolve video_id from source_url")
         job = TranscriptionJob(
-            platform=platform,
+            platform=adapter.platforms[0],
             video_id=resolved_id,
             source_url=item.source_url or "",
             snapshot={
@@ -91,11 +89,7 @@ async def submit_transcription(
             run_id=run_id,
             max_attempts=max_attempts,
         )
-        fingerprint = build_transcription_fingerprint(
-            job.request,
-            mode=effective_mode,
-            version=f"{job.platform}-async-v1",
-        )
+        fingerprint = adapter.build_fingerprint(job)
         dedupe = _dedupe_key(job.platform, job.video_id, fingerprint)
 
         existing = await session.scalar(select(JobRun).where(JobRun.dedupe_key == dedupe))

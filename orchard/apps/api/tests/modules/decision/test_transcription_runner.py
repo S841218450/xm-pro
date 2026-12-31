@@ -42,7 +42,8 @@ async def _claimed(session: AsyncSession) -> tuple[CollectBaseItem, JobRun]:
     session.add(item)
     await session.flush()
     receipt = await submit_transcription(
-        session, item=item, request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
+        session, platform="bilibili", item=item,
+        request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
     )
     run = await queue.claim(session, worker_id="w1", type_="transcribe")
     assert run is not None and run.id == receipt.job_id

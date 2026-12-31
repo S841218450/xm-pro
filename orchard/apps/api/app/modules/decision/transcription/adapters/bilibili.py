@@ -15,12 +15,12 @@ from pathlib import Path
 from typing import Any, ClassVar, cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from ..collectors.base import FetchTarget
-from ..collectors.bilibili.collector import BASE_HEADERS
-from ..collectors.bilibili.wbi import WbiKeyStore
-from ..execution.http_fetcher import HttpxFetcher
-from ..execution.request import prepare_target
-from .contract import (
+from ...collectors.base import FetchTarget
+from ...collectors.bilibili.collector import BASE_HEADERS
+from ...collectors.bilibili.wbi import WbiKeyStore
+from ...execution.http_fetcher import HttpxFetcher
+from ...execution.request import prepare_target
+from ..contract import (
     MODE_DISABLED,
     SubtitleAttempt,
     TranscriptionJob,
@@ -32,6 +32,7 @@ VIEW_URL = "https://api.bilibili.com/x/web-interface/view"
 PLAYER_URL = "https://api.bilibili.com/x/player/wbi/v2"
 VIDEO_URL = "https://www.bilibili.com/video/{bvid}/"
 DEFAULT_LANGUAGES = ("zh-CN", "zh", "en")
+BV_RE = re.compile(r"BV[0-9A-Za-z]{10}")
 AI_SUBTITLE_TOLERANCE = 2.0  # 秒（另加时长 2%）
 AI_SUBTITLE_TOLERANCE_RATIO = 0.02
 DURATION_TOLERANCE_MAX = 30.0
@@ -173,6 +174,7 @@ class BilibiliTranscriptionAdapter:
     """B 站适配器：用现有 HttpxFetcher + WBI 签名取字幕。"""
 
     platforms: ClassVar[tuple[str, ...]] = ("bilibili",)
+    platform_aliases: ClassVar[tuple[str, ...]] = ("bili", "b站", "哔哩哔哩")
     fetcher: Any = field(default_factory=HttpxFetcher)
     key_store: WbiKeyStore = field(default_factory=WbiKeyStore)
     languages: tuple[str, ...] = DEFAULT_LANGUAGES
@@ -180,7 +182,13 @@ class BilibiliTranscriptionAdapter:
 
     def build_fingerprint(self, job: TranscriptionJob) -> str:
         mode = str(job.request.get("mode") or MODE_DISABLED)
-        return build_transcription_fingerprint(job.request, mode=mode)
+        return build_transcription_fingerprint(
+            job.request, mode=mode, version="bilibili-async-v1"
+        )
+
+    def video_id_from_source(self, source_url: str) -> str:
+        match = BV_RE.search(source_url or "")
+        return match.group(0) if match else ""
 
     def validate_job(self, job: TranscriptionJob) -> TranscriptionResult | None:
         if not job.video_id:

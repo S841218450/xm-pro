@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.modules.decision.transcription.bilibili import (
+from app.modules.decision.transcription.adapters.bilibili import (
     BilibiliTranscriptionAdapter,
     ai_subtitle_origin_mismatch,
     parse_subtitle_payload,

@@ -43,7 +43,7 @@ async def test_submit_enqueues_once_and_marks_pending(session: AsyncSession) -> 
     item = await _item(session)
     request = {"mode": "subtitle_then_asr", "asr_model": "small", "cookie": "secret"}
 
-    receipt = await submit_transcription(session, item=item, request=request)
+    receipt = await submit_transcription(session, platform="bilibili", item=item, request=request)
 
     assert receipt.status == "queued" and receipt.action == "new_job" and receipt.job_id
     assert item.transcript_state == "pending"
@@ -52,7 +52,7 @@ async def test_submit_enqueues_once_and_marks_pending(session: AsyncSession) -> 
     assert run.payload["video_id"] == "BV1abcdefghi"
     assert "cookie" not in run.payload["request"]
 
-    again = await submit_transcription(session, item=item, request=request)
+    again = await submit_transcription(session, platform="bilibili", item=item, request=request)
     assert again.status == "reused" and again.action == "reuse_active_job"
     assert again.job_id == receipt.job_id
     count = await session.scalar(select(func.count(JobRun.id)).where(JobRun.type == "transcribe"))
@@ -62,7 +62,8 @@ async def test_submit_enqueues_once_and_marks_pending(session: AsyncSession) -> 
 async def test_submit_reuses_success_and_retries_failed(session: AsyncSession) -> None:
     item = await _item(session)
     receipt = await submit_transcription(
-        session, item=item, request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
+        session, platform="bilibili", item=item,
+        request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
     )
     run = await session.get(JobRun, receipt.job_id)
     assert run is not None
@@ -70,7 +71,8 @@ async def test_submit_reuses_success_and_retries_failed(session: AsyncSession) -
     run.status = JOB_SUCCEEDED
     await session.flush()
     success = await submit_transcription(
-        session, item=item, request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
+        session, platform="bilibili", item=item,
+        request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
     )
     assert success.status == "reused" and success.action == "reuse_success_job"
 
@@ -78,7 +80,8 @@ async def test_submit_reuses_success_and_retries_failed(session: AsyncSession) -
     run.attempts = 3
     await session.flush()
     retry = await submit_transcription(
-        session, item=item, request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
+        session, platform="bilibili", item=item,
+        request={"mode": "subtitle_then_asr"}, video_id="BV1abcdefghi"
     )
     assert retry.status == "queued" and retry.action == "retry_existing"
     assert run.status == JOB_PENDING and run.attempts == 0 and item.transcript_state == "pending"
