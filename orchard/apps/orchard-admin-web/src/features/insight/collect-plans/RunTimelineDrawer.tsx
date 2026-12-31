@@ -17,8 +17,10 @@ import { useState } from "react";
 import {
   FAILURE_KIND_LABEL,
   POLL_STEPS,
+  RUN_STATUS_META,
   TERMINATED_LABEL,
 } from "./collectPlansMeta";
+import { RunDiagnostics } from "./RunDiagnostics";
 import styles from "./CollectPlansPage.module.scss";
 import {
   getFileAsset,
@@ -34,15 +36,6 @@ interface RunTimelineDrawerProps {
   runId: string | null;
   onClose: () => void;
 }
-
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  pending: { label: "排队中", color: "gray" },
-  running: { label: "运行中", color: "blue" },
-  succeeded: { label: "成功", color: "green" },
-  partial_failed: { label: "部分成功", color: "orange" },
-  failed: { label: "失败", color: "red" },
-  canceled: { label: "已取消", color: "gray" },
-};
 
 const LEVEL_COLOR: Record<string, string> = {
   info: "blue",
@@ -124,7 +117,7 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
 
   const detail = runId && data && data.id === runId ? data : null;
   const stats = detail?.stats ?? null;
-  const status = detail ? (STATUS_META[detail.status] ?? { label: detail.status, color: "gray" }) : null;
+  const status = detail ? (RUN_STATUS_META[detail.status] ?? { label: detail.status, color: "gray" }) : null;
   const events: RunEvent[] = [...(detail?.events ?? [])].sort((a, b) => a.seq - b.seq);
 
   const keywordColumns: TableProps<KeywordProgress>["columns"] = [
@@ -277,6 +270,9 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
               )}
             </Tabs.TabPane>
 
+            <Tabs.TabPane key="diagnostics" title="诊断">
+              <RunDiagnostics events={events} />
+            </Tabs.TabPane>
             <Tabs.TabPane key="keywords" title={`关键词（${keywords?.length ?? 0}）`}>
               <Table
                 rowKey="id"
