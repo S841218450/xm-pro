@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     collect_raw_retention_days: int = 90
     # 文件资产根目录（相对 apps/api；生产建议挂卷）
     asset_dir: str = "data/assets"
+    # 采集凭证：按采集器隔离的加密 cookie 文件目录 + Fernet 密钥（密钥只走 env）
+    collect_cookie_dir: str = "data/secrets/cookies"
+    collect_cookie_key: str = ""
     # 公共媒体存储：local 本地卷（默认）/ cos 腾讯云私有桶
     storage_backend: str = "local"
     # 临时媒体保留小时数：上传未绑定即过期，由清理任务删除
