@@ -21,10 +21,10 @@ import {
   TERMINATED_LABEL,
 } from "./collectPlansMeta";
 import { RunDiagnostics } from "./RunDiagnostics";
+import { useRunLive } from "./useRunLive";
 import styles from "./CollectPlansPage.module.scss";
 import {
   getFileAsset,
-  getRunDetail,
   getRunFilters,
   getRunKeywords,
   getRunRaw,
@@ -74,19 +74,8 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
   const [rawDetailId, setRawDetailId] = useState<string | null>(null);
   const [assetId, setAssetId] = useState<string | null>(null);
 
-  // 跑批中（pending/running）自动轮询：事件、关键词、状态都是同一批数据，终态即停
-  const [live, setLive] = useState(false);
-  const { data, loading } = useRequest(() => getRunDetail(runId ?? ""), {
-    ready: Boolean(runId),
-    // live 变化会重启一次请求：进入运行态时拉满轮询，终态时停下
-    refreshDeps: [runId, live],
-    pollingInterval: live ? POLL_STEPS[0] : undefined,
-    pollingWhenHidden: false,
-    onSuccess: (res) =>
-      setLive(
-        res.id === runId && (res.status === "pending" || res.status === "running"),
-      ),
-  });
+  // C8：首拉全量 → 运行中 2s 轻量 progress（after_seq 增量）→ 终态再拉全量
+  const { detail, live, loading } = useRunLive(runId);
   const { data: keywords } = useRequest(() => getRunKeywords(runId ?? ""), {
     ready: Boolean(runId),
     refreshDeps: [runId, live],
@@ -115,7 +104,6 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
     { ready: Boolean(assetId), refreshDeps: [assetId] }
   );
 
-  const detail = runId && data && data.id === runId ? data : null;
   const stats = detail?.stats ?? null;
   const status = detail ? (RUN_STATUS_META[detail.status] ?? { label: detail.status, color: "gray" }) : null;
   const events: RunEvent[] = [...(detail?.events ?? [])].sort((a, b) => a.seq - b.seq);

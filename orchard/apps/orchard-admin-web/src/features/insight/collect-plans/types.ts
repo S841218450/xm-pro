@@ -220,6 +220,12 @@ export interface RunStatusItem extends RunStatusOut {
   id: string;
 }
 
+/** C8 轻量进度：状态 + stats + after_seq 之后的新事件。 */
+export interface RunProgress extends RunStatusOut {
+  events: RunEvent[];
+  last_seq: number;
+}
+
 export interface RunEvent {
   seq: number;
   stage: string;

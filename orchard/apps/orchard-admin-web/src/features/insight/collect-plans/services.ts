@@ -11,6 +11,7 @@ import type {
   PlanOut,
   RunDetailOut,
   RunOut,
+  RunProgress,
   RawDetail,
   RawItem,
   RunStatusItem,
@@ -102,6 +103,11 @@ export function listRuns(params: {
 
 export function getRunDetail(id: string): Promise<RunDetailOut> {
   return get<RunDetailOut>(`${BASE}/runs/${id}`);
+}
+
+/** C8 轻量进度轮询：带 after_seq 只取新事件（终态再由调用方拉全量）。 */
+export function getRunProgress(id: string, afterSeq: number): Promise<RunProgress> {
+  return get<RunProgress>(`${BASE}/runs/${id}/progress?after_seq=${afterSeq}`);
 }
 
 /** 批量状态轮询：1 次请求拿多行状态（列表只在有进行中任务时调用）。 */
