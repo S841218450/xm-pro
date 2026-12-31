@@ -3,6 +3,7 @@
 export interface MonitorToday {
   runs: number;
   succeeded: number;
+  partial: number;
   failed: number;
   running: number;
 }
@@ -10,6 +11,12 @@ export interface MonitorToday {
 export interface MonitorWeek {
   runs: number;
   succeeded: number;
+  partial: number;
+}
+
+export interface MonitorLoginHold {
+  collector_code: string;
+  failure_kind: string;
 }
 
 export interface MonitorCooldown {
@@ -33,6 +40,7 @@ export interface MonitorOverview {
   today: MonitorToday;
   week: MonitorWeek;
   cooldowns: MonitorCooldown[];
+  login_holds: MonitorLoginHold[];
   channels: MonitorChannel[];
 }
 

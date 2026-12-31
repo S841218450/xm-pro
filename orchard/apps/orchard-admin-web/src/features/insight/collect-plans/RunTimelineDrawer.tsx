@@ -14,7 +14,11 @@ import { useRequest } from "ahooks";
 import dayjs from "dayjs";
 import { useState } from "react";
 
-import { POLL_STEPS } from "./collectPlansMeta";
+import {
+  FAILURE_KIND_LABEL,
+  POLL_STEPS,
+  TERMINATED_LABEL,
+} from "./collectPlansMeta";
 import styles from "./CollectPlansPage.module.scss";
 import {
   getFileAsset,
@@ -35,6 +39,7 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   pending: { label: "排队中", color: "gray" },
   running: { label: "运行中", color: "blue" },
   succeeded: { label: "成功", color: "green" },
+  partial_failed: { label: "部分成功", color: "orange" },
   failed: { label: "失败", color: "red" },
   canceled: { label: "已取消", color: "gray" },
 };
@@ -43,15 +48,6 @@ const LEVEL_COLOR: Record<string, string> = {
   info: "blue",
   warning: "orange",
   error: "red",
-};
-
-const TERMINATED_LABEL: Record<string, string> = {
-  completed: "正常完成",
-  empty_page: "空页提前结束",
-  no_target: "无抓取目标",
-  daily_cap: "触及每日条目上限",
-  max_pages: "达到单关键词页数上限",
-  repeat_ratio: "重复率过高停止",
 };
 
 const RAW_PAGE_SIZE = 10;
@@ -140,7 +136,8 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
       width: 90,
       render: (value: string) => <Tag size="small">{value}</Tag>,
     },
-    { title: "分页游标", dataIndex: "page_cursor", width: 90 },
+    { title: "分页游标", dataIndex: "page_cursor", width: 120 },
+    { title: "已抓页数", dataIndex: "pages_fetched", width: 80 },
     { title: "抓取条数", dataIndex: "fetched_count", width: 90 },
   ];
 
@@ -174,7 +171,13 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
       {detail && (
         <>
           <div className={styles.drawerHead}>
-            {status && <Tag color={status.color}>{status.label}</Tag>}
+            {status && (
+              <Tag color={status.color}>
+                {detail?.status === "partial_failed" && (stats?.failed_pages?.length ?? 0) > 0
+                  ? `${status.label}（${stats?.failed_pages?.length} 页失败）`
+                  : status.label}
+              </Tag>
+            )}
             <span className={styles.timeline__stage}>{detail.type}</span>
             <span className={styles.hint}>{detail.scope_key ?? "-"}</span>
           </div>
@@ -214,6 +217,14 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
                 ? (TERMINATED_LABEL[stats.terminated_by] ?? stats.terminated_by)
                 : "-"}
             </span>
+            {stats?.failure_kind && (
+              <span>
+                失败分类：{FAILURE_KIND_LABEL[stats.failure_kind] ?? stats.failure_kind}
+              </span>
+            )}
+            {(stats?.failed_pages?.length ?? 0) > 0 && (
+              <span>失败页：{stats?.failed_pages?.length} 页</span>
+            )}
           </div>
 
           <Tabs activeTab={tab} onChange={setTab} className={styles.traceTabs}>
@@ -233,6 +244,12 @@ export function RunTimelineDrawer({ runId, onClose }: RunTimelineDrawerProps) {
                               {event.level}
                             </Tag>
                             <span className={styles.timeline__stage}>{event.stage}</span>
+                            {typeof event.payload?.failure_kind === "string" && (
+                              <Tag size="small" color="orange">
+                                {FAILURE_KIND_LABEL[event.payload.failure_kind] ??
+                                  event.payload.failure_kind}
+                              </Tag>
+                            )}
                             <span className={styles.timeline__time}>
                               {formatTime(event.created_at)}
                             </span>

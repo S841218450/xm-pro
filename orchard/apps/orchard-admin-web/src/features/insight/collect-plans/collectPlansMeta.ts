@@ -12,6 +12,7 @@ export const RUN_STATUS_META: Record<string, { label: string; color: string }> =
   pending: { label: "排队中", color: "gray" },
   running: { label: "运行中", color: "blue" },
   succeeded: { label: "成功", color: "green" },
+  partial_failed: { label: "部分成功", color: "orange" },
   failed: { label: "失败", color: "red" },
   canceled: { label: "已取消", color: "gray" },
 };
@@ -28,6 +29,7 @@ export const RUN_STATUS_OPTIONS = [
   { label: "排队中", value: "pending" },
   { label: "运行中", value: "running" },
   { label: "成功", value: "succeeded" },
+  { label: "部分成功", value: "partial_failed" },
   { label: "失败", value: "failed" },
   { label: "已取消", value: "canceled" },
 ];
@@ -40,3 +42,24 @@ export function statsText(record: RunOut): string {
   const persisted = stats?.persisted ?? 0;
   return `抓取 ${fetched} · 新增 ${fresh} · 落库 ${persisted}`;
 }
+
+export const TERMINATED_LABEL: Record<string, string> = {
+  completed: "正常完成",
+  empty_page: "空页提前结束",
+  no_target: "无抓取目标",
+  daily_cap: "触及每日条目上限",
+  max_pages: "达到单关键词页数上限",
+  repeat_ratio: "重复率过高停止",
+  cursor_stalled: "游标停滞（保守判定已翻完）",
+  deadline: "达到墙钟上限，提前收尾",
+  disabled: "采集中途被关闭（取消）",
+};
+
+export const FAILURE_KIND_LABEL: Record<string, string> = {
+  rate_limited: "限流",
+  blocked_login: "登录失效",
+  blocked_captcha: "验证码拦截",
+  provider_temporary: "临时失败",
+  http_error: "HTTP 错误",
+  empty: "空页",
+};

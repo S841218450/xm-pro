@@ -16,6 +16,7 @@ const RUN_LABEL: Record<string, string> = {
   pending: "排队中",
   running: "运行中",
   succeeded: "成功",
+  partial_failed: "部分成功",
   failed: "失败",
   canceled: "已取消",
 };
@@ -24,6 +25,7 @@ const RUN_TONE: Record<string, PillTone> = {
   pending: "neutral",
   running: "primary",
   succeeded: "success",
+  partial_failed: "warning",
   failed: "danger",
   canceled: "neutral",
 };

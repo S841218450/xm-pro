@@ -51,6 +51,7 @@ const RUN_TONE: Record<string, PillTone> = {
   pending: "neutral",
   running: "primary",
   succeeded: "success",
+  partial_failed: "warning",
   failed: "danger",
   canceled: "neutral",
 };
@@ -59,6 +60,7 @@ const RUN_LABEL: Record<string, string> = {
   pending: "排队中",
   running: "运行中",
   succeeded: "成功",
+  partial_failed: "部分成功",
   failed: "失败",
   canceled: "已取消",
 };
@@ -121,9 +123,16 @@ export function WorkbenchPage() {
   const topAlert = alerts[0];
   const restAlerts = alerts.slice(1);
 
-  const todayStats = overview?.today ?? { runs: 0, succeeded: 0, failed: 0, running: 0 };
+  const todayStats = overview?.today ?? {
+    runs: 0,
+    succeeded: 0,
+    partial: 0,
+    failed: 0,
+    running: 0,
+  };
   const segs = [
     { label: "成功", value: todayStats.succeeded, cls: styles.segOk ?? "" },
+    { label: "部分成功", value: todayStats.partial, cls: styles.segRun ?? "" },
     { label: "失败", value: todayStats.failed, cls: styles.segFail ?? "" },
     { label: "进行中", value: todayStats.running, cls: styles.segRun ?? "" },
   ].filter((seg) => seg.value > 0);
@@ -144,7 +153,7 @@ export function WorkbenchPage() {
       label: "今日任务",
       value: todayStats.runs,
       unit: "条",
-      note: `成功 ${todayStats.succeeded} · 失败 ${todayStats.failed}`,
+      note: `成功 ${todayStats.succeeded} · 部分 ${todayStats.partial} · 失败 ${todayStats.failed}`,
     },
     {
       label: "今日运行中",
@@ -165,7 +174,7 @@ export function WorkbenchPage() {
       label: "冷却 / 停用源",
       value: (overview?.cooldowns.length ?? 0) + (overview?.disabled_collectors.length ?? 0),
       unit: "个",
-      note: `冷却 ${overview?.cooldowns.length ?? 0} · 停用 ${overview?.disabled_collectors.length ?? 0}`,
+      note: `冷却 ${overview?.cooldowns.length ?? 0} · 登录待处理 ${overview?.login_holds.length ?? 0} · 停用 ${overview?.disabled_collectors.length ?? 0}`,
     },
   ];
 
@@ -281,7 +290,7 @@ export function WorkbenchPage() {
         <div
           className={styles.statusBar}
           role="img"
-          aria-label={`今日任务构成：成功 ${todayStats.succeeded}，失败 ${todayStats.failed}，进行中 ${todayStats.running}`}
+          aria-label={`今日任务构成：成功 ${todayStats.succeeded}，部分成功 ${todayStats.partial}，失败 ${todayStats.failed}，进行中 ${todayStats.running}`}
         >
           {segs.length > 0 ? (
             segs.map((seg) => (

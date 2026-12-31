@@ -24,6 +24,15 @@ export function updateCollectSwitches(input: CollectSwitchIn): Promise<CollectSw
   return put<CollectSwitchOut>(`${BASE}/monitor/switches`, input);
 }
 
+/** 人工确认已重新登录后解除「登录待处理」（幂等）；解除后由调度恢复入队。 */
+export function releaseLoginHold(
+  collectorCode: string,
+): Promise<{ collector_code: string; released: boolean }> {
+  return post<{ collector_code: string; released: boolean }>(
+    `${BASE}/collectors/${encodeURIComponent(collectorCode)}/login-hold/release`,
+  );
+}
+
 /** 手动触发某采集器一轮（不绕冷却；采集关闭时后端返回 2009）。 */
 export function triggerCollector(collectorCode: string): Promise<TriggerResult> {
   return post<TriggerResult>(`${BASE}/monitor/trigger/${encodeURIComponent(collectorCode)}`);

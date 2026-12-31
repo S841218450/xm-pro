@@ -23,6 +23,7 @@ const RUN_STATUS_LABEL: Record<string, string> = {
   pending: "排队中",
   running: "运行中",
   succeeded: "成功",
+  partial_failed: "部分成功",
   failed: "失败",
   canceled: "已取消",
 };
@@ -31,6 +32,7 @@ const RUN_STATUS_TONE: Record<string, PillTone> = {
   pending: "neutral",
   running: "primary",
   succeeded: "success",
+  partial_failed: "warning",
   failed: "danger",
   canceled: "neutral",
 };
@@ -189,13 +191,13 @@ export function CollectSwitchTab() {
             {
               label: "今日任务",
               value: data?.today.runs ?? 0,
-              sub: `成功 ${data?.today.succeeded ?? 0} · 失败 ${data?.today.failed ?? 0}`,
+              sub: `成功 ${data?.today.succeeded ?? 0} · 部分 ${data?.today.partial ?? 0} · 失败 ${data?.today.failed ?? 0}`,
             },
             { label: "今日运行中", value: data?.today.running ?? 0 },
             {
               label: "近 7 日任务",
               value: data?.week.runs ?? 0,
-              sub: `成功 ${data?.week.succeeded ?? 0}`,
+              sub: `成功 ${data?.week.succeeded ?? 0} · 部分 ${data?.week.partial ?? 0}`,
             },
             { label: "冷却中采集器", value: data?.cooldowns.length ?? 0, unit: "个" },
           ]}

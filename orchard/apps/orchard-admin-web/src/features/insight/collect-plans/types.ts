@@ -168,12 +168,22 @@ export interface PlanDetailOut extends PlanOut {
 }
 
 /** 执行统计：抓取 / 新增 / 过滤 / 落库 + 终止原因。 */
+export interface FailedPage {
+  page: number;
+  page_cursor: string;
+  failure_kind: string;
+  status?: number | null;
+  message?: string;
+}
+
 export interface RunStats {
   fetched?: number;
   new?: number;
   filtered?: number;
   persisted?: number;
   terminated_by?: string;
+  failure_kind?: string;
+  failed_pages?: FailedPage[];
 }
 
 /** 列表出参：不含 stats/type 等明细（明细见 RunDetailOut）。 */
@@ -230,7 +240,8 @@ export interface KeywordProgress {
   seq: number;
   status: string;
   attempts: number;
-  page_cursor: number;
+  page_cursor: string;
+  pages_fetched: number;
   fetched_count: number;
 }
 

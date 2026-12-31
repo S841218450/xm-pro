@@ -12,7 +12,7 @@ import type { CollectorOut } from "@/features/insight/collect-plans/types";
 
 import { CollectorRunsDrawer } from "./CollectorRunsDrawer";
 import { SourceTaskDrawer } from "./SourceTaskDrawer";
-import { getMonitorOverview, updateCollectSwitches } from "./services";
+import { getMonitorOverview, releaseLoginHold, updateCollectSwitches } from "./services";
 import type { MonitorChannel } from "./types";
 import styles from "./collect.module.scss";
 
@@ -26,6 +26,7 @@ const RUN_LABEL: Record<string, string> = {
   pending: "排队中",
   running: "运行中",
   succeeded: "成功",
+  partial_failed: "部分成功",
   failed: "失败",
   canceled: "已取消",
 };
@@ -34,6 +35,7 @@ const RUN_TONE: Record<string, PillTone> = {
   pending: "neutral",
   running: "primary",
   succeeded: "success",
+  partial_failed: "warning",
   failed: "danger",
   canceled: "neutral",
 };
@@ -75,6 +77,9 @@ export function SourcesPage() {
   const { runAsync: saveSwitches, loading: saving } = useRequest(updateCollectSwitches, {
     manual: true,
   });
+  const { runAsync: releaseHoldReq, loading: releasing } = useRequest(releaseLoginHold, {
+    manual: true,
+  });
 
   const collectors = collectorsReq.data ?? [];
   const overview = overviewReq.data;
@@ -84,6 +89,9 @@ export function SourcesPage() {
   );
   const cooldownByCode = new Map(
     (overview?.cooldowns ?? []).map((item) => [item.collector_code, item.seconds_left]),
+  );
+  const holdByCode = new Map(
+    (overview?.login_holds ?? []).map((item) => [item.collector_code, item.failure_kind]),
   );
   // 采集器清单先渲染；总览到达后补齐开关/冷却/最近运行，避免总览超时拖住整页
   const rows: SourceRow[] = collectors.map((spec) => ({
@@ -110,6 +118,17 @@ export function SourcesPage() {
       ).length
     : rows.filter((row) => row.spec?.enabled).length;
   const runningLabel = overview ? "采集中" : "可用";
+
+  async function releaseHold(code: string) {
+    if (releasing) return;
+    try {
+      await releaseHoldReq(code);
+      message.success?.("已解除登录待处理");
+      void overviewReq.refresh();
+    } catch (error) {
+      message.error?.(error instanceof Error ? error.message : "解除失败");
+    }
+  }
 
   async function toggleCollector(code: string, next: boolean) {
     if (saving || !overview) return;
@@ -258,6 +277,14 @@ export function SourcesPage() {
                   <span>
                     冷却 <b>{cooldownText(cooldownByCode.get(channel.collector_code))}</b>
                   </span>
+                  {holdByCode.has(channel.collector_code) && (
+                    <span>
+                      登录态{" "}
+                      <StatusPill tone="warning" dot>
+                        待人工处理
+                      </StatusPill>
+                    </span>
+                  )}
                 </div>
 
                 <div className={styles.sourceCardMeta}>
@@ -282,6 +309,16 @@ export function SourcesPage() {
                     />
                   </span>
                   <span className={styles.sourceCardActionRight}>
+                    {holdByCode.has(channel.collector_code) && (
+                      <Button
+                        size="mini"
+                        type="primary"
+                        loading={releasing}
+                        onClick={() => void releaseHold(channel.collector_code)}
+                      >
+                        已重新登录，解除
+                      </Button>
+                    )}
                     <Button
                       size="mini"
                       icon={<ListChecks size={12} />}
