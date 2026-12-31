@@ -36,4 +36,5 @@ SPEC = CollectorSpec(
     dedupe_kind=DedupeKind.URL,
     info_type="knowledge",
     notes="WBI 公开算法签名；关键词=搜索词；风控/空结果按空页熔断兜底；仅收公开视频摘要",
+    transcription_platform="bilibili",
 )

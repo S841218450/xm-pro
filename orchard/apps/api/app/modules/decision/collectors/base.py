@@ -154,6 +154,8 @@ class CollectorSpec(BaseModel):
     requires_credential: bool = False
     # C11 平台级 job 间隔（秒；0=不设，多平台同 worker 时启用）
     job_interval_seconds: int = 0
+    # ASR 二期：采集后自动提交转写的平台键（None=不提交）；平台差异由 transcription adapter 提供
+    transcription_platform: str | None = None
     # 单次 attempt 的墙钟上限（秒，0=不限）：按 execute_run 入口起算，含停顿
     timeout_seconds: int = 1800
     enabled: bool = True

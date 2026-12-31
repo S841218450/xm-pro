@@ -227,6 +227,16 @@ async def _handle_result(
     连续 N 轮「抓到页面但 0 条」说明选择器失效或被喂空壳页；此时直接熔断 48h，
     避免"每天抓空"的无效循环。抓到过数据则清零计数。
     """
+    new = stats.get("new")
+    if isinstance(new, int) and new > 0:
+        from .transcription.auto import submit_after_collect
+
+        accepted = await submit_after_collect(session, run=run, subtask=subtask)
+        if accepted:
+            await queue.add_event(
+                session, run.id, "transcription_submitted",
+                f"提交 {accepted} 条视频转写", payload={"count": accepted},
+            )
     code = subtask.collector_code
     fetched = stats.get("fetched")
     if isinstance(fetched, int) and fetched > 0:
