@@ -25,6 +25,7 @@ from .contract import (
 )
 from .pipeline import transcribe
 from .runner import begin_transcription, complete_transcription
+from .store import DbChunkStore
 
 AsrRunner = Callable[[TranscriptionJob, Any], Awaitable[TranscriptionResult]]
 
@@ -79,7 +80,14 @@ async def execute_transcription_job(
             if asr_runner is None:
                 config = config_from_request(dict(job.request), api_key=api_key)
                 asr_runner = make_asr_runner(
-                    config, work_dir=work_dir, adaptive=_ADAPTIVE
+                    config,
+                    work_dir=work_dir,
+                    adaptive=_ADAPTIVE,
+                    chunk_store=DbChunkStore(
+                        session,
+                        platform=job.platform,
+                        source_item_id=str(item.id),
+                    ),
                 )
             result = await transcribe(
                 job, adapter, work_dir=work_dir, asr_runner=asr_runner

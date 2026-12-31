@@ -258,3 +258,34 @@ class CollectSetting(Base, IdTimestampMixin):
     # 持久保留、不随 TTL 过期；只能走手动解除接口清掉。
     login_holds: Mapped[dict[str, str]] = mapped_column(JSON_VARIANT, default=dict)
 
+
+
+class CollectTranscriptChunk(Base, IdTimestampMixin):
+    """转写片级缓存：同一音频字节（sha256）重跑不再付费；按 engine 隔离。"""
+
+    __tablename__ = "collect_transcript_chunk"
+    __snowflake_module__ = SnowflakeModule.COLLECT_TRANSCRIPT_CHUNK
+
+    audio_sha256: Mapped[str] = mapped_column(String(64))
+    engine: Mapped[str] = mapped_column(String(32), default="deepseek")
+    text: Mapped[str] = mapped_column(Text)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    chunk_seconds: Mapped[int] = mapped_column(Integer, default=100)
+    chunk_index: Mapped[int] = mapped_column(Integer, default=0)
+    platform: Mapped[str] = mapped_column(String(32), default="")
+    source_item_id: Mapped[str] = mapped_column(String(64), default="")
+
+    __table_args__ = (
+        UniqueConstraint("audio_sha256", "engine", name="uq_collect_transcript_chunk_audio_engine"),
+    )
+
+
+class CollectTranscriptUsage(Base, IdTimestampMixin):
+    """转写用量流水：每次 DeepSeek 成功调用记一行（成本可追溯）。"""
+
+    __tablename__ = "collect_transcript_usage"
+    __snowflake_module__ = SnowflakeModule.COLLECT_TRANSCRIPT_USAGE
+
+    provider: Mapped[str] = mapped_column(String(32), default="deepseek")
+    model: Mapped[str] = mapped_column(String(64), default="")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)

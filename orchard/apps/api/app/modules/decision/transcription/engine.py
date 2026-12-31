@@ -98,6 +98,7 @@ async def run_asr(
     usage: list[tuple[int, str]] | None = None,
     sleep: SleepFn = asyncio.sleep,
     adaptive: AdaptiveCircuit | None = None,
+    chunk_store: Any | None = None,
 ) -> TranscriptionResult:
     """逐片识别；DeepSeek 不可用/调用失败时逐片回退本地；全部失败返回 failed。"""
     caller = transcribe_fn or transcribe_audio
@@ -112,6 +113,8 @@ async def run_asr(
     model = DEEPSEEK_MODEL
     for chunk in chunks:
         cached = cache.get(chunk.sha256) if cache is not None else None
+        if cached is None and chunk_store is not None:
+            cached = await chunk_store.get_text(chunk.sha256)
         if cached is not None and str(cached).strip():
             text = str(cached)
         else:
@@ -148,6 +151,12 @@ async def run_asr(
                         cache[chunk.sha256] = text
                     if usage is not None:
                         usage.append((duration_ms, DEEPSEEK_MODEL))
+                    if chunk_store is not None:
+                        await chunk_store.put(
+                            audio_sha256=chunk.sha256, text=text, duration_ms=duration_ms,
+                            chunk_seconds=config.chunk_seconds, chunk_index=chunk.index,
+                        )
+                        await chunk_store.add_usage(duration_ms, "deepseek", DEEPSEEK_MODEL)
         segments.append(
             {"start": chunk.start_seconds, "end": chunk.end_seconds, "text": text}
         )

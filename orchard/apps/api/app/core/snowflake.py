@@ -110,6 +110,8 @@ class SnowflakeModule(StrEnum):
     COLLECT_BASE_ITEM = "9010"    # 指纹去重后基底
     COLLECT_FILTER_RULE = "9011"  # 过滤规则
     COLLECT_SETTING = "9012"      # 采集开关（单行配置）
+    COLLECT_TRANSCRIPT_CHUNK = "9013"  # 转写片级缓存（audio sha256 + engine）
+    COLLECT_TRANSCRIPT_USAGE = "9014"  # 转写用量记录（按次）
 
 
 _lock = threading.Lock()
