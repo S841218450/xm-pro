@@ -24,6 +24,6 @@ SPEC = CollectorSpec(
     default_params={"goods_ids": []},
     parser_key="jd_detail",
     dedupe_kind=DedupeKind.SAMPLE,
-    notes="高风控电商，暂不排期（不逆向签名、不绕验证码）",
+    notes="实现已就位：首页→goods_ids 详情；持登录态 cookie，待 B0 实测后 enabled 开启",
     enabled=False,
 )
