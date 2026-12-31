@@ -24,12 +24,12 @@ from app.core.config import settings
 from app.core.redis import get_redis
 from app.modules.system import queue
 
+from ..constants import collect_job_type
 from ..cooldown import CooldownStore
 from ..models import CollectPlan
 from ..repo import list_subtasks
 from .settings import get_setting
 
-COLLECT_TYPE = "collect"
 SCHEDULER_TZ = ZoneInfo("Asia/Shanghai")
 TICK_LOCK_KEY = "orchard:lock:scheduler:tick"
 
@@ -91,7 +91,7 @@ async def enqueue_due_plans(
                 async with session.begin_nested():
                     run = await queue.enqueue(
                         session,
-                        type_=COLLECT_TYPE,
+                        type_=collect_job_type(subtask.collector_type),
                         payload={"subtask_id": subtask.id, "batch": today.isoformat()},
                         scope_key=subtask.collector_code,
                         dedupe_key=dedupe_key,

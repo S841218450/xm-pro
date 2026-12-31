@@ -15,10 +15,11 @@ from app.core.logging import setup_logging
 from app.core.redis import close_redis
 from app.db.engine import engine
 from app.db.session import session_factory
+from app.modules.decision.constants import COLLECT_TYPE
 from app.modules.decision.cooldown import get_cooldown_store
 from app.modules.decision.execution.http_fetcher import HttpxFetcher
 from app.modules.decision.execution.js_parser import NodeParser
-from app.modules.decision.jobs import COLLECT_TYPE, CollectDeps, make_collect_handler
+from app.modules.decision.jobs import CollectDeps, make_collect_handler
 from app.scheduler import reload_schedule, shutdown_scheduler, start_scheduler
 from app.worker.consumer import ConsumerConfig, JobConsumer
 

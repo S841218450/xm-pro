@@ -21,6 +21,7 @@ from app.modules.system import queue
 
 from .. import repo
 from ..collectors import get_collector, list_collectors
+from ..constants import collect_job_type
 from ..cooldown import CooldownStore
 from ..ops import settings
 from ..schemas import (
@@ -35,7 +36,6 @@ from ..schemas import (
     MonitorWeekOut,
     TriggerResultOut,
 )
-from .plans import COLLECT_TYPE
 
 TZ = ZoneInfo("Asia/Shanghai")
 
@@ -157,7 +157,7 @@ async def trigger_collector(
                 async with session.begin_nested():
                     run = await queue.enqueue(
                         session,
-                        type_=COLLECT_TYPE,
+                        type_=collect_job_type(subtask.collector_type),
                         payload={"subtask_id": subtask.id, "batch": batch, "manual": True},
                         scope_key=collector_code,
                         dedupe_key=f"collect:{subtask.id}:{batch}",

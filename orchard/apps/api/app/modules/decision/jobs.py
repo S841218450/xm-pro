@@ -31,7 +31,6 @@ from .ops import settings
 from .ops.settings import is_enabled
 from .pipeline import ExecuteContext, Fetcher, Parser
 
-COLLECT_TYPE = "collect"
 # 与 queue.DEFAULT_RETRY_CAP 一致；计划级 retry_cap 接入后从 plan 读取
 DEFAULT_RETRY_CAP = 3
 

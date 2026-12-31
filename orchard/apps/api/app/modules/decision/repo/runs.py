@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.system.models import JobEvent, JobRun
 
+from ..constants import COLLECT_JOB_TYPES
 from ..models import CollectSubtask
 
 
@@ -18,8 +19,8 @@ async def list_runs(
     limit: int,
     offset: int,
 ) -> tuple[list[JobRun], int]:
-    stmt = select(JobRun).where(JobRun.type == "collect")
-    count_stmt = select(func.count(JobRun.id)).where(JobRun.type == "collect")
+    stmt = select(JobRun).where(JobRun.type.in_(COLLECT_JOB_TYPES))
+    count_stmt = select(func.count(JobRun.id)).where(JobRun.type.in_(COLLECT_JOB_TYPES))
     if plan_id:
         subtask_ids = select(CollectSubtask.id).where(CollectSubtask.plan_id == plan_id)
         stmt = stmt.where(JobRun.payload["subtask_id"].as_string().in_(subtask_ids))
@@ -45,5 +46,9 @@ async def list_events(session: AsyncSession, run_id: str) -> list[JobEvent]:
 
 async def list_runs_by_ids(session: AsyncSession, ids: list[str]) -> list[JobRun]:
     """按 id 批量取执行记录（批量状态轮询用，上限由调用方控制）。"""
-    stmt = select(JobRun).where(JobRun.type == "collect", JobRun.id.in_(ids)).limit(len(ids))
+    stmt = (
+        select(JobRun)
+        .where(JobRun.type.in_(COLLECT_JOB_TYPES), JobRun.id.in_(ids))
+        .limit(len(ids))
+    )
     return list((await session.scalars(stmt)).all())

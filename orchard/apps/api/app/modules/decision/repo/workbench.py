@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.system.models import JobEvent, JobRun
 
+from ..constants import COLLECT_JOB_TYPES
+
 WINDOW_RUN_LIMIT = 2000
 ALERT_EVENT_STAGES = ("blocked", "circuit_open", "empty_result")
 
@@ -20,7 +22,7 @@ async def window_job_stats(
     """窗口内采集 run 的 (stats, status, scope_key)，只取聚合需要的列。"""
     stmt = (
         select(JobRun.stats, JobRun.status, JobRun.scope_key)
-        .where(JobRun.type == "collect", JobRun.created_at >= since)
+        .where(JobRun.type.in_(COLLECT_JOB_TYPES), JobRun.created_at >= since)
         .order_by(JobRun.created_at.desc())
         .limit(WINDOW_RUN_LIMIT)
     )
@@ -34,7 +36,7 @@ async def failed_runs_since(
     stmt = (
         select(JobRun.id, JobRun.scope_key, JobRun.error, JobRun.finished_at)
         .where(
-            JobRun.type == "collect",
+            JobRun.type.in_(COLLECT_JOB_TYPES),
             JobRun.status == "failed",
             JobRun.created_at >= since,
         )
@@ -58,7 +60,7 @@ async def alert_events_since(
         )
         .join(JobRun, JobRun.id == JobEvent.run_id)
         .where(
-            JobRun.type == "collect",
+            JobRun.type.in_(COLLECT_JOB_TYPES),
             JobEvent.stage.in_(ALERT_EVENT_STAGES),
             JobEvent.created_at >= since,
         )

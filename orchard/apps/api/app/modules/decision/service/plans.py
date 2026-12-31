@@ -17,6 +17,7 @@ from app.core.utils import utc_now
 from app.modules.system import queue
 
 from .. import repo
+from ..constants import collect_job_type
 from ..cooldown import CooldownStore
 from ..models import CollectPlan
 from ..ops.settings import get_setting
@@ -29,8 +30,6 @@ from ..schemas import (
     TriggerResultOut,
 )
 from ._common import build_subtask, plan_detail_out, plan_out, subtask_out
-
-COLLECT_TYPE = "collect"
 
 
 async def list_plans(session: AsyncSession, q: PlanQuery) -> tuple[list[PlanOut], int]:
@@ -144,7 +143,7 @@ async def trigger_plan(
             async with session.begin_nested():
                 run = await queue.enqueue(
                     session,
-                    type_=COLLECT_TYPE,
+                    type_=collect_job_type(subtask.collector_type),
                     payload={"subtask_id": subtask.id, "batch": batch},
                     scope_key=subtask.collector_code,
                     dedupe_key=f"collect:{subtask.id}:{batch}",
