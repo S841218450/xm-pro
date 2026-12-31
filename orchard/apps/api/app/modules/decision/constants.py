@@ -6,6 +6,9 @@ COLLECT_TYPE = "collect"
 BROWSER_COLLECT_TYPE = "collect_browser"
 COLLECT_JOB_TYPES = (COLLECT_TYPE, BROWSER_COLLECT_TYPE)
 
+# ASR 二期：转写 job 独立队列类型（与 collect 分流）
+TRANSCRIBE_TYPE = "transcribe"
+
 
 def collect_job_type(collector_type: str) -> str:
     """按采集器类型选 job_run.type：BROWSER_DETAIL 入 browser 队列。"""
