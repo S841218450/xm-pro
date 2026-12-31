@@ -7,6 +7,7 @@ from app.core.http.routing import make_router
 from .. import service
 from ..schemas import (
     CollectorOut,
+    LoginHoldReleaseOut,
     ParamDraftIn,
     ParamDraftOut,
     ProbeIn,
@@ -60,3 +61,18 @@ async def collector_probe(
 ) -> Envelope[ProbeOut]:
     """单页、限 10 条、不补详情、不落库；总开关/停用/冷却一律不绕行（2001/2007/2009）。"""
     return ok(await service.probe_collector(session, code, payload, cooldown=cooldown))
+
+
+@router.post(
+    "/collectors/{code}/login-hold/release",
+    response_model=Envelope[LoginHoldReleaseOut],
+    summary="解除登录待处理",
+)
+async def release_login_hold(
+    code: str, session: SessionDep, _user: CanWrite
+) -> Envelope[LoginHoldReleaseOut]:
+    """人工确认已重新登录后解除 hold；幂等，解除后由调度按常规恢复入队。"""
+    return ok(
+        await service.release_collector_login_hold(session, code),
+        msg="已解除登录待处理",
+    )

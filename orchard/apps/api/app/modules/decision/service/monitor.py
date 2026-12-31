@@ -26,8 +26,10 @@ from ..ops import settings
 from ..schemas import (
     CollectSwitchIn,
     CollectSwitchOut,
+    LoginHoldReleaseOut,
     MonitorChannelOut,
     MonitorCooldownOut,
+    MonitorLoginHoldOut,
     MonitorOverviewOut,
     MonitorTodayOut,
     MonitorWeekOut,
@@ -106,6 +108,10 @@ async def monitor_overview(session: AsyncSession, cooldown: CooldownStore) -> Mo
             succeeded=week.get("succeeded", 0),
         ),
         cooldowns=cooldowns,
+        login_holds=[
+            MonitorLoginHoldOut(collector_code=code, failure_kind=kind)
+            for code, kind in (setting.login_holds or {}).items()
+        ],
         channels=channels,
     )
 
@@ -134,7 +140,9 @@ async def trigger_collector(
             DECISION_COLLECT_DISABLED, "采集已关闭：先打开总开关与该采集器开关"
         )
     result = TriggerResultOut()
-    if await cooldown.active(collector_code):
+    if await cooldown.active(collector_code) or await settings.is_login_held(
+        session, collector_code
+    ):
         result.skipped.append(collector_code)
         return result
 
@@ -156,3 +164,13 @@ async def trigger_collector(
             except IntegrityError:
                 result.skipped.append(subtask.collector_code)
     return result
+
+
+async def release_collector_login_hold(
+    session: AsyncSession, collector_code: str
+) -> LoginHoldReleaseOut:
+    """人工确认已重新登录后解除 hold；幂等，解除后由调度按常规恢复入队。"""
+    if get_collector(collector_code) is None:
+        raise BizError(COLLECT_COLLECTOR_NOT_FOUND, f"采集器不存在：{collector_code}")
+    released = await settings.release_login_hold(session, collector_code)
+    return LoginHoldReleaseOut(collector_code=collector_code, released=released)

@@ -360,3 +360,48 @@ async def test_reap_writes_timeline_event(
         assert count == 1
         events = await repo.list_events(session, run.id)
         assert [event.stage for event in events][-1] == "reap"
+
+
+async def test_login_hold_blocks_trigger_allows_probe_and_can_be_released(
+    client: httpx.AsyncClient,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """登录失效 hold：持久、拦手动触发、放行 probe、释放接口幂等。"""
+    from app.modules.decision.ops import settings as collect_settings
+
+    async with session_factory() as session:
+        await collect_settings.add_login_hold(session, "hui_nong", "blocked_login")
+        await session.commit()
+
+    overview = (
+        await client.get(f"{BASE}/monitor/overview", headers=admin_headers)
+    ).json()["data"]
+    assert {"collector_code": "hui_nong", "failure_kind": "blocked_login"} in overview[
+        "login_holds"
+    ]
+
+    triggered = await client.post(f"{BASE}/monitor/trigger/hui_nong", headers=admin_headers)
+    assert triggered.json()["data"]["skipped"] == ["hui_nong"]
+
+    monkeypatch.setattr(decision_service.probe, "HttpxFetcher", lambda: _FakeFetcher())
+    monkeypatch.setattr(decision_service.probe, "NodeParser", lambda: _FakeParser([]))
+    probed = await client.post(
+        f"{BASE}/collectors/hui_nong/probe", json={"keywords": ["砂糖橘"]}, headers=admin_headers
+    )
+    assert probed.json()["success"] is True
+
+    first = await client.post(
+        f"{BASE}/collectors/hui_nong/login-hold/release", headers=admin_headers
+    )
+    assert first.json()["data"] == {"collector_code": "hui_nong", "released": True}
+    again = await client.post(
+        f"{BASE}/collectors/hui_nong/login-hold/release", headers=admin_headers
+    )
+    assert again.json()["data"] == {"collector_code": "hui_nong", "released": False}
+
+    after = (
+        await client.get(f"{BASE}/monitor/overview", headers=admin_headers)
+    ).json()["data"]
+    assert after["login_holds"] == []

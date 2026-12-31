@@ -22,6 +22,16 @@ class MonitorCooldownOut(BaseModel):
     seconds_left: int
 
 
+class MonitorLoginHoldOut(BaseModel):
+    collector_code: str
+    failure_kind: str
+
+
+class LoginHoldReleaseOut(BaseModel):
+    collector_code: str
+    released: bool
+
+
 class MonitorChannelOut(BaseModel):
     collector_code: str
     name: str
@@ -38,6 +48,7 @@ class MonitorOverviewOut(BaseModel):
     today: MonitorTodayOut = Field(default_factory=MonitorTodayOut)
     week: MonitorWeekOut = Field(default_factory=MonitorWeekOut)
     cooldowns: list[MonitorCooldownOut] = Field(default_factory=list)
+    login_holds: list[MonitorLoginHoldOut] = Field(default_factory=list)
     channels: list[MonitorChannelOut] = Field(default_factory=list)
 
 

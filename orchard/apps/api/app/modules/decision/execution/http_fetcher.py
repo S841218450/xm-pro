@@ -1,10 +1,9 @@
 """HTTP 抓取：实现 pipeline.Fetcher 协议。
 
-风控约定：401/403/429/503 视为被封禁 → `FetchBlocked`（上层据此冷却平台）；
-其余 4xx/5xx、超时、超大响应 → `FetchError`（按普通失败重试）。
-
-为什么把 503 也算封禁：惠农网实测在连续请求后会返回 503 + 869 字节拦截页，
-与"服务端临时不可用"难以区分；宁可冷却一轮（medium 档 6h），也不要在风控期重试加码。
+失败分类（C3）：401/403/429 属风控类 → `FetchBlocked`（上层据此冷却或人工 hold）；
+5xx、超时、网络错属临时性失败 → `FetchError`（按普通失败重试）；其余 4xx、超大响应、
+非文本响应 → `FetchError(http_error)`。分类结果一律挂在异常的 `failure_kind` 上，
+上层与前端只看枚举，不解析 message。
 """
 
 from __future__ import annotations
@@ -15,17 +14,24 @@ from email.utils import parsedate_to_datetime
 import httpx
 
 from ..collectors import FetchTarget
+from .failures import BLOCKING_KINDS, FailureKind, classify_status
 
-BLOCKED_STATUS = {401, 403, 429, 503}
 DEFAULT_UA = "Mozilla/5.0 (compatible; orchard-collector/0.1; +self-hosted)"
 
 
 class FetchError(RuntimeError):
     """抓取失败（可重试）。"""
 
-    def __init__(self, message: str, *, status: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        failure_kind: FailureKind = FailureKind.HTTP_ERROR,
+    ) -> None:
         super().__init__(message)
         self.status = status
+        self.failure_kind = failure_kind
 
 
 class FetchBlocked(FetchError):
@@ -42,8 +48,12 @@ class FetchBlocked(FetchError):
         status: int | None = None,
         retry_after: int | None = None,
         body: str | None = None,
+        failure_kind: FailureKind | None = None,
     ) -> None:
-        super().__init__(message, status=status)
+        kind = failure_kind or classify_status(status or 0, body)
+        if kind not in BLOCKING_KINDS:
+            kind = FailureKind.RATE_LIMITED
+        super().__init__(message, status=status, failure_kind=kind)
         self.retry_after = retry_after
         self.body = body
 
@@ -99,25 +109,38 @@ class HttpxFetcher:
                     target.method, target.url, headers=headers, content=content
                 )
         except httpx.HTTPError as exc:
-            raise FetchError(f"请求失败：{target.url}（{exc.__class__.__name__}）") from exc
-
-        if response.status_code in BLOCKED_STATUS:
-            retry_after = parse_retry_after(response.headers.get("retry-after"))
-            raise FetchBlocked(
-                f"目标站拒绝：{response.status_code}",
-                status=response.status_code,
-                retry_after=retry_after,
-                body=response.text[:200_000],
-            )
-        if response.status_code >= 400:
             raise FetchError(
-                f"目标站返回 {response.status_code}", status=response.status_code
+                f"请求失败：{target.url}（{exc.__class__.__name__}）",
+                failure_kind=FailureKind.PROVIDER_TEMPORARY,
+            ) from exc
+
+        if response.status_code >= 400:
+            body = response.text[:200_000]
+            kind = classify_status(response.status_code, body)
+            if kind in BLOCKING_KINDS:
+                retry_after = parse_retry_after(response.headers.get("retry-after"))
+                raise FetchBlocked(
+                    f"目标站拒绝：{response.status_code}",
+                    status=response.status_code,
+                    retry_after=retry_after,
+                    body=body,
+                    failure_kind=kind,
+                )
+            raise FetchError(
+                f"目标站返回 {response.status_code}",
+                status=response.status_code,
+                failure_kind=kind,
             )
         if len(response.content) > self._max_bytes:
-            raise FetchError(f"响应过大：{len(response.content)} bytes")
+            raise FetchError(
+                f"响应过大：{len(response.content)} bytes",
+                failure_kind=FailureKind.HTTP_ERROR,
+            )
         content_type = response.headers.get("content-type", "")
         if content_type and "html" not in content_type and "json" not in content_type:
-            raise FetchError(f"非文本响应：{content_type}")
+            raise FetchError(
+                f"非文本响应：{content_type}", failure_kind=FailureKind.HTTP_ERROR
+            )
 
         response.encoding = response.encoding or "utf-8"
         return response.text

@@ -237,4 +237,7 @@ class CollectSetting(Base, IdTimestampMixin):
 
     enabled: Mapped[bool] = mapped_column(default=True)
     disabled_collectors: Mapped[list[str]] = mapped_column(JSON_VARIANT, default=list)
+    # 登录态待人工处理（blocked_login）：collector_code → failure_kind。
+    # 持久保留、不随 TTL 过期；只能走手动解除接口清掉。
+    login_holds: Mapped[dict[str, str]] = mapped_column(JSON_VARIANT, default=dict)
 

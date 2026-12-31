@@ -23,9 +23,11 @@ from .cooldown import (
     cooldown_seconds_for,
     plan_cooldown_seconds,
 )
+from .execution.failures import FailureKind
 from .execution.http_fetcher import FetchBlocked
 from .execution.snapshots import save_failure_snapshot
 from .models import CollectSubtask
+from .ops import settings
 from .ops.settings import is_enabled
 from .pipeline import ExecuteContext, Fetcher, Parser
 
@@ -59,6 +61,21 @@ def make_collect_handler(
                 await queue.finish(session, run.id, status="canceled", error="采集已关闭")
                 await session.commit()
                 return
+            # 登录失效待人工处理期间不再自动重试（队列里残留的旧 run 也取消）
+            if await settings.is_login_held(session, run.scope_key or ""):
+                await queue.add_event(
+                    session,
+                    run.id,
+                    "finish",
+                    "登录态待人工处理，取消本轮（解除后由调度重新入队）",
+                    level="warning",
+                    payload={"failure_kind": FailureKind.BLOCKED_LOGIN.value},
+                )
+                await queue.finish(
+                    session, run.id, status="canceled", error="登录态待人工处理"
+                )
+                await session.commit()
+                return
 
             subtask_id = str(run.payload.get("subtask_id", ""))
             subtask = await session.get(CollectSubtask, subtask_id)
@@ -86,7 +103,14 @@ def make_collect_handler(
             except FetchBlocked as exc:
                 await _handle_blocked(session, run, subtask, deps, exc)
             except Exception as exc:
-                await queue.add_event(session, run.id, "error", str(exc)[:200], level="error")
+                kind = getattr(exc, "failure_kind", None)
+                payload: dict[str, object] = {"error": str(exc)[:200]}
+                if isinstance(kind, FailureKind):
+                    payload["failure_kind"] = kind.value
+                    await _record_failure_kind(session, run.id, kind)
+                await queue.add_event(
+                    session, run.id, "error", str(exc)[:200], level="error", payload=payload
+                )
                 status = await queue.fail(
                     session, run.id, str(exc), retry_cap=DEFAULT_RETRY_CAP
                 )
@@ -96,13 +120,22 @@ def make_collect_handler(
                     "finish",
                     f"执行异常（{status}）",
                     level="error",
-                    payload={"error": str(exc)[:200], "status": status},
+                    payload={**payload, "status": status},
                 )
             else:
                 await _handle_result(session, run, subtask, deps, stats)
             await session.commit()
 
     return handle
+
+
+async def _record_failure_kind(session: AsyncSession, run_id: str, kind: FailureKind) -> None:
+    """把失败分类写进 run 终态 metadata（stats.failure_kind），前端只看枚举。"""
+    row = await session.get(JobRun, run_id)
+    if row is None:
+        return
+    row.stats = {**(row.stats or {}), "failure_kind": kind.value}
+    await session.flush()
 
 
 async def _handle_blocked(
@@ -112,8 +145,35 @@ async def _handle_blocked(
     deps: CollectDeps,
     exc: FetchBlocked,
 ) -> None:
-    """被封禁：升级式冷却（1×/2×/4× 档位），并尊重站点 Retry-After。"""
+    """风控类拒绝：登录失效转人工 hold；其余走升级式冷却（1×/2×/4× 档位）。"""
     code = subtask.collector_code
+    kind = exc.failure_kind
+    await _record_failure_kind(session, run.id, kind)
+    if kind is FailureKind.BLOCKED_LOGIN:
+        await settings.add_login_hold(session, code, kind.value)
+        await queue.add_event(
+            session,
+            run.id,
+            "blocked",
+            f"登录失效（{exc.status or '401/403'}）：转人工处理，解除前不再自动采集",
+            level="error",
+            payload={
+                "collector": code,
+                "failure_kind": kind.value,
+                "status": exc.status,
+            },
+        )
+        await queue.finish(session, run.id, status="failed", error=f"blocked:{exc}")
+        await queue.add_event(
+            session,
+            run.id,
+            "finish",
+            "采集失败：登录态待人工处理",
+            level="error",
+            payload={"status": "failed", "failure_kind": kind.value},
+        )
+        return
+
     strike = await deps.cooldown.bump_strike(code)
     seconds = plan_cooldown_seconds(
         tier_seconds=cooldown_seconds_for(subtask.risk_level),
@@ -138,6 +198,7 @@ async def _handle_blocked(
         level="warning",
         payload={
             "collector": code,
+            "failure_kind": kind.value,
             "strike": strike,
             "cooldown_seconds": seconds,
             "retry_after": exc.retry_after,
@@ -151,7 +212,7 @@ async def _handle_blocked(
         "finish",
         "采集失败：平台被拒，已转入冷却",
         level="error",
-        payload={"status": "failed"},
+        payload={"status": "failed", "failure_kind": kind.value},
     )
 
 

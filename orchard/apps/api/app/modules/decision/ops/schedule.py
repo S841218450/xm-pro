@@ -80,6 +80,8 @@ async def enqueue_due_plans(
                 continue
             if subtask.collector_code in setting.disabled_collectors:
                 continue
+            if subtask.collector_code in (setting.login_holds or {}):
+                continue  # 登录失效待人工处理：解除前不自动入队
             if should_skip(plan.skip_probability, randomizer):
                 continue
             if await cooldown.active(subtask.collector_code):

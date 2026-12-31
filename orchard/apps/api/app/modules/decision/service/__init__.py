@@ -2,7 +2,12 @@
 
 from .catalog import list_collectors_out, list_target_kinds_out
 from .infos import create_info, get_info, list_infos, set_read
-from .monitor import monitor_overview, trigger_collector, update_switches
+from .monitor import (
+    monitor_overview,
+    release_collector_login_hold,
+    trigger_collector,
+    update_switches,
+)
 from .plans import (
     create_plan,
     disable_plan,
@@ -62,6 +67,7 @@ __all__ = [
     "list_varieties",
     "monitor_overview",
     "probe_collector",
+    "release_collector_login_hold",
     "set_read",
     "test_rules",
     "trigger_collector",
