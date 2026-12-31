@@ -38,25 +38,29 @@ from .collectors.base import (
     PaginationKind,
     RiskLevel,
 )
+from .execution.details import (
+    _enrich_details,
+)
 from .execution.diagnostics import TraceRecorder, url_diag
 from .execution.failures import FailureKind
 from .execution.http_fetcher import FetchBlocked, FetchError
 from .execution.pipeline_cursor import _next_cursor
 from .execution.pipeline_errors import PageFetchFailed
 from .execution.request import prepare_target
+from .execution.watermark import in_window, resolve_cutoff
 from .filters import UserRule
 from .models import (
     CollectKeyword,
+    CollectPlan,
     CollectSubtask,
 )
 from .ops.settings import is_enabled
-from .pipeline_persist import _matches_keywords, persist_items
+from .pipeline_persist import persist_items
 
 KEYWORD_SUCCEEDED = "succeeded"
 KEYWORD_RUNNING = "running"
 KEYWORD_PENDING = "pending"
 # 单页最多补抓多少条详情：列表页一般 20 条，超出的留给下一轮（防止一次 run 打爆目标站）
-DETAIL_LIMIT_PER_PAGE = 20
 # 连续返回同一游标的次数阈值（CURSOR 型）：达到即判平台未明示翻完、保守终止
 CURSOR_STALL_THRESHOLD = 2
 
@@ -112,6 +116,12 @@ async def execute_run(
     pacing = PACING[RiskLevel(subtask.risk_level)]
     rules = await _load_user_rules(session)
     trace = TraceRecorder(session, run.id)
+    plan = await session.get(CollectPlan, subtask.plan_id)
+    cutoff = (
+        await resolve_cutoff(session, subtask)
+        if plan is not None and plan.mode == "continuous"
+        else None
+    )
     await queue.add_event(
         session,
         run.id,
@@ -127,6 +137,7 @@ async def execute_run(
         "filtered": 0,
         "persisted": 0,
         "empty_pages": 0,
+        "watermark_filtered": 0,
         "pages_ok": 0,
         "failed_pages": [],
         "terminated_by": "completed",
@@ -164,6 +175,7 @@ async def execute_run(
             stats=stats,
             deadline=deadline,
             trace=trace,
+            cutoff=cutoff,
             match_keywords=subtask.keywords if is_list else None,
             rules=rules,
         )
@@ -299,6 +311,7 @@ async def _run_pages(
     stats: dict[str, Any],
     deadline: datetime | None = None,
     trace: TraceRecorder | None = None,
+    cutoff: datetime | None = None,
     match_keywords: list[str] | None = None,
     rules: list[UserRule] | None = None,
 ) -> str:
@@ -365,6 +378,12 @@ async def _run_pages(
                         "status": exc.status,
                     },
                 )
+
+        if cutoff is not None and items:
+            kept = [item for item in items if in_window(item.published_at, cutoff)]
+            if len(kept) != len(items):
+                stats["watermark_filtered"] += len(items) - len(kept)
+                items = kept
 
         page_no = keyword_row.pages_fetched + 1
         label = "列表页" if keyword_row.keyword == "*" else f"「{keyword_row.keyword}」"
@@ -538,63 +557,3 @@ async def _ensure_list_cursor(
     session.add(row)
     await session.flush()
     return row
-
-
-async def _enrich_details(
-    items: list[ParsedItem],
-    detail_parser_key: str,
-    ctx: ExecuteContext,
-    pacing: Any,
-    keywords: list[str] | None = None,
-) -> list[ParsedItem]:
-    """两段式补抓：列表条目缺价格等字段时逐条抓详情并合并（可扇出多条）。
-
-    只补抓命中 `keywords` 的条目，单页上限 `DETAIL_LIMIT_PER_PAGE`；单条失败保留
-    列表数据，`FetchBlocked` 必须上抛以触发平台冷却。
-    """
-    enriched: list[ParsedItem] = []
-    fetched = 0
-    for item in items:
-        if not item.source_url or fetched >= DETAIL_LIMIT_PER_PAGE:
-            enriched.append(item)
-            continue
-        if keywords and not _matches_keywords(item, keywords):
-            enriched.append(item)
-            continue
-        fetched += 1
-        try:
-            html = await ctx.fetcher.fetch(FetchTarget(url=item.source_url))
-            detail_items = await ctx.parser.parse(
-                parser_key=detail_parser_key, html=html, url=item.source_url
-            )
-        except Exception as exc:
-            if _is_blocked(exc):
-                raise
-            enriched.append(item)
-            continue
-        if detail_items:
-            enriched.extend(_merge_detail(item, detail) for detail in detail_items)
-        else:
-            enriched.append(item)
-        await ctx.sleep(_pause_seconds(pacing))
-    return enriched
-
-
-def _merge_detail(item: ParsedItem, detail: ParsedItem | None) -> ParsedItem:
-    """详情字段覆盖列表字段（详情的价格/摘要更准），缺的沿用列表值。"""
-    if detail is None:
-        return item
-    return ParsedItem(
-        source_url=detail.source_url or item.source_url,
-        title=detail.title or item.title,
-        summary=detail.summary or item.summary,
-        author=detail.author or item.author,
-        published_at=detail.published_at or item.published_at,
-        source_name=detail.source_name or item.source_name,
-        extra={**item.extra, **detail.extra},
-    )
-
-
-def _is_blocked(exc: Exception) -> bool:
-    """判断是否为「被目标站拒绝」（风控类，交 jobs 层冷却 / 人工 hold）。"""
-    return isinstance(exc, FetchBlocked)

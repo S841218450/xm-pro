@@ -5,14 +5,13 @@ from datetime import UTC, datetime
 import pytest
 
 from app.modules.decision.collectors.base import PACING, RiskLevel
-from app.modules.decision.execution.http_fetcher import FetchBlocked, FetchError
-from app.modules.decision.pipeline import (
+from app.modules.decision.execution.details import (
     DETAIL_LIMIT_PER_PAGE,
-    ExecuteContext,
-    ParsedItem,
     _enrich_details,
     _merge_detail,
 )
+from app.modules.decision.execution.http_fetcher import FetchBlocked, FetchError
+from app.modules.decision.pipeline import ExecuteContext, ParsedItem
 
 pytestmark = pytest.mark.asyncio
 NOW = datetime(2026, 12, 14, tzinfo=UTC)
