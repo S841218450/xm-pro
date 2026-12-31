@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>田况案台 · 果园管理后台</title>
+<style>
+:root{
+  --desk:#eee7d7;
+  --paper:#fbf7ec;
+  --paper-deep:#f4eddd;
+  --paper-inset:#f1e8d5;
+  --ink:#223026;
+  --muted:#4d5d4f;
+  --subtle:#59695b;
+  --line:#d7ccb7;
+  --line-strong:#c4b79e;
+  --leaf:#2f5739;
+  --leaf-deep:#234533;
+  --leaf-ink:#1c3829;
+  --leaf-pale:#d9dfb7;
+  --leaf-soft:#e5e8cd;
+  --gold:#e6be6d;
+  --gold-deep:#7c3f22;
+  --clay:#9a452b;
+  --clay-dark:#7c3f22;
+  --note:#e5e7c9;
+  --cream:#fbf5e6;
+  --radius:18px;
+  --radius-sm:12px;
+  --font:"MiSans VF","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --paper-edge:inset 0 1px 0 rgb(255 255 255 / .9),0 1px 0 rgb(109 88 48 / .18),0 2px 0 rgb(109 88 48 / .10),0 12px 20px -18px rgb(72 53 22 / .5);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:400 14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{color:inherit}
+a{color:inherit;text-decoration:none}
+.icon{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icon--sm{width:15px;height:15px}
+.icon--lg{width:20px;height:20px}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+::selection{background:#d3df9e;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+
+.app{
+  position:relative;
+  display:grid;
+  grid-template-columns:88px minmax(0,1fr);
+  min-height:100vh;
+  background-color:var(--desk);
+  background-image:
+    radial-gradient(rgb(88 66 34 / .055) .55px,transparent .7px),
+    radial-gradient(rgb(255 255 255 / .22) .5px,transparent .7px);
+  background-size:8px 8px,13px 13px;
+  background-position:0 0,4px 7px;
+}
+
+/* left index rail: labels stay visible, active state is a pressed green card */
+.rail{
+  position:sticky;top:0;z-index:50;display:flex;flex-direction:column;align-items:center;
+  height:100vh;padding:18px 10px 14px;
+  background:linear-gradient(90deg,#f8f1e2,#f3ead8);
+  border-right:1px solid var(--line-strong);
+  box-shadow:inset -1px 0 0 rgb(255 255 255 / .68),2px 0 8px -6px rgb(72 53 22 / .32);
+}
+.brand{
+  display:grid;place-items:center;width:42px;height:42px;border-radius:13px;
+  background:var(--leaf);color:var(--cream);border:1px solid var(--leaf-deep);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .22),0 2px 0 #1c3829,0 6px 10px -8px rgb(31 52 32 / .7);
+}
+.brand .icon{width:22px;height:22px;stroke-width:1.9}
+.rail__nav{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-height:0;margin-top:18px}
+.rail-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:68px;min-height:54px;padding:5px 4px;
+  border:1px solid transparent;border-radius:12px;background:transparent;
+  color:var(--muted);font-size:12px;font-weight:560;line-height:1.15;cursor:pointer;
+  transition:background .14s,box-shadow .14s,color .14s,transform .12s;
+}
+.rail-btn:hover{background:rgb(255 250 238 / .68);border-color:rgb(125 105 64 / .18);color:var(--ink)}
+.rail-btn:active{transform:translateY(1px)}
+.rail-btn[aria-current="page"]{
+  background:var(--leaf-deep);color:var(--cream);border-color:var(--leaf-ink);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 2px 0 var(--leaf-ink),0 7px 10px -8px rgb(33 56 39 / .7);
+}
+.rail-label{display:block;white-space:nowrap}
+.rail__foot{display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:10px}
+.rail-dot{width:6px;height:6px;border-radius:50%;background:#4c773e;box-shadow:0 0 0 4px rgb(76 119 62 / .13)}
+.rail-avatar{
+  display:grid;place-items:center;width:33px;height:33px;border-radius:50%;
+  border:2px solid #e3d6b9;background:var(--leaf);color:var(--cream);
+  box-shadow:0 0 0 1px #6c5a3a,inset 0 1px 2px rgb(255 255 255 / .2);
+  font-size:12px;font-weight:650;
+}
+
+.main{min-width:0}
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  min-height:64px;padding:0 24px;
+  background:rgb(249 244 232 / .9);border-bottom:1px solid var(--line-strong);
+  box-shadow:0 1px 0 rgb(255 255 255 / .72),0 4px 8px -7px rgb(72 53 22 / .3);
+  backdrop-filter:blur(12px);
+}
+.mobile-brand{display:none;align-items:center;gap:8px;font-size:14px;font-weight:650;white-space:nowrap}
+.mobile-brand .brand{width:30px;height:30px;min-height:30px;border-radius:9px}
+.mobile-brand .brand .icon{width:17px;height:17px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--subtle);white-space:nowrap}
+.crumb strong{color:var(--ink);font-weight:600}
+.spacer{flex:1}
+.search{
+  display:flex;align-items:center;gap:8px;width:min(280px,25vw);height:38px;padding:0 11px;
+  border:1px solid #cdc0a8;border-radius:10px;background:var(--paper-inset);color:var(--subtle);
+  box-shadow:inset 0 2px 4px rgb(79 62 31 / .1),0 1px 0 rgb(255 255 255 / .8);
+  transition:border-color .15s,box-shadow .15s;
+}
+.search:focus-within{border-color:#9ca87e;box-shadow:inset 0 2px 3px rgb(79 62 31 / .09),0 0 0 3px rgb(68 101 63 / .1)}
+.search .icon{width:16px;height:16px}
+.search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px}
+.search input::placeholder{color:var(--subtle)}
+.search kbd{flex:0 0 auto;padding:1px 6px;border:1px solid #d5c9b2;border-radius:5px;background:var(--paper);color:var(--subtle);font:500 12px/1.5 var(--font);box-shadow:0 1px 0 #cbbda3}
+.status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:#4c773e;box-shadow:0 0 0 3px rgb(76 119 62 / .13)}
+.top-btn{
+  display:grid;place-items:center;width:38px;height:38px;border:1px solid transparent;border-radius:50%;
+  background:transparent;color:var(--muted);cursor:pointer;transition:background .14s,border-color .14s,transform .12s;
+}
+.top-btn:hover{background:var(--paper);border-color:var(--line);box-shadow:inset 0 1px 0 rgb(255 255 255 / .8)}
+.top-btn:active{transform:translateY(1px)}
+.avatar{
+  display:grid;place-items:center;width:35px;height:35px;border-radius:50%;border:2px solid #e2d5b8;
+  background:var(--leaf);color:var(--cream);box-shadow:0 0 0 1px #6b5a3b,inset 0 1px 2px rgb(255 255 255 / .2);
+  font-size:12px;font-weight:650;cursor:pointer;
+}
+
+.content{max-width:1560px;margin:0 auto;padding:26px 24px 34px}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.intro h1{margin:0;font-size:30px;font-weight:650;line-height:1.15;letter-spacing:-.03em}
+.intro p{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 0;color:var(--muted);font-size:13px}
+.intro p i{display:inline-block;width:3px;height:3px;border-radius:50%;background:#8a816b}
+.intro__actions{display:flex;gap:8px;flex:0 0 auto}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 14px;
+  border:1px solid #c6b99f;border-radius:11px;background:var(--paper);color:var(--ink);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .9),0 2px 0 #cbbda4,0 5px 8px -6px rgb(72 53 22 / .45);
+  font-size:13px;font-weight:590;white-space:nowrap;cursor:pointer;transition:background .14s,transform .12s,box-shadow .12s;
+}
+.btn:hover{background:#fffaf0}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 3px rgb(77 59 26 / .12),0 0 0 #cbbda4}
+.btn--primary{
+  border-color:var(--leaf-deep);background:var(--leaf);color:var(--cream);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .2),0 2px 0 var(--leaf-ink),0 7px 10px -8px rgb(33 56 39 / .7);
+}
+.btn--primary:hover{background:#356444}
+.btn--primary:active{box-shadow:inset 0 2px 4px rgb(15 34 21 / .32),0 0 0 var(--leaf-ink)}
+.btn .icon{width:16px;height:16px}
+
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(154px,auto);gap:14px;margin-top:22px}
+.tile{
+  position:relative;min-width:0;padding:18px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--paper);box-shadow:var(--paper-edge);overflow:hidden;
+}
+
+/* field sheet: five land patches with a bit of paper thickness */
+.tile--field{grid-column:1 / span 7;grid-row:1 / span 2;display:flex;flex-direction:column;min-height:326px}
+.tile--field::before,.tile--field::after{
+  content:"";position:absolute;top:10px;width:5px;height:5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f7e6b2,#a27d3e 68%,#76572c);
+  box-shadow:0 1px 2px rgb(57 40 13 / .45);
+}
+.tile--field::before{left:12px}.tile--field::after{right:12px}
+.tile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tile-title{margin:0;font-size:15px;font-weight:640;line-height:1.35;letter-spacing:-.01em}
+.tile-sub{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--subtle);font-size:12px;white-space:nowrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:6px;height:6px;border-radius:2px;background:#4f7a52;box-shadow:inset 0 1px 0 rgb(255 255 255 / .25)}
+.legend .late{background:#c38a3d}
+.plots{display:grid;grid-template-columns:1.16fr .92fr 1fr;grid-template-rows:repeat(2,minmax(82px,1fr));gap:9px;flex:1;margin-top:14px}
+.plot{
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;
+  padding:11px 12px;border:1px solid #a7813f;border-radius:13px;
+  background:#e4ba69;color:#30240f;text-align:left;cursor:pointer;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -2px 0 rgb(46 39 23 / .13),0 1px 0 rgb(73 53 22 / .24);
+  transition:transform .15s,box-shadow .15s,filter .15s;
+}
+.plot:hover{transform:translateY(-1px);filter:saturate(1.03) brightness(1.015);box-shadow:inset 0 1px 0 rgb(255 255 255 / .4),inset 0 -2px 0 rgb(46 39 23 / .13),0 3px 0 rgb(92 69 34 / .2),0 8px 10px -8px rgb(72 53 22 / .55)}
+.plot:active{transform:translateY(1px) scale(.996)}
+.plot[aria-pressed="true"]{outline:2px solid var(--leaf-ink);outline-offset:2px}
+.plot--north2{grid-column:1 / span 2;grid-row:1;background:#34583f;border-color:#274832;color:#fbf5e6}
+.plot--east1{grid-column:3;grid-row:1;background:#b9c993;border-color:#92a36f;color:#223026}
+.plot--west1{grid-column:1;grid-row:2}
+.plot--east3{grid-column:2;grid-row:2;background:#d6deb3;border-color:#acb88a;color:#223026}
+.plot--west4{grid-column:3;grid-row:2;background:#dba768;border-color:#b6874c;color:#2d200e}
+.plot__name{display:block;color:#455a45;font-size:12px;line-height:1.2;white-space:nowrap}
+.plot__value{display:flex;align-items:baseline;gap:2px;color:inherit;font-size:28px;font-weight:650;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.plot__value small{color:#455a45;font-size:12px;font-weight:500;letter-spacing:0}
+.plot--north2 .plot__value{font-size:39px}
+.plot--north2 .plot__name{color:#d3e0c8}
+.plot--north2 .plot__value small{color:#d3e0c8}
+.plot--east1 .plot__name,.plot--east1 .plot__value small,.plot--east3 .plot__name,.plot--east3 .plot__value small{color:#3d553f}
+.plot--west1 .plot__name,.plot--west4 .plot__name,.plot--west1 .plot__value small,.plot--west4 .plot__value small{color:#5b3817}
+.plot__meter{height:4px;border-radius:99px;background:rgb(74 52 22 / .23);box-shadow:inset 0 1px 2px rgb(64 46 21 / .26);overflow:hidden}
+.plot__meter i{display:block;height:100%;border-radius:inherit;background:var(--leaf);box-shadow:0 1px 0 rgb(255 255 255 / .25)}
+.plot--north2 .plot__meter{background:rgb(238 244 220 / .22);box-shadow:inset 0 1px 2px rgb(10 29 16 / .2)}
+.plot--north2 .plot__meter i{background:#d3e4a7}
+.plot--west1 .plot__meter i,.plot--west4 .plot__meter i{background:#7b401e}
+.plot__state{display:inline-flex;align-items:center;gap:5px;color:#304833;font-size:12px;line-height:1.2}
+.plot--north2 .plot__state{color:#e2ecd9}
+.plot--west1 .plot__state,.plot--west4 .plot__state{color:#4e2d12}
+.field-foot{display:flex;align-items:center;gap:6px;margin-top:11px;min-height:18px;color:var(--subtle);font-size:12px}
+.field-foot .icon{width:14px;height:14px}
+.field-foot b{color:var(--ink);font-weight:600}
+
+/* harvest ticket */
+.tile--yield{
+  grid-column:8 / span 5;min-height:154px;border-color:#c09543;color:#2c210d;
+  background-color:var(--gold);
+  background-image:radial-gradient(rgb(105 74 22 / .08) .55px,transparent .7px);
+  background-size:7px 7px;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 1px 0 rgb(112 80 28 / .34),0 3px 0 #c89b4b,0 11px 16px -15px rgb(83 55 18 / .58);
+}
+.tile--yield::after{
+  content:"";position:absolute;top:0;right:0;width:28px;height:28px;border-bottom-left-radius:8px;
+  background:linear-gradient(225deg,var(--paper) 0 48%,#b38a46 49% 53%,#f1d590 54% 100%);
+  box-shadow:-2px 2px 3px rgb(85 58 16 / .16);
+}
+.yield-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:18px}
+.tile--yield .tile-title{font-size:14px;font-weight:640}
+.stamp{
+  display:inline-block;padding:2px 7px;border:1.5px solid currentColor;border-radius:4px;
+  color:#5d451a;font-size:12px;font-weight:650;letter-spacing:.08em;line-height:1.45;
+  transform:rotate(-3deg);
+}
+.yield-value{display:flex;align-items:baseline;gap:5px;margin-top:3px;font-size:61px;font-weight:680;line-height:.98;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.yield-value small{font-size:18px;font-weight:560;letter-spacing:0}
+.yield-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;font-weight:520}
+.yield-foot b{font-weight:670}
+
+/* market slip */
+.tile--price{grid-column:8 / span 3;min-height:154px;display:flex;flex-direction:column;background:var(--paper)}
+.price-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.price-change{color:var(--leaf);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.price-value{display:flex;align-items:baseline;gap:7px;margin-top:5px;font-size:29px;font-weight:660;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.price-value small{color:var(--muted);font-size:12px;font-weight:480;letter-spacing:0}
+.price-chart{display:block;width:100%;height:59px;margin-top:auto;overflow:visible}
+.price-chart .grid{stroke:#d8ceb7;stroke-width:1;stroke-dasharray:2 3}
+.price-chart .area{fill:rgb(47 87 57 / .09)}
+.price-chart .line{fill:none;stroke:var(--leaf);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:340;animation:draw 1s cubic-bezier(.3,.7,.3,1) both}
+.price-chart .tip{fill:var(--leaf)}
+.price-scale{display:flex;justify-content:space-between;margin-top:1px;color:var(--subtle);font-size:12px;font-variant-numeric:tabular-nums}
+
+/* gauge for the day's completion */
+.tile--done{grid-column:11 / span 2;min-height:154px;display:flex;flex-direction:column;background:var(--paper-deep)}
+.gauge-wrap{position:relative;width:78px;height:78px;margin:5px auto 0}
+.gauge{display:block;width:78px;height:78px;transform:rotate(-90deg);overflow:visible}
+.gauge-ticks{fill:none;stroke:#b8ad94;stroke-width:3;stroke-dasharray:1.3 6.02}
+.gauge-track{fill:none;stroke:#ddd3be;stroke-width:7}
+.gauge-value{fill:none;stroke:var(--leaf);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .35s cubic-bezier(.2,.7,.2,1)}
+.gauge-center{position:absolute;inset:0;display:grid;place-items:center;padding-top:1px;font-size:21px;font-weight:680;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.done-label{text-align:center;margin-top:2px;color:var(--muted);font-size:12px}
+.tile--done .tile-sub{margin-top:1px}
+
+/* field notes: punched checkbox, dashed rules, stamped states */
+.tile--tasks{grid-column:1 / span 7;min-height:254px}
+.task-head{display:flex;align-items:center;gap:9px}
+.task-count{color:var(--subtle);font-size:12px;font-weight:500}
+.link-btn{display:inline-flex;align-items:center;gap:4px;min-height:28px;margin-left:auto;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.link-btn:hover{color:var(--leaf-deep);text-decoration:underline;text-underline-offset:3px}
+.link-btn .icon{width:14px;height:14px}
+.task-list{display:flex;flex-direction:column;margin-top:11px;border-top:1px dashed var(--line-strong)}
+.task{display:grid;grid-template-columns:28px 108px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:55px;padding:7px 0;border-bottom:1px dashed var(--line-strong)}
+.task:last-child{border-bottom:0}
+.task-check{
+  display:grid;place-items:center;width:24px;height:24px;padding:0;
+  border:1.5px solid #8b987a;border-radius:6px;background:#f7f0df;color:transparent;cursor:pointer;
+  box-shadow:inset 0 1px 2px rgb(68 50 20 / .14),0 1px 0 rgb(255 255 255 / .9);
+  transition:background .15s,border-color .15s,color .15s,transform .12s;
+}
+.task-check:hover{border-color:var(--leaf);background:#fbf7ec}
+.task-check:active{transform:translateY(1px)}
+.task-check .icon{width:14px;height:14px;stroke-width:2.4}
+.task[data-state="doing"] .task-check{border-color:#a57327;background:#f2dfb4;color:#8d5815;box-shadow:inset 0 1px 2px rgb(79 52 15 / .17),0 1px 0 rgb(255 255 255 / .9)}
+.task[data-state="done"] .task-check{border-color:var(--leaf-deep);background:var(--leaf);color:var(--cream);box-shadow:inset 0 1px 2px rgb(11 34 18 / .24),0 1px 0 rgb(255 255 255 / .85)}
+.task[data-state="done"] .task-title{color:var(--muted);text-decoration:line-through;text-decoration-color:#8b876f}
+.task-time{display:inline-block;justify-self:start;padding:2px 6px;border:1px solid #d9cdb5;border-radius:5px;background:var(--paper-deep);color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255 / .65)}
+.task-main{min-width:0}
+.task-title{display:block;font-size:13.5px;font-weight:590;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-meta{display:block;margin-top:2px;color:var(--subtle);font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-status{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:1px 6px;border:1px solid currentColor;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap;transform:rotate(-1.2deg)}
+.task[data-state="doing"] .task-status{color:var(--clay)}
+.task[data-state="todo"] .task-status{color:var(--clay-dark);border-style:dashed}
+.task[data-state="done"] .task-status{color:var(--leaf);border-style:dotted}
+
+/* pinned memo, not an “AI card” */
+.tile--ai{grid-column:8 / span 5;min-height:254px;background-color:var(--note);border-color:#bac09a;box-shadow:inset 0 1px 0 rgb(255 255 255 / .48),0 1px 0 rgb(92 90 58 / .22),0 3px 0 #c2c39d,0 12px 18px -17px rgb(73 59 25 / .55)}
+.tile--ai::before{
+  content:"";position:absolute;top:-6px;left:22px;width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#faf0cd 0 12%,#c69d55 38%,#8d6b31 72%,#6c5026 100%);
+  box-shadow:0 2px 3px rgb(54 39 14 / .42);z-index:2;
+}
+.ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ai-title{margin:0;font-size:16px;font-weight:650;letter-spacing:-.015em;line-height:1.35}
+.ai-count{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:7px;padding:0 6px;border-radius:50%;background:var(--clay);color:#fff8e8;font-size:12px;font-weight:650;vertical-align:1px;box-shadow:inset 0 1px 1px rgb(255 255 255 / .18),0 1px 0 rgb(88 43 20 / .35)}
+.ai-kicker{margin:4px 0 0;color:var(--muted);font-size:12px}
+.ai-list{margin-top:10px;border-top:1px dashed #aeb598}
+.ai-rec{padding:10px 0 9px;border-bottom:1px dashed #aeb598}
+.ai-rec:last-child{border-bottom:0}
+.ai-rec__meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:4px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ai-tag{display:inline-block;padding:0 5px;border:1px solid #8e9a77;border-radius:4px;color:#40523c;font-size:12px;line-height:1.45;background:rgb(255 255 255 / .2)}
+.conf{display:inline-flex;align-items:center;gap:6px}
+.conf__bar{display:inline-block;width:38px;height:3px;border-radius:99px;background:rgb(45 66 45 / .22);overflow:hidden}
+.conf__bar i{display:block;height:100%;border-radius:inherit;background:var(--leaf)}
+.ai-rec h3{margin:0;font-size:13.5px;font-weight:610;line-height:1.45}
+.ai-rec p{margin:3px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.ai-rec__action{margin-top:4px}
+.note-link{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 1px 1px;border:0;border-bottom:1px solid currentColor;background:transparent;color:var(--leaf-deep);font-size:12px;font-weight:600;cursor:pointer}
+.note-link:hover{color:var(--clay-dark);border-bottom-color:var(--clay-dark)}
+.ai-ask{display:flex;align-items:center;gap:7px;height:40px;margin-top:8px;padding:0 6px 0 11px;border:1px solid #b8b99a;border-radius:10px;background:rgb(251 247 236 / .66);box-shadow:inset 0 2px 4px rgb(50 60 34 / .1),0 1px 0 rgb(255 255 255 / .45);transition:border-color .15s,box-shadow .15s}
+.ai-ask:focus-within{border-color:#7e8e6e;box-shadow:inset 0 2px 3px rgb(50 60 34 / .09),0 0 0 3px rgb(68 101 63 / .12)}
+.ai-ask input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:12.5px}
+.ai-ask input::placeholder{color:var(--muted)}
+.ai-ask button{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--leaf-deep);border-radius:8px;background:var(--leaf);color:var(--cream);cursor:pointer;box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 2px 0 var(--leaf-ink)}
+.ai-ask button:hover{background:#356444}
+.ai-ask button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px rgb(16 35 22 / .35)}
+.ai-ask button .icon{width:15px;height:15px}
+
+.footer-note{margin:22px 0 0;color:var(--subtle);font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;z-index:90;max-width:min(420px,calc(100vw - 32px));padding:10px 14px;border:1px solid #b8aa8c;border-radius:10px;background:#2a3c2c;color:var(--cream);font-size:13px;line-height:1.5;box-shadow:0 16px 36px -16px rgb(35 28 12 / .65);opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity .16s,transform .16s}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+@keyframes draw{from{stroke-dashoffset:340}to{stroke-dashoffset:0}}
+
+@media (max-width:1120px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .tile--field{grid-column:1 / span 6;grid-row:auto}
+  .tile--yield{grid-column:1 / span 6}
+  .tile--price{grid-column:1 / span 4}
+  .tile--done{grid-column:5 / span 2}
+  .tile--tasks{grid-column:1 / span 6}
+  .tile--ai{grid-column:1 / span 6}
+}
+@media (max-width:900px){
+  .status{display:none}
+  .search{width:min(230px,27vw)}
+}
+@media (max-width:760px){
+  .app{display:block}
+  .rail{
+    position:fixed;top:auto;bottom:0;left:0;width:100%;height:62px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    flex-direction:row;justify-content:center;border-right:0;border-top:1px solid var(--line-strong);
+    background:linear-gradient(0deg,#f8f1e2,#f4ebd8);
+    box-shadow:0 -1px 0 rgb(255 255 255 / .74),0 -5px 10px -8px rgb(72 53 22 / .32);
+  }
+  .rail>.brand,.rail__foot{display:none}
+  .rail__nav{flex:initial;flex-direction:row;align-items:center;justify-content:space-between;gap:2px;width:100%;max-width:410px;margin:0}
+  .rail-btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:11px}
+  .rail-label{display:none}
+  .main{padding-bottom:62px}
+  .topbar{min-height:60px;padding:0 14px;gap:8px}
+  .mobile-brand{display:flex}
+  .crumb,.search{display:none}
+  .top-btn,.avatar{width:44px;height:44px}
+  .content{padding:20px 14px 28px}
+  .intro{display:block}
+  .intro h1{font-size:25px}
+  .intro p{font-size:12px;row-gap:2px}
+  .intro__actions{margin-top:16px}
+  .intro__actions .btn{width:100%;height:44px}
+  .bento{grid-template-columns:1fr;gap:11px;margin-top:18px}
+  .tile{grid-column:1 / span 1!important;grid-row:auto!important;min-height:auto;padding:16px}
+  .tile--field{min-height:304px}
+  .tile--yield{min-height:164px}
+  .tile--price,.tile--done{min-height:174px}
+  .tile--tasks,.tile--ai{min-height:auto}
+  .plot{padding:9px}
+  .plot__value{font-size:25px}
+  .plot--north2 .plot__value{font-size:35px}
+  .task{grid-template-columns:44px minmax(0,1fr) auto;gap:2px 9px;padding:11px 0}
+  .task-time{grid-column:2;grid-row:1;margin-bottom:2px}
+  .task-main{grid-column:2;grid-row:2}
+  .task-check{grid-column:1;grid-row:1 / span 2;width:44px;height:44px;border-radius:12px}
+  .task-status{grid-column:3;grid-row:1 / span 2}
+  .task-title,.task-meta{white-space:normal}
+  .link-btn,.note-link{min-height:44px}
+  .ai-rec h3{font-size:14px}
+  .ai-ask{height:48px}
+  .ai-ask button{width:44px;height:44px}
+  .ai-ask input{height:44px}
+  input{font-size:16px}
+  .footer-note{margin-bottom:8px}
+}
+@media (max-width:380px){
+  .task{grid-template-columns:44px minmax(0,1fr);gap:2px 8px}
+  .task-status{grid-column:2;grid-row:3;justify-self:start;transform:none;margin-top:3px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20.5 3.5C12.8 3.6 6.6 6.6 5 12.5c-1 3.8 1.6 7.3 5.7 7.4 7.6.2 10-8.6 9.8-16.4Z"/><path d="M4 21c2.5-6.3 7.1-10 12.8-12.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C8 12 5 9.5 5 5c4 0 7 2.5 7 7Z"/><path d="M12 14c4 0 7-2.4 7-6-4 0-7 2.4-7 6Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-7"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-8"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M8 19v2M16 19v2M12 7V4"/><circle cx="12" cy="3" r="1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4L21 3Z"/><path d="M10 14 21 3"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="rail" aria-label="主导航">
+    <a class="brand" href="#" aria-label="果园管理后台首页"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></a>
+    <nav class="rail__nav" aria-label="功能导航">
+      <a class="rail-btn" href="#" aria-current="page"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-home"/></svg><span class="rail-label">工作台</span></a>
+      <button class="rail-btn" type="button" data-toast="生产经营：果园、地块、品种、农事排产等 8 个页面。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-sprout"/></svg><span class="rail-label">生产经营</span></button>
+      <button class="rail-btn" type="button" data-toast="市场洞察：价格趋势、政策资讯、采集计划。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-chart"/></svg><span class="rail-label">市场洞察</span></button>
+      <button class="rail-btn" type="button" data-toast="采集管理：采集工作台、采集器、规则与记录。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-radar"/></svg><span class="rail-label">采集管理</span></button>
+      <button class="rail-btn" type="button" data-toast="AI 助手入口，沿用现有会话能力。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-bot"/></svg><span class="rail-label">AI 助手</span></button>
+      <button class="rail-btn" type="button" data-toast="数据展示：生产看板、行情看板。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-grid"/></svg><span class="rail-label">数据展示</span></button>
+      <button class="rail-btn" type="button" data-toast="系统管理：账号、参数、AI 配置、推送中心。"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-sliders"/></svg><span class="rail-label">系统管理</span></button>
+    </nav>
+    <div class="rail__foot"><span class="rail-dot" aria-hidden="true"></span><span class="rail-avatar" aria-hidden="true">陈</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="mobile-brand"><span class="brand"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span>果园管理后台</span>
+      <div class="crumb"><span>工作台</span><span>/</span><strong>今日田况</strong></div>
+      <span class="spacer"></span>
+      <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">全局搜索</span><input type="search" placeholder="搜索地块 / 品种 / 任务…"><kbd>⌘ K</kbd></label>
+      <span class="status">采集运行正常</span>
+      <button class="top-btn" type="button" aria-label="通知" data-toast="没有新的系统通知。"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></button>
+      <button class="avatar" type="button" aria-label="账号菜单" data-toast="当前登录：陈果园 · 管理员">陈</button>
+    </header>
+
+    <main class="content">
+      <header class="intro">
+        <div>
+          <h1>早上好，陈果园</h1>
+          <p><span>12 月 31 日 星期四</span><i></i><span>晴 12°C，适宜采收</span><i></i><span>昨夜采集任务全部正常</span></p>
+        </div>
+        <div class="intro__actions">
+          <button class="btn btn--primary" type="button" data-toast="「新建农事任务」会打开排产表单，原型不写数据。"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建农事任务</button>
+        </div>
+      </header>
+
+      <div class="bento">
+        <section class="tile tile--field" aria-labelledby="field-title">
+          <header class="tile-head">
+            <div><h2 class="tile-title" id="field-title">田块进度</h2><p class="tile-sub">5 块地，其中 2 块需关注</p></div>
+            <div class="legend" aria-label="图例"><span><i></i>正常</span><span><i class="late"></i>需关注</span></div>
+          </header>
+          <div class="plots" role="group" aria-label="选择田块查看采收进度">
+            <button class="plot plot--north2" type="button" aria-pressed="false" data-plot="北区 2 号" data-progress="88" data-state="正常"><span class="plot__name">北区 2 号</span><span class="plot__value">88<small>%</small></span><span class="plot__meter"><i style="width:88%"></i></span><span class="plot__state">正常</span></button>
+            <button class="plot plot--east1" type="button" aria-pressed="false" data-plot="东区 1 号" data-progress="74" data-state="正常"><span class="plot__name">东区 1 号</span><span class="plot__value">74<small>%</small></span><span class="plot__meter"><i style="width:74%"></i></span><span class="plot__state">正常</span></button>
+            <button class="plot plot--west1" type="button" aria-pressed="false" data-plot="西区 1 号" data-progress="52" data-state="需关注"><span class="plot__name">西区 1 号</span><span class="plot__value">52<small>%</small></span><span class="plot__meter"><i style="width:52%"></i></span><span class="plot__state">需关注</span></button>
+            <button class="plot plot--east3" type="button" aria-pressed="false" data-plot="东区 3 号" data-progress="66" data-state="正常"><span class="plot__name">东区 3 号</span><span class="plot__value">66<small>%</small></span><span class="plot__meter"><i style="width:66%"></i></span><span class="plot__state">正常</span></button>
+            <button class="plot plot--west4" type="button" aria-pressed="false" data-plot="西区 4 号" data-progress="41" data-state="需关注"><span class="plot__name">西区 4 号</span><span class="plot__value">41<small>%</small></span><span class="plot__meter"><i style="width:41%"></i></span><span class="plot__state">需关注</span></button>
+          </div>
+          <div class="field-foot" id="fieldFoot" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>选一块地，看它的采收进度。</span></div>
+        </section>
+
+        <section class="tile tile--yield" aria-labelledby="yield-title">
+          <div class="yield-head"><h2 class="tile-title" id="yield-title">本月产量</h2><span class="stamp">采收中</span></div>
+          <div class="yield-value">18.6<small>吨</small></div>
+          <div class="yield-foot"><span><b>12%</b> 环比上月</span></div>
+        </section>
+
+        <section class="tile tile--price" aria-labelledby="price-title">
+          <div class="price-head"><h2 class="tile-title" id="price-title">红富士产地价</h2><span class="price-change">较昨日 +0.15</span></div>
+          <div class="price-value">4.82<small>元 / 斤</small></div>
+          <svg class="price-chart" viewBox="0 0 210 74" preserveAspectRatio="none" role="img" aria-label="11 月 4 日至 12 月 2 日红富士产地价从 4.48 升至 4.82 元每斤">
+            <line class="grid" x1="0" y1="69" x2="210" y2="69"/><line class="grid" x1="0" y1="37" x2="210" y2="37"/><line class="grid" x1="0" y1="5" x2="210" y2="5"/>
+            <path class="area" d="M0 69 L15 61.5 L30 67.1 L45 55.8 L60 44.5 L75 50.2 L90 40.8 L105 27.6 L120 35.1 L135 23.8 L150 12.5 L165 18.2 L180 8.8 L195 16.3 L210 5 L210 74 L0 74 Z"/>
+            <polyline class="line" points="0,69 15,61.5 30,67.1 45,55.8 60,44.5 75,50.2 90,40.8 105,27.6 120,35.1 135,23.8 150,12.5 165,18.2 180,8.8 195,16.3 210,5"/>
+            <circle class="tip" cx="210" cy="5" r="2.4"/>
+          </svg>
+          <div class="price-scale"><span>11-04</span><span>12-02</span></div>
+        </section>
+
+        <section class="tile tile--done" aria-labelledby="done-title">
+          <h2 class="tile-title" id="done-title">今日任务</h2>
+          <p class="tile-sub">完成率</p>
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="0 0 84 84" role="img" aria-label="今日任务完成率 75%">
+              <circle class="gauge-ticks" cx="42" cy="42" r="35"/>
+              <circle class="gauge-track" cx="42" cy="42" r="27"/>
+              <circle class="gauge-value" id="ring" cx="42" cy="42" r="27" stroke-dasharray="169.65" stroke-dashoffset="42.41"/>
+            </svg>
+            <div class="gauge-center" id="doneNum">75%</div>
+          </div>
+          <div class="done-label" id="doneLabel">3 / 4 已完成</div>
+        </section>
+
+        <section class="tile tile--tasks" aria-labelledby="tasks-title">
+          <div class="task-head"><h2 class="tile-title" id="tasks-title">今日农事任务</h2><span class="task-count">3 项</span><button class="link-btn" type="button" data-toast="会进入「农事排产」完整列表。">全部任务<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+          <div class="task-list">
+            <div class="task" data-state="doing" data-base-state="doing">
+              <button class="task-check" type="button" role="checkbox" aria-checked="false" aria-label="标记「东区 3 号地块 · 套袋补作业」为已完成"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
+              <span class="task-time">09:00–11:00</span>
+              <div class="task-main"><span class="task-title">东区 3 号地块 · 套袋补作业</span><span class="task-meta">王强班组 · 进行中</span></div>
+              <span class="task-status">执行中</span>
+            </div>
+            <div class="task" data-state="done" data-base-state="done">
+              <button class="task-check" type="button" role="checkbox" aria-checked="true" aria-label="取消「喷灌设备例行巡检」的已完成状态"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
+              <span class="task-time">10:30</span>
+              <div class="task-main"><span class="task-title">喷灌设备例行巡检</span><span class="task-meta">赵敏记录</span></div>
+              <span class="task-status">已完成</span>
+            </div>
+            <div class="task" data-state="todo" data-base-state="todo">
+              <button class="task-check" type="button" role="checkbox" aria-checked="false" aria-label="标记「北区 · 红富士分级采收」为已完成"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
+              <span class="task-time">14:00–17:30</span>
+              <div class="task-main"><span class="task-title">北区 · 红富士分级采收</span><span class="task-meta">预估 2.1 吨 · 待开始</span></div>
+              <span class="task-status">待开始</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="tile tile--ai" aria-labelledby="ai-title">
+          <div class="ai-head"><div><h2 class="ai-title" id="ai-title">待你拍板<span class="ai-count">2</span></h2><p class="ai-kicker">AI 建议，确认后才算数</p></div></div>
+          <div class="ai-list">
+            <article class="ai-rec">
+              <div class="ai-rec__meta"><span class="ai-tag">疏果</span><span class="conf"><span class="conf__bar" aria-hidden="true"><i style="width:86%"></i></span>86%</span><span>地块产量 + 天气</span></div>
+              <h3>建议本周内完成东区晚熟品种疏果</h3><p>昼夜温差增大，负载过高的地块着色风险上升。</p>
+              <div class="ai-rec__action"><button class="note-link" type="button" data-toast="已进入草稿预览；原型不会写入业务数据。">生成草稿 →</button></div>
+            </article>
+            <article class="ai-rec">
+              <div class="ai-rec__meta"><span class="ai-tag">行情</span><span class="conf"><span class="conf__bar" aria-hidden="true"><i style="width:78%"></i></span>78%</span><span>产地行情时序</span></div>
+              <h3>红富士产地价连续 3 日上行</h3><p>关注销售台账在途订单的定价窗口。</p>
+              <div class="ai-rec__action"><button class="note-link" type="button" data-toast="已定位到「价格趋势」；原型不会写入业务数据。">查看行情 →</button></div>
+            </article>
+          </div>
+          <form class="ai-ask" id="aiForm">
+            <label class="sr-only" for="aiInput">向 AI 提问</label>
+            <input id="aiInput" type="text" placeholder="问一问：本月哪个地块产量最高？" autocomplete="off">
+            <button type="submit" aria-label="发送"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+          </form>
+        </aside>
+      </div>
+
+      <p class="footer-note">视觉原型 · 界面数据来自当前前端的 mock，不连接真实接口。</p>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  const toast = document.getElementById('toast');
+  let timer;
+  function showToast(message){ toast.textContent = message; toast.classList.add('is-on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('is-on'), 2600); }
+  document.querySelectorAll('[data-toast]').forEach(el => el.addEventListener('click', () => showToast(el.getAttribute('data-toast'))));
+
+  const plots = [...document.querySelectorAll('.plot')];
+  const fieldFoot = document.getElementById('fieldFoot');
+  plots.forEach(plot => plot.addEventListener('click', () => {
+    const was = plot.getAttribute('aria-pressed') === 'true';
+    plots.forEach(p => p.setAttribute('aria-pressed','false'));
+    plot.setAttribute('aria-pressed', String(!was));
+    if(was){ fieldFoot.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>选一块地，看它的采收进度。</span>'; }
+    else { fieldFoot.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>已选：<b>' + plot.dataset.plot + '</b> · 采收进度 ' + plot.dataset.progress + '% · ' + plot.dataset.state + '</span>'; }
+  }));
+
+  const ring = document.getElementById('ring');
+  const doneNum = document.getElementById('doneNum');
+  const doneLabel = document.getElementById('doneLabel');
+  const CIRC = 169.65;
+  const taskRows = [...document.querySelectorAll('.task')];
+  const stateLabel = {doing:'执行中',todo:'待开始',done:'已完成'};
+  function syncTasks(){
+    const doneVisible = taskRows.filter(t => t.dataset.state === 'done').length;
+    const done = 2 + doneVisible; // 现有 KPI 为 3/4，其中另有一项已完成任务没有展开在这三条里
+    const pct = Math.round(done / 4 * 100);
+    ring.style.strokeDashoffset = String(CIRC * (1 - pct / 100));
+    ring.parentElement.setAttribute('aria-label', '今日任务完成率 ' + pct + '%');
+    doneNum.textContent = pct + '%';
+    doneLabel.textContent = done + ' / 4 已完成';
+  }
+  taskRows.forEach(row => {
+    const btn = row.querySelector('.task-check');
+    btn.addEventListener('click', () => {
+      const done = row.dataset.state === 'done';
+      const nextDone = !done;
+      const title = row.querySelector('.task-title').textContent;
+      row.dataset.state = done ? row.dataset.baseState : 'done';
+      btn.setAttribute('aria-checked', String(nextDone));
+      btn.setAttribute('aria-label', nextDone ? '取消「' + title + '」的已完成状态' : '标记「' + title + '」为已完成');
+      row.querySelector('.task-status').textContent = stateLabel[row.dataset.state];
+      syncTasks();
+    });
+  });
+  syncTasks();
+
+  const aiForm = document.getElementById('aiForm');
+  const aiInput = document.getElementById('aiInput');
+  aiForm.addEventListener('submit', e => { e.preventDefault(); if(aiInput.value.trim()){ showToast('已记录问题；对话能力沿用现有 AI 助手。'); aiInput.value = ''; } else { aiInput.focus(); } });
+})();
+</script>
+</body>
+</html>
