@@ -106,7 +106,11 @@ class HttpxFetcher:
                 timeout=self._timeout, follow_redirects=True, transport=self._transport
             ) as client:
                 response = await client.request(
-                    target.method, target.url, headers=headers, content=content
+                    target.method,
+                    target.url,
+                    headers=headers,
+                    content=content,
+                    cookies=target.cookies,
                 )
         except httpx.HTTPError as exc:
             raise FetchError(

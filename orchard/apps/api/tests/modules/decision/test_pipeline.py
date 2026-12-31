@@ -4,6 +4,7 @@
 """
 
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -436,3 +437,38 @@ async def test_empty_page_is_counted_not_silent(session: AsyncSession) -> None:
     assert stats["fetched"] == 0
     assert stats["empty_pages"] == 1
     assert stats["terminated_by"] == "empty_page"
+
+
+async def test_sign_hook_runs_before_fetch(session: AsyncSession) -> None:
+    """sign 在 fetch 前调用，结果进入请求；回调拿到的是注入的 fetcher。"""
+    order: list[str] = []
+    got_fetcher: list[object] = []
+
+    async def signer(target: FetchTarget, fetcher: Any) -> FetchTarget:
+        order.append("sign")
+        got_fetcher.append(fetcher)
+        return replace(target, headers={**target.headers, "X-Signature": "abc"})
+
+    class SigningCollector(FakeCollector):
+        async def build_targets(
+            self, *, keyword: str, page_cursor: int, params: dict[str, Any]
+        ) -> list[FetchTarget]:
+            return [FetchTarget(url=f"http://x/{keyword}/{page_cursor}", sign=signer)]
+
+    class RecordingFetcher(FakeFetcher):
+        async def fetch(self, target: FetchTarget) -> str:
+            order.append("fetch")
+            assert target.headers.get("X-Signature") == "abc"
+            return target.url
+
+    subtask = await _subtask(session, keywords=["补贴"], max_pages=1)
+    run = await _run(session, subtask)
+    pages = {"补贴": [[_item("关于农机购置补贴的通知", "http://g/1")], []]}
+    fetcher = RecordingFetcher()
+    ctx = ExecuteContext(fetcher=fetcher, parser=FakeParser(pages), sleep=_noop, now=lambda: NOW)
+
+    stats = await pipeline.execute_run(session, run, SigningCollector(SEARCH_SPEC), ctx)
+
+    assert stats["fetched"] == 1
+    assert order[:2] == ["sign", "fetch"]
+    assert got_fetcher == [fetcher]

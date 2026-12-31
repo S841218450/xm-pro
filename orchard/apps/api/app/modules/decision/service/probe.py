@@ -32,6 +32,7 @@ from ..collectors.builders import default_keywords
 from ..cooldown import CooldownStore
 from ..execution.http_fetcher import FetchBlocked, FetchError, HttpxFetcher
 from ..execution.js_parser import NodeParser, ParserError, ParserUnavailable
+from ..execution.request import prepare_target
 from ..ops.settings import get_setting
 from ..pipeline import Fetcher, ParsedItem, Parser
 from ..schemas import ParamDraftIn, ParamDraftOut, ProbeIn, ProbeItemOut, ProbeOut
@@ -125,6 +126,15 @@ async def probe_collector(
     active_fetcher = fetcher or HttpxFetcher()
     active_parser = parser or NodeParser()
     target = targets[0]
+    try:
+        target = await prepare_target(target, active_fetcher)
+    except FetchBlocked as exc:
+        raise BizError(
+            DECISION_PROBE_BLOCKED,
+            f"目标站拒绝试采（{exc.status}），请稍后再试或先检查风控设置",
+        ) from exc
+    except FetchError as exc:
+        raise BizError(DECISION_PROBE_FAILED, f"试采抓取失败：{exc}") from exc
     started = time.monotonic()
     html = await _fetch(active_fetcher, target)
     items = await _parse(active_parser, spec.parser_key, html, target.url)

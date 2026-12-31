@@ -33,6 +33,7 @@ from .collectors.base import (
     FetchTarget,
     RiskLevel,
 )
+from .execution.request import prepare_target
 from .filters import FilterDecision, UserRule, apply_builtin_filters, apply_user_rules
 from .fingerprint import FINGERPRINT_ALGO, fingerprint_for
 from .models import (
@@ -240,7 +241,7 @@ async def _run_pages(
 
         items: list[ParsedItem] = []
         for target in targets:
-            html = await ctx.fetcher.fetch(target)
+            html = await ctx.fetcher.fetch(await prepare_target(target, ctx.fetcher))
             parsed = await ctx.parser.parse(
                 parser_key=collector.spec.parser_key, html=html, url=target.url
             )

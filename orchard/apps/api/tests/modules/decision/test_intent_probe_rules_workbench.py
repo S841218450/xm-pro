@@ -405,3 +405,42 @@ async def test_login_hold_blocks_trigger_allows_probe_and_can_be_released(
         await client.get(f"{BASE}/monitor/overview", headers=admin_headers)
     ).json()["data"]
     assert after["login_holds"] == []
+
+
+async def test_probe_runs_sign_hook_before_fetch(
+    client: httpx.AsyncClient,
+    admin_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """probe 与 pipeline 共用 prepare_target：签名采集器试采不会漏签。"""
+    from dataclasses import replace
+
+    from app.modules.decision.collectors import FetchTarget, get_collector
+
+    seen: dict[str, object] = {}
+
+    async def _signer(target, fetcher):  # noqa: ANN001 - 测试桩
+        seen["signed"] = True
+        return replace(target, headers={**target.headers, "X-Sign": "1"})
+
+    class _SignImpl:
+        spec = get_collector("hui_nong")
+
+        async def build_targets(self, *, keyword, page_cursor, params):  # noqa: ANN001
+            return [FetchTarget(url="http://x/list", sign=_signer)]
+
+    class _RecordingFetcher(_FakeFetcher):
+        async def fetch(self, target) -> str:  # noqa: ANN001
+            seen["header"] = target.headers.get("X-Sign")
+            return await super().fetch(target)
+
+    monkeypatch.setattr(decision_service.probe, "get_collector_impl", lambda code: _SignImpl())
+    monkeypatch.setattr(decision_service.probe, "HttpxFetcher", lambda: _RecordingFetcher())
+    monkeypatch.setattr(decision_service.probe, "NodeParser", lambda: _FakeParser([]))
+
+    response = await client.post(
+        f"{BASE}/collectors/hui_nong/probe", json={"keywords": ["砂糖橘"]}, headers=admin_headers
+    )
+
+    assert response.json()["success"] is True
+    assert seen == {"signed": True, "header": "1"}
