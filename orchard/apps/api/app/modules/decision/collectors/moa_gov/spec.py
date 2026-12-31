@@ -31,3 +31,7 @@ SPEC = CollectorSpec(
     info_type="policy",
     notes="聚合页同时含法律/规章/意见，标题不带 title 属性时取标签内文字",
 )
+
+SPEC.param_ui = {
+    "list_url": {"label": "政策法规聚合页"},
+}

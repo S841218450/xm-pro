@@ -31,3 +31,7 @@ SPEC = CollectorSpec(
     price_category="index",
     notes="指数点位（单位「点」），不是价格；单页 JSON，无翻页",
 )
+
+SPEC.param_ui = {
+    "url": {"label": "200 指数接口"},
+}

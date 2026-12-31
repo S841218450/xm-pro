@@ -26,3 +26,10 @@ def test_capability_tags_are_served() -> None:
 
 def test_job_interval_defaults_to_zero() -> None:
     assert collector_out(get_collector("bilibili_search")).job_interval_seconds == 0
+
+
+def test_remaining_collectors_have_chinese_labels() -> None:
+    out = collector_out(get_collector("agri_info"))
+    assert out.param_ui["list_url"]["label"] == "最新资讯栏目"
+    jd = collector_out(get_collector("jd_detail"))
+    assert jd.param_ui["goods_ids"]["label"] == "商品 goods_id 列表"

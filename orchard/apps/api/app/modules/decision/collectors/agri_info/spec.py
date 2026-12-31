@@ -31,3 +31,7 @@ SPEC = CollectorSpec(
     info_type="news",
     notes="与农业农村部同源稿件较多，靠 URL 指纹去重；站内偶有 2021 年旧公告，新颖度由发布时间兜底",
 )
+
+SPEC.param_ui = {
+    "list_url": {"label": "最新资讯栏目"},
+}

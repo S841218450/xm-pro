@@ -37,3 +37,9 @@ SPEC = CollectorSpec(
     info_type="policy",
     notes="TRS 纯静态，一个通用解析器覆盖；只存摘要不存原文",
 )
+
+SPEC.param_ui = {
+    "sites": {"label": "站点/栏目 URL 列表"},
+    "page_size": {"label": "每页条数"},
+    "index_name": {"label": "列表首页文件名"},
+}

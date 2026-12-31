@@ -31,3 +31,7 @@ SPEC = CollectorSpec(
     info_type="research",
     notes="详情 URL 用 uuid 命名（不含日期），发布日期在列表行的 script 里",
 )
+
+SPEC.param_ui = {
+    "list_url": {"label": "农科院要闻栏目"},
+}

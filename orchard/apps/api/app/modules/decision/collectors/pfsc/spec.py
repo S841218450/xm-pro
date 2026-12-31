@@ -29,3 +29,7 @@ SPEC = CollectorSpec(
     notes="仅元数据，暂无实现；价格有验证码不自动采",
     enabled=False,
 )
+
+SPEC.param_ui = {
+    "markets": {"label": "批发市场（空=全部）"},
+}

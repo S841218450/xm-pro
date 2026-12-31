@@ -29,3 +29,7 @@ SPEC = CollectorSpec(
     requires_credential=True,
     enabled=False,
 )
+
+SPEC.param_ui = {
+    "goods_ids": {"label": "商品 goods_id 列表"},
+}

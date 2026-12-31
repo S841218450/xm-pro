@@ -31,3 +31,7 @@ SPEC = CollectorSpec(
     info_type="news",
     notes="详情为 VIP 控制器，只取列表标题/日期；无翻页，日频新增 1~3 条",
 )
+
+SPEC.param_ui = {
+    "list_url": {"label": "化肥行情栏目"},
+}
