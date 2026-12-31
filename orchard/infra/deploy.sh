@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # orchard 后端部署脚本（在服务器仓库里执行）
-# 流程：可选拉代码 → 构建镜像 → 起服务 → alembic 迁移 → 就绪探针
+# 流程：可选拉代码 → 构建镜像 → 部署前自检 → alembic 迁移 → 起服务 → 就绪探针
 # 依据：orchard/docs/决策/2026-12-10-部署口径统一-复用共享数据层与1Panel边缘.md
 #
 # 用法：
-#   bash orchard/infra/deploy.sh                  # 构建并收敛 api + worker，然后迁移
+#   bash orchard/infra/deploy.sh                  # 构建 → 自检 → 迁移 → 起 api + worker
 #   bash orchard/infra/deploy.sh --pull           # 先 git pull --ff-only 再部署
 #   bash orchard/infra/deploy.sh --service worker # 只重建/重启 worker，不动 api
 #   bash orchard/infra/deploy.sh --skip-migrate   # 本次不改模型时跳过迁移
+#   bash orchard/infra/deploy.sh --skip-preflight # 跳过部署前自检（不推荐）
 #
 # 前置：Docker + compose 插件已装；1panel-network 已存在；
 #       orchard/apps/api/deploy/.env 已按同目录 .env.example 填好（chmod 600）。
@@ -22,12 +23,14 @@ ENV_FILE="$ROOT/orchard/apps/api/deploy/.env"
 PULL=0
 SERVICE=""
 MIGRATE=1
+PREFLIGHT=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --pull) PULL=1; shift ;;
     --service) SERVICE="${2:?--service 需要服务名（api / worker）}"; shift 2 ;;
     --skip-migrate) MIGRATE=0; shift ;;
-    -h | --help) sed -n '2,17p' "$0"; exit 0 ;;
+    --skip-preflight) PREFLIGHT=0; shift ;;
+    -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "未知参数：$1（-h 看用法）" >&2; exit 2 ;;
   esac
 done
@@ -46,17 +49,28 @@ if [[ $PULL -eq 1 ]]; then
   git -C "$ROOT" pull --ff-only
 fi
 
-if [[ -n "$SERVICE" ]]; then
-  echo "==> 构建并重启 $SERVICE"
-  compose up -d --build --no-deps "$SERVICE"
-else
-  echo "==> 构建并重启 api + worker"
-  compose up -d --build
+echo "==> 构建镜像"
+compose build api
+
+if [[ $PREFLIGHT -eq 1 ]]; then
+  echo "==> 部署前自检（配置红线 + PostgreSQL/Redis 可达性）"
+  if ! compose run --rm --no-deps api python scripts/start_preflight.py; then
+    echo "部署前自检未通过：已中止，服务未重启" >&2
+    exit 1
+  fi
 fi
 
 if [[ $MIGRATE -eq 1 ]]; then
   echo "==> alembic upgrade head"
   compose run --rm migrate
+fi
+
+if [[ -n "$SERVICE" ]]; then
+  echo "==> 重启 $SERVICE"
+  compose up -d --no-build --no-deps "$SERVICE"
+else
+  echo "==> 重启 api + worker"
+  compose up -d --no-build
 fi
 
 # 被替换下来的悬空层只占磁盘，及时清掉避免累积

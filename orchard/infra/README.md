@@ -27,7 +27,7 @@ orchard/apps/api/
 2. **数据层**：1Panel 里建 `orchard` 库 + 独立用户；Redis 选一个空闲 db index。
 3. **环境变量**：`cp orchard/apps/api/deploy/.env.example orchard/apps/api/deploy/.env`，填 PG/Redis 密码与 `JWT_SECRET`（`openssl rand -hex 32`），`chmod 600`。
 4. **网络**：`docker network ls` 里要有 `1panel-network`（1Panel 安装后自带）。
-5. **起服务**：`bash orchard/infra/deploy.sh`（构建镜像 → 起 api/worker → 迁移 → 就绪探针）。
+5. **起服务**：`bash orchard/infra/deploy.sh`（构建镜像 → 部署前自检 → 迁移 → 起 api/worker → 就绪探针）。
 6. **初始化数据**（仅首次）：
    `docker compose -f orchard/apps/api/deploy/compose.yaml run --rm api python -m app.modules.auth.seed`，
    再跑 `... python -m app.modules.decision.seed`。
@@ -37,6 +37,7 @@ orchard/apps/api/
 
 1. `git pull --ff-only`（或直接 `bash orchard/infra/deploy.sh --pull`）；
 2. `bash orchard/infra/deploy.sh`；只动 worker 用 `--service worker`，本次没改模型可加 `--skip-migrate`；
+   部署前会先在容器里跑 `scripts/start_preflight.py`（配置红线 + PG/Redis 可达），自检不过直接中止且不重启服务；
 3. 脚本最后打 `http://127.0.0.1:8100/api/health/ready`，200 即发布完成，失败会打印容器排查命令。
 
 - 当前是「服务器源码构建」模式（需要 git + docker），不是镜像仓库分发；构建峰值吃内存，和 xm-pro 重活错峰执行。
@@ -58,7 +59,7 @@ cd /opt/orchard && flock -w 900 /tmp/orchard-deploy.lock bash orchard/infra/depl
   - `ORCHARD_DEPLOY_SSH_KEY`：专用部署私钥
   - `ORCHARD_DEPLOY_KNOWN_HOSTS`：`ssh-keyscan -p <port> <host>` 的输出，非 22 端口要写成 `[host]:port` 形式
 - 服务器前置：仓库固定在 `/opt/orchard`；部署用户在 `docker` 组（可免密执行 docker）；仓库 remote 支持非交互拉取（私有库用 SSH remote + 只读 deploy key，或 PAT）；防火墙允许 GitHub 托管 runner 访问 SSH。生产 `.env` 只留服务器，不进 GitHub Secrets。
-- 已知边界：`--pull` 拉的是服务器当前 main，不保证恰为 CI 验证的那个 commit（短时间连续 push 可能多带一个未验证提交）；CI 路径过滤未命中时不触发部署；`deploy.sh` 先 `up` 后 `migrate`，迁移失败时新代码已起而 schema 未升级，需看 Actions 失败与容器日志处理。
+- 已知边界：`--pull` 拉的是服务器当前 main，不保证恰为 CI 验证的那个 commit（短时间连续 push 可能多带一个未验证提交）；CI 路径过滤未命中时不触发部署；`deploy.sh` 先 `migrate` 后重启服务，迁移失败时新镜像已构建但旧服务仍在跑，需看 Actions 失败与容器日志处理。
 - 首次部署仍手动：seed、nginx 片段、`.env` 不归自动部署管。
 
 分期（与 M 批次绑定，避免空转占内存）：

@@ -33,6 +33,8 @@ COPY orchard/apps/api/app ./app
 COPY orchard/apps/api/migrations ./migrations
 COPY orchard/apps/api/alembic.ini ./
 COPY packages/extractor ./packages/extractor
+# 部署前自检（deploy.sh 用 compose run 调用，见 scripts/start_preflight.py）
+COPY orchard/apps/api/scripts/start_preflight.py ./scripts/start_preflight.py
 
 # 运行时可写目录（日志与文件资产，compose 挂命名卷覆盖）；非 root 运行
 RUN useradd -r -u 10001 appuser \
