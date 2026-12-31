@@ -59,6 +59,7 @@ def _ensure_loaded() -> None:
     _LOADED = True
     from . import (  # noqa: F401
         agri_info,
+        bilibili,
         caas_news,
         fert_news,
         gov,

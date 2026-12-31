@@ -83,6 +83,7 @@ async def test_overview_defaults_to_all_enabled(
     codes = [channel["collector_code"] for channel in data["channels"]]
     assert codes == [
         "agri_info",
+        "bilibili_search",
         "caas_news",
         "fert_news",
         "gx_gov",

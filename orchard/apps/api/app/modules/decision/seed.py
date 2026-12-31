@@ -4,8 +4,8 @@
     cd orchard/apps/api && uv run python -m app.modules.decision.seed
 
 口径：
-- 6 个计划覆盖当前 10 个启用采集器；`gx_gov` 因自治区与青秀区的列表文件名不同
-  （index.shtml / index.html + 是否可翻页）拆在两个计划里，共 11 个子任务；
+- 7 个计划覆盖当前 11 个启用采集器；`gx_gov` 因自治区与青秀区的列表文件名不同
+  （index.shtml / index.html + 是否可翻页）拆在两个计划里，共 12 个子任务；
 - 幂等键是计划名：同名计划已存在就跳过，不覆盖用户在页面里做的参数调整；
 - 子任务统一走 `validate_subtask`，参数/字段不合法会在 seed 阶段直接报错；
 - 调度当前按「子任务每日一次」入队（`dedupe_key=collect:{subtask_id}:{date}`），
@@ -135,6 +135,19 @@ SEED_PLANS: tuple[SeedPlan, ...] = (
         window_to="11:00",
         remark="中肥网化肥行情标题（正文需 VIP，不抓正文）",
         subtasks=(SeedSubtask(collector_code="fert_news"),),
+    ),
+    SeedPlan(
+        name="知识·B站农技",
+        window_from="11:00",
+        window_to="12:00",
+        remark="B站视频搜索（WBI 签名）：柑橘种植/病虫害关键词，只收标题摘要与互动字段",
+        subtasks=(
+            SeedSubtask(
+                collector_code="bilibili_search",
+                keywords=("柑橘种植", "柑橘病虫害", "沃柑种植", "砂糖橘种植"),
+                max_pages_per_keyword=2,
+            ),
+        ),
     ),
     SeedPlan(
         name="气象预警·南宁",

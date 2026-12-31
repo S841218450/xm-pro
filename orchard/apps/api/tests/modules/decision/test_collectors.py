@@ -30,6 +30,7 @@ def test_each_collector_owns_a_package() -> None:
 
     assert packages == [
         "agri_info",
+        "bilibili",
         "caas_news",
         "fert_news",
         "gov",
@@ -54,6 +55,7 @@ def test_enabled_collectors_registered() -> None:
     # 只有已实现的采集器可建计划
     assert codes == [
         "agri_info",
+        "bilibili_search",
         "caas_news",
         "fert_news",
         "gx_gov",

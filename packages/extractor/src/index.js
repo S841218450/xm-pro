@@ -1,5 +1,6 @@
 /** 解析器注册表：parser_key → 纯函数 (html, pageUrl) => items[]。 */
 
+import { parseBilibiliSearch } from "./bilibili.js";
 import { parseFertList } from "./fert.js";
 import { parseGovList } from "./govTrs.js";
 import { parseHuiNongList } from "./huiNong.js";
@@ -10,6 +11,7 @@ import { parseStatsAgriTable, parseStatsList } from "./stats.js";
 import { parseWeatherAlarm } from "./weather.js";
 
 export const PARSERS = {
+  bilibili_search: parseBilibiliSearch,
   gov_trs: parseGovList,
   hui_nong_list: parseHuiNongList,
   stats_list: parseStatsList,
