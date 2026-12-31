@@ -10,6 +10,7 @@ import hashlib
 import html
 import json
 import re
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar, cast
@@ -20,6 +21,14 @@ from ...collectors.bilibili.collector import BASE_HEADERS
 from ...collectors.bilibili.wbi import WbiKeyStore
 from ...execution.http_fetcher import HttpxFetcher
 from ...execution.request import prepare_target
+from ..audio import (
+    AudioPrepareError,
+    PreparedAudio,
+    audio_url_from_playurl_data,
+    convert_to_wav,
+    download_binary,
+    wav_duration_seconds,
+)
 from ..contract import (
     MODE_DISABLED,
     SubtitleAttempt,
@@ -30,6 +39,7 @@ from ..contract import (
 
 VIEW_URL = "https://api.bilibili.com/x/web-interface/view"
 PLAYER_URL = "https://api.bilibili.com/x/player/wbi/v2"
+PLAYURL_URL = "https://api.bilibili.com/x/player/playurl"
 VIDEO_URL = "https://www.bilibili.com/video/{bvid}/"
 DEFAULT_LANGUAGES = ("zh-CN", "zh", "en")
 BV_RE = re.compile(r"BV[0-9A-Za-z]{10}")
@@ -263,9 +273,56 @@ class BilibiliTranscriptionAdapter:
         except Exception as exc:  # noqa: BLE001 - 字幕可为不可用，交降级 ASR
             return SubtitleAttempt(error=f"{type(exc).__name__}: {str(exc)[:160]}")
 
-    async def prepare_audio(self, job: TranscriptionJob, work_dir: Path) -> Any | None:
-        """音频准备下一批接入；当前返回 None（字幕优先，无字幕转失败）。"""
-        return None
+    async def prepare_audio(
+        self, job: TranscriptionJob, work_dir: Path
+    ) -> PreparedAudio | None:
+        """playurl(fnval=16) → DASH 音轨 → 下载 m4s → 16k/mono WAV。"""
+        bvid = job.video_id
+        referer = VIDEO_URL.format(bvid=bvid)
+        view_json = json.loads(
+            await self._get_text(f"{VIEW_URL}?{urlencode({'bvid': bvid})}", referer=referer)
+        )
+        if view_json.get("code") != 0:
+            raise AudioPrepareError(f"view failed: {view_json.get('message')}")
+        view = _unwrap_data(view_json)
+        cid = view.get("cid")
+        pages = view.get("pages")
+        if not cid and isinstance(pages, list) and pages and isinstance(pages[0], dict):
+            cid = pages[0].get("cid")
+        if not cid:
+            raise AudioPrepareError("video has no cid")
+        duration = _number(view.get("duration"))
+        requested_max = _number(job.request.get("max_duration_seconds"))
+        if requested_max is not None and duration is not None and duration > requested_max:
+            raise AudioPrepareError(f"video duration {duration:g}s exceeds max {requested_max:g}s")
+
+        play_json = json.loads(
+            await self._get_text(
+                f"{PLAYURL_URL}?{urlencode({'bvid': bvid, 'cid': str(cid), 'fnval': 16})}",
+                referer=referer,
+            )
+        )
+        if play_json.get("code") != 0:
+            raise AudioPrepareError(f"playurl failed: {play_json.get('message')}")
+        audio_url = audio_url_from_playurl_data(_unwrap_data(play_json))
+        if not audio_url:
+            raise AudioPrepareError("playurl has no audio track")
+        work_dir.mkdir(parents=True, exist_ok=True)
+        stem = uuid.uuid4().hex
+        source = work_dir / f"bilibili-{stem}.m4s"
+        wav = work_dir / f"bilibili-{stem}.wav"
+        await download_binary(
+            urljoin("https://api.bilibili.com", audio_url),
+            source,
+            {**BASE_HEADERS, "Referer": referer},
+        )
+        await convert_to_wav(source, wav)
+        measured = wav_duration_seconds(wav)
+        if requested_max is not None and measured > requested_max + 2:
+            raise AudioPrepareError(
+                f"converted wav {measured:g}s exceeds max {requested_max:g}s"
+            )
+        return PreparedAudio(path=wav, cleanup=(source, wav))
 
     async def build_record(
         self, job: TranscriptionJob, result: TranscriptionResult
