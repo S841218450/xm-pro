@@ -40,6 +40,10 @@ orchard/apps/api/
    部署前会先在容器里跑 `scripts/start_preflight.py`（配置红线 + PG/Redis 可达），自检不过直接中止且不重启服务；
 3. 脚本最后打 `http://127.0.0.1:8100/api/health/ready`，200 即发布完成，失败会打印容器排查命令。
 
+> 2026-12-31：首次服务器部署已实跑通过（构建 → 部署前自检 → 迁移 → 起 api+worker →
+> 就绪探针 200；`alembic current = e4a7c1b9d2f3`）。唯一警告是
+> `SESSION_COOKIE_SECURE=false`，HTTPS 域名就绪后应在 `deploy/.env` 打开。
+
 - 当前是「服务器源码构建」模式（需要 git + docker），不是镜像仓库分发；构建峰值吃内存，和 xm-pro 重活错峰执行。
 - 回滚：`git checkout <上一个提交>` 后重跑脚本；迁移不会自动回退，需要时手工 `alembic downgrade`。
 
